@@ -7,7 +7,7 @@ import Link from "next/link";
 
 import { LAST_ORG_SLUG_KEY, useAuth } from "../lib/auth";
 import { api } from "../lib/api";
-import { BrandLogo, BrandMark } from "../components/brand-logo";
+import { BrandLogo } from "../components/brand-logo";
 import {
   CheckIcon,
   FileTextIcon,
@@ -46,12 +46,13 @@ const workflow = [
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, loading, login } = useAuth();
+  const { user, login } = useAuth();
 
   const setup = useQuery({
     queryKey: ["setup-status"],
     queryFn: api.setupStatus,
     staleTime: 30000,
+    retry: false,
   });
 
   const [email, setEmail] = useState("");
@@ -77,23 +78,6 @@ export default function LoginPage() {
       router.replace("/dashboard");
     }
   }, [user, router]);
-
-  if (loading) {
-    return (
-      <div className="pf-login-loading">
-        <div className="pf-login-loading-mark">
-          <BrandMark size={26} />
-        </div>
-
-        <div>
-          <div className="pf-login-loading-title">Loading workspace</div>
-          <div className="pf-login-loading-subtitle">
-            Preparing your ProcureFlow session
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   if (user) {
     return null;

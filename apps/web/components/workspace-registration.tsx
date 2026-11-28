@@ -55,11 +55,12 @@ export function WorkspaceRegistration() {
   const [includeSampleData, setIncludeSampleData] = useState(false);
 
   const [error, setError] = useState("");
+  const [apiWarning, setApiWarning] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{
     initialized: boolean;
     registrationEnabled: boolean;
-  } | null>(null);
+  }>({ initialized: true, registrationEnabled: true });
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail.trim());
   const slugValid = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(organizationSlug.trim());
@@ -96,19 +97,23 @@ export function WorkspaceRegistration() {
     Number(Boolean(departmentName.trim().length >= 2 && departmentCodeValid));
 
   useEffect(() => {
+    let active = true;
     api
       .setupStatus()
       .then((value) => {
+        if (!active) return;
         setStatus(value);
+        setApiWarning("");
       })
-      .catch((cause) => {
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "Unable to read workspace state",
+      .catch(() => {
+        if (!active) return;
+        setApiWarning(
+          "The API server is waking up or unreachable right now. You can still fill out the form, or wait a moment before submitting.",
         );
-        setStatus({ initialized: false, registrationEnabled: true });
       });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -117,62 +122,8 @@ export function WorkspaceRegistration() {
     }
   }, [loading, user, router]);
 
-  if (loading || status === null) {
-    return (
-      <div className="pf-setup-loading">
-        <div className="pf-setup-loading-card">
-          <span className="pf-setup-loading-logo">
-            <BrandMark size={24} />
-          </span>
-
-          <div>
-            <strong>Preparing workspace setup</strong>
-            <span>Checking service availability.</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   if (user) {
     return null;
-  }
-
-  if (
-    error &&
-    !status.initialized &&
-    !organizationName &&
-    !adminName
-  ) {
-    return (
-      <div className="pf-setup-state">
-        <div className="pf-setup-state-card">
-          <span className="pf-setup-state-icon">!</span>
-
-          <div className="pf-setup-state-eyebrow">Workspace unavailable</div>
-
-          <h1>
-            We could not reach
-            <br />
-            the API server.
-          </h1>
-
-          <p>{error}</p>
-
-          <button
-            type="button"
-            className="pf-btn pf-btn-primary pf-setup-state-button"
-            onClick={() => window.location.reload()}
-          >
-            Retry connection
-          </button>
-
-          <Link href="/" className="pf-setup-back-link">
-            Return to sign in
-          </Link>
-        </div>
-      </div>
-    );
   }
 
   if (status.initialized && !status.registrationEnabled) {
@@ -384,6 +335,15 @@ export function WorkspaceRegistration() {
               }}
             />
           </div>
+
+          {apiWarning ? (
+            <div className="pf-notice pf-notice-info mb-4">
+              <div>
+                <strong>Connecting to API server</strong>
+                <p>{apiWarning}</p>
+              </div>
+            </div>
+          ) : null}
 
           <form className="pf-setup-form" onSubmit={submit}>
             <section className="pf-setup-section">

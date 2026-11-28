@@ -24,11 +24,15 @@ async function bootstrap() {
 
   app.enableCors({
     origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-      if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+      if (
+        !origin ||
+        allowedOrigins.includes('*') ||
+        allowedOrigins.includes(origin.replace(/\/+$/, ''))
+      ) {
         callback(null, true);
         return;
       }
-      callback(new Error(`Origin ${origin} is not allowed by CORS`), false);
+      callback(null, false);
     },
     credentials: true,
   });
@@ -38,8 +42,9 @@ async function bootstrap() {
 
   const swaggerConfig = new DocumentBuilder().setTitle('ProcureFlow API').setDescription('Procurement & Spend Management Platform API').setVersion('0.1.0').addBearerAuth().build();
   SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, swaggerConfig), { swaggerOptions: { persistAuthorization: true } });
-  const port = Number(config.get<string>('API_PORT') ?? config.get<string>('PORT') ?? '4000');
+  const rawPort = config.get<string>('API_PORT')?.trim() || config.get<string>('PORT')?.trim() || '4000';
+  const port = Number(rawPort);
   if (!Number.isInteger(port) || port <= 0 || port > 65535) throw new Error('API_PORT must be a valid TCP port');
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0');
 }
 bootstrap();
