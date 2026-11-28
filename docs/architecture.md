@@ -35,7 +35,7 @@ Authentication identifies a user and organization. Domain services then enforce 
 
 ## Why modular monolith
 
-This product has several strong domain boundaries, but the portfolio-scale deployment has no requirement for independent scaling or independent release trains. A modular monolith keeps transaction boundaries simple and eliminates distributed consistency/operational overhead.
+ProcureFlow covers tightly coupled procurement domains where local PostgreSQL transactions (approvals, budget commitments, goods receipts, and invoice matching) are essential and independent microservice scaling is unnecessary. Keeping explicit NestJS module boundaries preserves clear domain ownership without distributed operational overhead.
 
 ## Async path
 

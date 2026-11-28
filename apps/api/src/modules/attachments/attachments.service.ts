@@ -380,15 +380,25 @@ export class AttachmentsService {
         'STORAGE_LOCAL_DIR',
       ) ?? './tmp/uploads';
 
-    const buffer = await readFile(
-      join(
-        base,
-        user.organizationId,
-        attachment.entityType,
-        attachment.entityId,
-        filename,
-      ),
-    );
+    let buffer: Buffer;
+    try {
+      buffer = await readFile(
+        join(
+          base,
+          user.organizationId,
+          attachment.entityType,
+          attachment.entityId,
+          filename,
+        ),
+      );
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') {
+        throw new NotFoundException(
+          'Attachment file is no longer available in storage',
+        );
+      }
+      throw error;
+    }
 
     return {
       attachment:

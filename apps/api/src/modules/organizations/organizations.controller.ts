@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, Matches, MinLength } from 'class-validator';
 import { Role } from '@prisma/client';
 import { CurrentUser, Roles } from '../../common/auth/decorators';
 import { AuthUser } from '../../common/auth/types';
@@ -8,8 +8,8 @@ import { JwtGuard } from '../../common/guards/jwt.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { OrganizationsService } from './organizations.service';
 class RenameDto { @IsString() name!: string; }
-class DepartmentDto { @IsString() name!: string; @IsString() code!: string; }
-class CreateUserDto { @IsString() name!: string; @IsEmail() email!: string; @IsString() @MinLength(12) password!: string; @IsEnum(Role) role!: Role; @IsOptional() @IsString() departmentId?: string; @IsOptional() @IsString() managerId?: string; }
+class DepartmentDto { @IsString() name!: string; @IsString() @Matches(/^[A-Za-z0-9_-]{2,12}$/) code!: string; }
+class CreateUserDto { @IsString() name!: string; @IsEmail() email!: string; @IsString() @MinLength(8) password!: string; @IsEnum(Role) role!: Role; @IsOptional() @IsString() departmentId?: string; @IsOptional() @IsString() managerId?: string; }
 class UpdateUserDto { @IsOptional() @IsEnum(Role) role?: Role; @IsOptional() @IsBoolean() isActive?: boolean; @IsOptional() @IsString() departmentId?: string | null; @IsOptional() @IsString() managerId?: string | null; }
 @ApiTags('organizations') @ApiBearerAuth() @UseGuards(JwtGuard, RolesGuard) @Controller('api/organization')
 export class OrganizationsController {

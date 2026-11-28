@@ -27,7 +27,7 @@ Secrets are supplied through the runtime secret mechanism (for example AWS Secre
 - network controls/security groups;
 - CloudWatch logs.
 
-No Kubernetes or Terraform is required for this portfolio deployment. The repository includes a manual GitHub Actions deploy workflow that assumes the AWS resources already exist and that GitHub Actions can assume an AWS IAM role via OIDC.
+No Kubernetes or Terraform is required for this deployment baseline. The repository includes a manual GitHub Actions deploy workflow that assumes the AWS resources already exist and that GitHub Actions can assume an AWS IAM role via OIDC.
 
 ## GitHub repository variables
 

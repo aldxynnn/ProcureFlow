@@ -41,14 +41,6 @@ import { HealthController } from './health.controller';
     JobsModule,
     OrganizationsModule,
     SetupModule
-  ]
-})
-@Module({
-  imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
-    CoreModule,
-    // ...
-    SetupModule,
   ],
   controllers: [HealthController],
 })

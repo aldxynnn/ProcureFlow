@@ -1,7 +1,7 @@
 # ADR 001 — Modular Monolith
 
 ## Context
-ProcureFlow has multiple business capabilities but a portfolio-scale runtime.
+ProcureFlow spans multiple procurement business capabilities with a single unified deployment footprint and strongly coupled transactional workflows.
 
 ## Decision
 Deploy one NestJS application split into domain modules.

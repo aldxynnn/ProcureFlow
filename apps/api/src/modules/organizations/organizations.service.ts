@@ -77,7 +77,7 @@ export class OrganizationsService {
         ...(body.role ? { role: nextRole } : {}),
         ...(typeof body.isActive === 'boolean' ? { isActive: body.isActive } : {}),
         ...(hasDepartmentPatch ? { departmentId } : {}),
-        ...(hasManagerPatch ? { managerId } : {}),
+        ...(hasManagerPatch || (nextRole !== Role.EMPLOYEE && before.managerId !== null) ? { managerId } : {}),
       },
       select: { id:true,name:true,email:true,role:true,departmentId:true,managerId:true,isActive:true,createdAt:true },
     });

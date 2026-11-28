@@ -32,6 +32,7 @@ import {
   SearchIcon,
   CommandIcon,
 } from "./icons";
+import { BrandMark } from "./brand-logo";
 
 type NavItem = {
   label: string;
@@ -235,9 +236,7 @@ export function AppShell({
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMobileOpen(false);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOpenPopover(null);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSearchOpen(false);
   }, [pathname]);
 
@@ -743,10 +742,7 @@ export function AppShell({
             }
           >
             <span className="pf-sidebar-brand-logo">
-              <img
-                src="/procureflow-logo.png"
-                alt="ProcureFlow"
-              />
+              <BrandMark size={28} inverted />
             </span>
 
             <span className="pf-sidebar-brand-copy">
@@ -1053,10 +1049,7 @@ export function AppShell({
           }
         >
           <span className="pf-mobile-logo">
-            <img
-              src="/procureflow-logo.png"
-              alt="ProcureFlow"
-            />
+            <BrandMark size={22} />
           </span>
 
           <span className="pf-mobile-wordmark">

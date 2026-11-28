@@ -35,4 +35,4 @@ Two examples are intentionally modeled:
 1. **Goods receipt:** the PO row is locked before checking remaining quantity and updating received quantities.
 2. **Budget commitment:** the budget row is locked before checking available funds and increasing commitment.
 
-These are portfolio-level controls, not a claim of accounting-grade correctness.
+These are operational procurement-control mechanisms designed for spend governance, not a general ledger or accounting system of record.

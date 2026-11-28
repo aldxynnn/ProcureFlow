@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
-import { IsEmail, IsString, Matches, MinLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsOptional, IsString, Matches, MinLength } from 'class-validator';
 import { ApiTags } from '@nestjs/swagger';
 import { SetupService } from './setup.service';
 
@@ -8,9 +8,10 @@ class InitializeWorkspaceDto {
   @IsString() @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/) organizationSlug!: string;
   @IsString() @MinLength(2) adminName!: string;
   @IsEmail() adminEmail!: string;
-  @IsString() @MinLength(12) adminPassword!: string;
+  @IsString() @MinLength(8) adminPassword!: string;
   @IsString() @MinLength(2) departmentName!: string;
   @IsString() @Matches(/^[A-Za-z0-9_-]{2,12}$/) departmentCode!: string;
+  @IsOptional() @IsBoolean() includeSampleData?: boolean;
 }
 
 @ApiTags('setup')

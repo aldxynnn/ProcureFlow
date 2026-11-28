@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '../../../lib/auth';
-import { api } from '../../../lib/api';
+import { STARTER_WORKSPACE_KEY } from '../../../lib/auth';
+import { api, type StarterAccount } from '../../../lib/api';
 import { PageHeader } from '../../../components/page-header';
 import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
@@ -18,6 +19,7 @@ import {
   ShoppingCartIcon,
   ShieldIcon,
   WalletIcon,
+  XIcon,
 } from '../../../components/icons';
 import { formatCurrency, formatDate } from '../../../lib/format';
 
@@ -67,12 +69,42 @@ const roleCopy: Record<
   },
 };
 
+type StarterGuide = {
+  organizationName: string;
+  organizationSlug: string;
+  starterAccounts: StarterAccount[];
+};
+
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const [starterGuide, setStarterGuide] = useState<StarterGuide | null>(null);
   const q = useQuery({
     queryKey: ['dashboard'],
     queryFn: api.dashboard,
   });
+
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(STARTER_WORKSPACE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as StarterGuide;
+        if (parsed?.starterAccounts?.length) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setStarterGuide(parsed);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  function dismissStarterGuide() {
+    setStarterGuide(null);
+    try {
+      window.sessionStorage.removeItem(STARTER_WORKSPACE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   if (q.isLoading) {
     return (
@@ -91,9 +123,11 @@ export default function DashboardPage() {
   const copy = roleCopy[d.role] ?? roleCopy.EMPLOYEE;
   const budget = d.budgets?.[0];
   const allocated = budget ? Number(budget.allocatedCents) : 0;
-  const committed = budget ? Number(budget.committedCents) : 0;
+  const committed = budget ? Number(budget.committedCents ?? 0) : 0;
+  const verified = budget ? Number(budget.verifiedCents ?? 0) : 0;
+  const utilized = committed + verified;
   const budgetPct = allocated
-    ? Math.min(100, Math.round((committed / allocated) * 100))
+    ? Math.min(100, Math.round((utilized / allocated) * 100))
     : 0;
 
   const kpis =
@@ -250,6 +284,50 @@ export default function DashboardPage() {
         ))}
       </section>
 
+      {starterGuide ? (
+        <section className="pf-panel mb-5 border-[#bfd8df] bg-[#f7fbfc] p-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <div className="pf-eyebrow mb-1">Starter workspace ready</div>
+              <div className="pf-card-title">
+                {starterGuide.organizationName} ({starterGuide.organizationSlug})
+              </div>
+              <div className="pf-card-subtitle">
+                Sample role accounts have been provisioned with the password you chose during setup. Sign out and sign in with any email below to evaluate each role.
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="pf-icon-btn"
+              aria-label="Dismiss starter workspace guide"
+              onClick={dismissStarterGuide}
+            >
+              <XIcon size={15} />
+            </button>
+          </div>
+
+          <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {starterGuide.starterAccounts.map((acc) => (
+              <div
+                key={acc.email}
+                className="rounded-[10px] border border-[#dce8ec] bg-white px-3 py-3"
+              >
+                <div className="text-[8.5px] font-extrabold uppercase tracking-[.1em] text-[#2f7b8e]">
+                  {acc.role}
+                </div>
+                <div className="mt-1 text-[11px] font-bold text-slate-800">
+                  {acc.name}
+                </div>
+                <div className="mt-0.5 break-all text-[10px] text-slate-500">
+                  {acc.email}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       <section className="pf-panel mb-5 p-5">
         <div className="pf-section-head">
           <div>
@@ -300,10 +378,10 @@ export default function DashboardPage() {
                 <div>
                   <div className="pf-label">{budget.name}</div>
                   <div className="mt-1 text-[20px] font-[760]">
-                    {formatCurrency(committed)}
+                    {formatCurrency(utilized)}
                   </div>
                   <div className="mt-1 text-[9.5px] text-slate-400">
-                    committed of {formatCurrency(allocated)}
+                    committed + verified of {formatCurrency(allocated)}
                   </div>
                 </div>
 

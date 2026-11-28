@@ -26,8 +26,7 @@ The MVP assumes a trusted infrastructure/operator boundary and does not provide 
 - no per-user MFA;
 - no login/API rate limiting or managed bot/rate-limit service;
 - no malware scanning pipeline for uploaded files;
-- no formal penetration test;
-- no formal compliance certification;
+- no formal penetration test or compliance certification;
 - authorization coverage must continue to be regression-tested as new resources are added.
 
-The project therefore makes no claim of being "fully secure" or production-certified.
+Deployments requiring compliance certifications or public high-traffic hardening should layer managed rate limiting, malware scanning, and centralized observability at the edge.

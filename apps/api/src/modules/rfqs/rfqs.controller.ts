@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsArray, IsDateString, IsNumber, IsOptional, IsString, Min, ArrayMinSize } from 'class-validator';
+import { IsArray, IsDateString, IsNumber, IsOptional, IsString, Min, ArrayMinSize, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 import { CurrentUser, Roles } from '../../common/auth/decorators';
 import { AuthUser } from '../../common/auth/types';
 import { JwtGuard } from '../../common/guards/jwt.guard';
@@ -10,7 +11,7 @@ import { RfqsService } from './rfqs.service';
 class CreateRfqDto { @IsString() purchaseRequestId!: string; @IsOptional() @IsString() title?: string; @IsOptional() @IsDateString() responseDeadline?: string; }
 class InviteVendorsDto { @IsArray() @ArrayMinSize(1) @IsString({ each: true }) vendorIds!: string[]; }
 class QuoteItemDto { @IsString() rfqItemId!: string; @IsNumber() @Min(0.0001) quantity!: number; @IsNumber() @Min(0) unitPrice!: number; }
-class QuoteDto { @IsString() vendorId!: string; @IsOptional() @IsString() referenceNumber?: string; @IsOptional() @IsNumber() @Min(0) leadTimeDays?: number; @IsOptional() @IsString() paymentTerms?: string; @IsOptional() @IsDateString() validUntil?: string; @IsOptional() @IsNumber() @Min(0) tax?: number; @IsOptional() @IsString() notes?: string; @IsArray() @ArrayMinSize(1) items!: QuoteItemDto[]; }
+class QuoteDto { @IsString() vendorId!: string; @IsOptional() @IsString() referenceNumber?: string; @IsOptional() @IsNumber() @Min(0) leadTimeDays?: number; @IsOptional() @IsString() paymentTerms?: string; @IsOptional() @IsDateString() validUntil?: string; @IsOptional() @IsNumber() @Min(0) tax?: number; @IsOptional() @IsString() notes?: string; @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => QuoteItemDto) items!: QuoteItemDto[]; }
 class SelectQuoteDto { @IsOptional() @IsString() rationale?: string; }
 @ApiTags('rfqs') @ApiBearerAuth() @UseGuards(JwtGuard, RolesGuard) @Controller('api/rfqs')
 export class RfqsController {

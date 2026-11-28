@@ -1,14 +1,13 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-import { useAuth } from "../lib/auth";
+import { LAST_ORG_SLUG_KEY, useAuth } from "../lib/auth";
 import { api } from "../lib/api";
-
+import { BrandLogo, BrandMark } from "../components/brand-logo";
 import {
   CheckIcon,
   FileTextIcon,
@@ -45,46 +44,6 @@ const workflow = [
   },
 ];
 
-function Brand({
-  inverted = false,
-}: {
-  inverted?: boolean;
-}) {
-  return (
-    <div className="pf-brand-lockup">
-      <div className="pf-brand-logo">
-        <Image
-          src="/procureflow-logo.png"
-          alt="ProcureFlow"
-          width={56}
-          height={56}
-          priority
-          className="pf-brand-logo-image"
-        />
-      </div>
-
-      <div className="pf-brand-wordmark-wrap">
-        <div
-          className={`pf-brand-wordmark ${
-            inverted ? "is-inverted" : ""
-          }`}
-        >
-          <span className="pf-brand-procure">
-            Procure
-          </span>
-          <span className="pf-brand-flow">
-            Flow
-          </span>
-        </div>
-
-        <div className="pf-brand-tagline">
-          Procurement control
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function LoginPage() {
   const router = useRouter();
   const { user, loading, login } = useAuth();
@@ -102,6 +61,18 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    try {
+      const savedSlug = window.localStorage.getItem(LAST_ORG_SLUG_KEY);
+      if (savedSlug) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setSlug(savedSlug);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
     if (user) {
       router.replace("/dashboard");
     }
@@ -111,19 +82,11 @@ export default function LoginPage() {
     return (
       <div className="pf-login-loading">
         <div className="pf-login-loading-mark">
-          <Image
-            src="/procureflow-logo.svg"
-            alt=""
-            width={34}
-            height={34}
-            priority
-          />
+          <BrandMark size={26} />
         </div>
 
         <div>
-          <div className="pf-login-loading-title">
-            Loading workspace
-          </div>
+          <div className="pf-login-loading-title">Loading workspace</div>
           <div className="pf-login-loading-subtitle">
             Preparing your ProcureFlow session
           </div>
@@ -147,7 +110,7 @@ export default function LoginPage() {
     setError("");
 
     try {
-      await login(email.trim(), password, slug.trim());
+      await login(email.trim(), password, slug.trim() || undefined);
       router.replace("/dashboard");
     } catch (err) {
       setError(
@@ -160,35 +123,28 @@ export default function LoginPage() {
     }
   }
 
+  const canRegister = setup.data?.registrationEnabled !== false;
+  const isFirstRun = !setup.isLoading && setup.data && !setup.data.initialized;
+
   return (
     <main className="pf-login-shell">
       <section className="pf-login-visual">
-        {/* <div className="pf-login-orbit pf-login-orbit-a" />
-        <div className="pf-login-orbit pf-login-orbit-b" />
-        <div className="pf-login-glow pf-login-glow-a" />
-        <div className="pf-login-glow pf-login-glow-b" />
-
-        <div className="pf-login-grid" />
-        <div className="pf-login-scanline" /> */}
-
         <div className="pf-login-visual-head">
-          <Brand inverted />
+          <BrandLogo inverted />
         </div>
 
         <div className="pf-login-copy">
-          <div className="pf-login-kicker">
-  Procurement workflow
-</div>
+          <div className="pf-login-kicker">Procurement workflow</div>
 
           <h1>
-  Procurement
-  <br />
-  <span>under control.</span>
-</h1>
+            Procurement
+            <br />
+            <span>under control.</span>
+          </h1>
 
           <p>
-            A traceable workspace for demand, approvals, sourcing,
-            purchasing, receiving, and invoice verification.
+            A traceable workspace for demand, approvals, sourcing, purchasing,
+            receiving, and invoice verification.
           </p>
 
           <div className="pf-login-flow">
@@ -210,9 +166,7 @@ export default function LoginPage() {
                       <Icon size={15} />
                     </div>
 
-                    <span className="pf-login-flow-index">
-                      0{index + 1}
-                    </span>
+                    <span className="pf-login-flow-index">0{index + 1}</span>
                   </div>
 
                   <strong>{item.label}</strong>
@@ -233,9 +187,7 @@ export default function LoginPage() {
 
             <div>
               <span>Designed for operational control</span>
-              <strong>
-                Multi-tenant · RBAC · Auditable workflow
-              </strong>
+              <strong>Multi-tenant · RBAC · Auditable workflow</strong>
             </div>
           </div>
         </div>
@@ -249,39 +201,31 @@ export default function LoginPage() {
       <section className="pf-login-panel">
         <div className="pf-login-panel-inner">
           <div className="pf-login-mobile-brand">
-            <Brand />
+            <BrandLogo />
           </div>
 
-          <form
-            onSubmit={submit}
-            className="pf-login-card"
-          >
+          <form onSubmit={submit} className="pf-login-card">
             <div className="pf-login-card-head">
-              <div className="pf-login-card-eyebrow">
-                Secure sign in
-              </div>
+              <div className="pf-login-card-eyebrow">Secure sign in</div>
 
               <h2>Open your workspace</h2>
 
               <p>
-                Enter the organization and account created during
-                workspace setup.
+                Sign in to an existing organization or create your own isolated
+                ProcureFlow workspace.
               </p>
             </div>
 
             <div className="pf-login-form">
               <label className="pf-login-field">
-                <span>Organization slug</span>
+                <span>Organization slug (optional)</span>
 
                 <div className="pf-login-input-wrap">
                   <input
-                    required
                     className="pf-input pf-login-input"
                     value={slug}
-                    onChange={(e) =>
-                      setSlug(e.target.value)
-                    }
-                    placeholder="acme-manufacturing"
+                    onChange={(e) => setSlug(e.target.value)}
+                    placeholder="Optional if your email is in one workspace"
                     autoComplete="organization"
                   />
                 </div>
@@ -296,9 +240,7 @@ export default function LoginPage() {
                     className="pf-input pf-login-input"
                     type="email"
                     value={email}
-                    onChange={(e) =>
-                      setEmail(e.target.value)
-                    }
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@company.com"
                     autoComplete="email"
                   />
@@ -314,9 +256,7 @@ export default function LoginPage() {
                     className="pf-input pf-login-input"
                     type="password"
                     value={password}
-                    onChange={(e) =>
-                      setPassword(e.target.value)
-                    }
+                    onChange={(e) => setPassword(e.target.value)}
                     placeholder="Your password"
                     autoComplete="current-password"
                   />
@@ -325,9 +265,7 @@ export default function LoginPage() {
 
               {error ? (
                 <div className="pf-login-error">
-                  <div className="pf-login-error-icon">
-                    !
-                  </div>
+                  <div className="pf-login-error-icon">!</div>
 
                   <div>
                     <strong>Sign in failed</strong>
@@ -342,9 +280,7 @@ export default function LoginPage() {
                 className="pf-login-submit"
               >
                 <span>
-                  {busy
-                    ? "Opening workspace…"
-                    : "Continue to workspace"}
+                  {busy ? "Opening workspace…" : "Continue to workspace"}
                 </span>
 
                 <span
@@ -358,26 +294,25 @@ export default function LoginPage() {
               </button>
             </div>
 
-            {!setup.isLoading &&
-            !setup.data?.initialized ? (
+            {canRegister ? (
               <div className="pf-login-setup">
-                <div className="pf-login-setup-indicator">
-                  +
-                </div>
+                <div className="pf-login-setup-indicator">+</div>
 
                 <div className="pf-login-setup-copy">
-                  <strong>New workspace</strong>
+                  <strong>
+                    {isFirstRun ? "New deployment" : "Create a workspace"}
+                  </strong>
 
                   <p>
-                    This database is empty. Create the first
-                    administrator to get started.
+                    {isFirstRun
+                      ? "Create the first organization workspace to get started."
+                      : "New to ProcureFlow? Create your own isolated workspace with full admin control to explore the platform."}
                   </p>
 
-                  <Link
-                    href="/setup"
-                    className="pf-login-setup-link"
-                  >
-                    Set up workspace
+                  <Link href="/register" className="pf-login-setup-link">
+                    {isFirstRun
+                      ? "Create first workspace"
+                      : "Create a workspace"}
                     <span>→</span>
                   </Link>
                 </div>
@@ -390,7 +325,7 @@ export default function LoginPage() {
                 ProcureFlow
               </span>
 
-              <span>Local / self-hosted</span>
+              <span>Multi-tenant workspace</span>
             </div>
           </form>
         </div>

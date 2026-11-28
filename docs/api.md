@@ -37,11 +37,11 @@ Nest `ValidationPipe` is configured with whitelist/transform/forbidNonWhiteliste
 
 ## Pagination and list bounds
 
-The portfolio MVP uses bounded list reads (maximum 100 records in current list services). This keeps implementation simple while preventing unbounded reads. Cursor or page-based pagination can be introduced when requirements demand large datasets.
+List endpoints use bounded queries (maximum 100 records in current list services) to prevent unbounded reads while keeping query behavior predictable. Cursor or page-based pagination can be added as dataset sizes grow.
 
 ## Versioning
 
-A version prefix is not used in the MVP because the API is a single deployed portfolio product with no public compatibility contract. The route structure can be moved behind `/api/v1` later without changing the domain model.
+A version prefix is omitted in the initial release because the API serves the ProcureFlow web application directly without a public compatibility contract. Routes can be moved behind `/api/v1` later without altering the underlying domain model.
 
 ## OpenAPI
 

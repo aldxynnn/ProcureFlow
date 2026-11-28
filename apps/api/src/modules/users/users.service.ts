@@ -8,6 +8,9 @@ export class UsersService {
   findByLogin(email: string, organizationSlug: string) {
     return this.prisma.user.findFirst({ where: { email: email.toLowerCase(), isActive: true, organization: { slug: organizationSlug } }, include: { organization: true } });
   }
+  findActiveByEmail(email: string) {
+    return this.prisma.user.findMany({ where: { email: email.toLowerCase(), isActive: true }, include: { organization: true }, take: 2 });
+  }
   async me(id: string, organizationId: string) {
     const user = await this.prisma.user.findFirst({ where: { id, organizationId }, select: { id: true, name: true, email: true, role: true, organizationId: true, departmentId: true, isActive: true, createdAt: true, organization: true, department: true } });
     if (!user) throw new NotFoundException('User not found');
