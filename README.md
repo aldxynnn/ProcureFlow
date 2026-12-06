@@ -4,8 +4,11 @@
   <p>Multi-tenant Procurement & Spend Management Platform built with Next.js, NestJS, Prisma, PostgreSQL, and Redis.</p>
 </div>
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-procure--flow--ivory.vercel.app-0d9488?logo=vercel&logoColor=white)](https://procure-flow-ivory.vercel.app)
 [![ProcureFlow CI](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0d4f67.svg)](LICENSE)
+
+> **Live Demo:** [procure-flow-ivory.vercel.app](https://procure-flow-ivory.vercel.app) — Register an isolated organization workspace with optional starter data in seconds.
 
 ---
 
@@ -18,6 +21,18 @@ Purchase Request → Manager Approval → RFQ & Vendor Invitations → Quotation
 ```
 
 Every organization operates inside its own isolated tenant boundary with role-based access control (`EMPLOYEE`, `MANAGER`, `PROCUREMENT`, `FINANCE`, `ADMIN`), transactional budget commitment, partial/full goods receipt tracking, and an immutable audit trail.
+
+---
+
+## Product Screenshots
+
+| Workspace Overview | Purchase Requests & Approvals |
+| --- | --- |
+| ![Organization Workspace Overview](docs/screenshots/web-dashboard.png)<br />*Role-scoped workspace overview with tenant KPIs and spend control snapshot.* | ![Purchase Requests Register](docs/screenshots/web-requests.png)<br />*Purchase request register tracking demand from submission through manager approval.* |
+
+| Supplier Directory | Budgets & Spend Control |
+| --- | --- |
+| ![Vendors Supplier Directory](docs/screenshots/web-vendors.png)<br />*Tenant-scoped vendor master directory for RFQs, purchase orders, and invoicing.* | ![Budgets and Spend Control](docs/screenshots/web-budgets.png)<br />*Operating budgets tracking allocated, committed, and verified procurement spend.* |
 
 ---
 
