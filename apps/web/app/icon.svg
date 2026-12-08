@@ -1,8 +1,14 @@
 <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="1" y="1" width="30" height="30" rx="7.5" fill="#141619" stroke="#0B0C0E" stroke-width="1"/>
+  <defs>
+    <linearGradient id="pf-cobalt-icon" x1="1" y1="1" x2="31" y2="31" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="30" height="30" rx="8" fill="url(#pf-cobalt-icon)" stroke="#1D4ED8" stroke-width="1"/>
   <rect x="7" y="8.5" width="11.5" height="2.75" rx="1.375" fill="#FFFFFF"/>
-  <rect x="7" y="14.625" width="14.5" height="2.75" rx="1.375" fill="#FFFFFF" fill-opacity="0.88"/>
-  <rect x="7" y="20.75" width="9.5" height="2.75" rx="1.375" fill="#10B981"/>
-  <path d="M20.5 9.2L25 16L20.5 22.8" stroke="#10B981" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="7" y="14.625" width="14.5" height="2.75" rx="1.375" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="7" y="20.75" width="9.5" height="2.75" rx="1.375" fill="#BFDBFE"/>
+  <path d="M20.5 9.2L25 16L20.5 22.8" stroke="#DBEAFE" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="21.5" cy="10" r="1.35" fill="#FFFFFF"/>
 </svg>

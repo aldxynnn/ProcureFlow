@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 export function BrandMark({
   size = 32,
@@ -9,9 +9,14 @@ export function BrandMark({
   inverted?: boolean;
   className?: string;
 }) {
-  const tileFill = inverted ? '#1C2026' : '#141619';
-  const tileStroke = inverted ? 'rgba(255, 255, 255, 0.14)' : '#0B0C0E';
-  const accent = inverted ? '#34D399' : '#10B981';
+  const gradId = useId().replace(/:/g, '');
+  const tileFill = inverted ? '#FFFFFF' : `url(#pf-cobalt-${gradId})`;
+  const tileStroke = inverted ? '#E2E8F0' : '#1D4ED8';
+  const railPrimary = inverted ? '#2563EB' : '#FFFFFF';
+  const railSecondary = inverted ? '#3B82F6' : '#FFFFFF';
+  const railAccent = inverted ? '#93C5FD' : '#BFDBFE';
+  const chevronStroke = inverted ? '#1D4ED8' : '#DBEAFE';
+  const nodeFill = inverted ? '#2563EB' : '#FFFFFF';
 
   return (
     <svg
@@ -23,26 +28,48 @@ export function BrandMark({
       aria-hidden="true"
       className={className}
     >
+      {!inverted ? (
+        <defs>
+          <linearGradient
+            id={`pf-cobalt-${gradId}`}
+            x1="1"
+            y1="1"
+            x2="31"
+            y2="31"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stopColor="#2563EB" />
+            <stop offset="100%" stopColor="#1D4ED8" />
+          </linearGradient>
+        </defs>
+      ) : null}
       <rect
         x="1"
         y="1"
         width="30"
         height="30"
-        rx="7.5"
+        rx="8"
         fill={tileFill}
         stroke={tileStroke}
         strokeWidth="1"
       />
       {/* Three precision reconciliation rails: PO, GRN, Invoice */}
-      <rect x="7" y="8.5" width="11.5" height="2.75" rx="1.375" fill="#FFFFFF" />
+      <rect
+        x="7"
+        y="8.5"
+        width="11.5"
+        height="2.75"
+        rx="1.375"
+        fill={railPrimary}
+      />
       <rect
         x="7"
         y="14.625"
         width="14.5"
         height="2.75"
         rx="1.375"
-        fill="#FFFFFF"
-        fillOpacity="0.88"
+        fill={railSecondary}
+        fillOpacity="0.9"
       />
       <rect
         x="7"
@@ -50,17 +77,17 @@ export function BrandMark({
         width="9.5"
         height="2.75"
         rx="1.375"
-        fill={accent}
+        fill={railAccent}
       />
       {/* Verified 3-way convergence chevron & alignment node */}
       <path
         d="M20.5 9.2L25 16L20.5 22.8"
-        stroke={accent}
+        stroke={chevronStroke}
         strokeWidth="2.35"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="21.5" cy="10" r="1.35" fill="#FFFFFF" />
+      <circle cx="21.5" cy="10" r="1.35" fill={nodeFill} />
     </svg>
   );
 }

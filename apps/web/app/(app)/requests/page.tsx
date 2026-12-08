@@ -123,7 +123,7 @@ export default function RequestsPage() {
 
       {isManager ? (
         <section className="pf-panel mb-5 overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEFEA] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF2F6] px-5 py-4">
             <div>
               <h2 className="pf-card-title">Requests awaiting your decision</h2>
               <p className="pf-card-subtitle">
@@ -142,7 +142,7 @@ export default function RequestsPage() {
               </EmptyNotice>
             </div>
           ) : (
-            <div className="divide-y divide-[#EFEFEA]">
+            <div className="divide-y divide-[#EEF2F6]">
               {pending.map((r: any) => (
                 <div
                   key={r.id}
@@ -151,13 +151,13 @@ export default function RequestsPage() {
                   <div className="min-w-0">
                     <Link
                       href={`/requests/${r.id}`}
-                      className="text-[13.5px] font-semibold text-[#111315] hover:text-[#086646]"
+                      className="text-[13.5px] font-semibold text-[#0F172A] hover:text-[#2563EB]"
                     >
                       {r.title}
                     </Link>
-                    <div className="pf-num mt-0.5 text-[12px] text-[#6E737A]">
+                    <div className="pf-num mt-0.5 text-[12px] text-[#64748B]">
                       {r.requester.name} · {r.department.name} ·{' '}
-                      <strong className="text-[#111315]">
+                      <strong className="text-[#0F172A]">
                         {formatCurrency(
                           r.items.reduce(
                             (s: number, i: any) =>
@@ -222,7 +222,7 @@ export default function RequestsPage() {
             </div>
             <div className="pf-metric-cell">
               <div className="pf-metric-label">Ready to source</div>
-              <div className="pf-metric-value text-[#086646]">
+              <div className="pf-metric-value text-[#15803D]">
                 {
                   requests.filter((r: any) => (r.rfqs?.length ?? 0) === 0)
                     .length
@@ -247,7 +247,7 @@ export default function RequestsPage() {
             </div>
             <div className="pf-metric-cell">
               <div className="pf-metric-label">Approved</div>
-              <div className="pf-metric-value text-[#086646]">{approved}</div>
+              <div className="pf-metric-value text-[#15803D]">{approved}</div>
               <div className="pf-metric-note">Eligible for sourcing</div>
             </div>
           </>
@@ -255,7 +255,7 @@ export default function RequestsPage() {
       </section>
 
       <section className="pf-panel overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-[#EFEFEA] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[#EEF2F6] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="pf-card-title">Request register</h2>
             <p className="pf-card-subtitle">Sorted by most recently created.</p>
@@ -277,7 +277,7 @@ export default function RequestsPage() {
             <label className="relative w-full sm:w-[220px]">
               <SearchIcon
                 size={13}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6E737A]"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]"
               />
               <input
                 className="pf-input !py-1.5 pl-8 text-[12.5px]"
@@ -337,24 +337,24 @@ export default function RequestsPage() {
                   <tr key={r.id}>
                     <Td>
                       <Link
-                        className="font-semibold text-[#111315] hover:text-[#086646]"
+                        className="font-semibold text-[#0F172A] hover:text-[#2563EB]"
                         href={`/requests/${r.id}`}
                       >
                         {r.title}
                       </Link>
-                      <div className="pf-mono mt-0.5 text-[11px] text-[#6E737A]">
+                      <div className="pf-mono mt-0.5 text-[11px] text-[#64748B]">
                         REQ-{String(r.id).slice(-6).toUpperCase()}
                       </div>
                     </Td>
                     <Td className="whitespace-nowrap">{r.requester.name}</Td>
                     <Td className="whitespace-nowrap">{r.department.name}</Td>
-                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#111315]">
+                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#0F172A]">
                       {formatCurrency(value)}
                     </Td>
                     <Td>
                       <StatusBadge value={r.status} />
                     </Td>
-                    <Td className="pf-num whitespace-nowrap text-[#6E737A]">
+                    <Td className="pf-num whitespace-nowrap text-[#64748B]">
                       {formatDate(r.createdAt)}
                     </Td>
                     <Td className="text-right">
@@ -383,7 +383,7 @@ export default function RequestsPage() {
 
       {rejectId ? (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#111315]/55 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0F172A]/35 p-4 backdrop-blur-[3px]"
           role="dialog"
           aria-modal="true"
           onMouseDown={(e) => {
@@ -393,11 +393,11 @@ export default function RequestsPage() {
             }
           }}
         >
-          <div className="w-full max-w-[500px] rounded-[12px] border border-[#E4E4E0] bg-white p-6 shadow-2xl">
-            <h3 className="text-[16px] font-semibold text-[#111315]">
+          <div className="w-full max-w-[500px] rounded-[12px] border border-[#E2E8F0] bg-white p-6 shadow-2xl">
+            <h3 className="text-[16px] font-semibold text-[#0F172A]">
               Reject purchase request
             </h3>
-            <p className="mt-1.5 text-[12.5px] leading-[1.5] text-[#4A4F55]">
+            <p className="mt-1.5 text-[12.5px] leading-[1.5] text-[#475569]">
               A rejection reason is required and retained in the approval history
               and audit trail.
             </p>

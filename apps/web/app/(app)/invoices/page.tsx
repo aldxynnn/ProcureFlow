@@ -195,7 +195,7 @@ export default function InvoicesPage() {
               <span>AI OCR Intake</span>
             </Link>
             <Link href="/three-way-match" className="pf-btn pf-btn-primary">
-              <LayersMatchIcon size={13} className="text-[#34D399]" />
+              <LayersMatchIcon size={13} className="text-[#DBEAFE]" />
               <span>AI 3-Way Match Audit</span>
               <ArrowUpRightIcon size={13} />
             </Link>
@@ -249,22 +249,22 @@ export default function InvoicesPage() {
 
           {selectedPo ? (
             <>
-              <div className="mt-4 grid gap-3 rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] p-3.5 sm:grid-cols-3">
+              <div className="mt-4 grid gap-3 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 sm:grid-cols-3">
                 <div>
                   <div className="pf-label">Supplier</div>
-                  <div className="mt-1 text-[13px] font-semibold text-[#111315]">
+                  <div className="mt-1 text-[13px] font-semibold text-[#0F172A]">
                     {selectedPo.vendor.displayName}
                   </div>
                 </div>
                 <div>
                   <div className="pf-label">PO value</div>
-                  <div className="pf-num mt-1 text-[13px] font-semibold text-[#111315]">
+                  <div className="pf-num mt-1 text-[13px] font-semibold text-[#0F172A]">
                     {formatCurrency(selectedPo.totalCents)}
                   </div>
                 </div>
                 <div>
                   <div className="pf-label">Goods received</div>
-                  <div className="pf-num mt-1 text-[13px] font-semibold text-[#111315]">
+                  <div className="pf-num mt-1 text-[13px] font-semibold text-[#0F172A]">
                     {selectedPo.items.reduce(
                       (s: number, i: any) => s + Number(i.quantityReceived),
                       0,
@@ -274,7 +274,7 @@ export default function InvoicesPage() {
                 </div>
               </div>
 
-              <div className="mt-4 overflow-hidden rounded-[8px] border border-[#E4E4E0]">
+              <div className="mt-4 overflow-hidden rounded-[8px] border border-[#E2E8F0]">
                 <Table className="rounded-none border-0">
                   <thead>
                     <tr>
@@ -292,10 +292,10 @@ export default function InvoicesPage() {
                       return (
                         <tr key={item.id}>
                           <Td>
-                            <div className="font-semibold text-[#111315]">
+                            <div className="font-semibold text-[#0F172A]">
                               {item.description}
                             </div>
-                            <div className="mt-0.5 text-[11px] text-[#6E737A]">
+                            <div className="mt-0.5 text-[11px] text-[#64748B]">
                               {item.unit}
                             </div>
                           </Td>
@@ -333,7 +333,7 @@ export default function InvoicesPage() {
                               }
                             />
                           </Td>
-                          <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#111315]">
+                          <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#0F172A]">
                             {formatCurrency(Math.round(qty * unit * 100))}
                           </Td>
                         </tr>
@@ -358,7 +358,7 @@ export default function InvoicesPage() {
 
                 <div className="text-right">
                   <div className="pf-label">Invoice total</div>
-                  <div className="pf-num mt-1 text-[20px] font-semibold tracking-[-0.025em] text-[#111315]">
+                  <div className="pf-num mt-1 text-[20px] font-semibold tracking-[-0.025em] text-[#0F172A]">
                     {formatCurrency(
                       Math.round(subtotal * 100) +
                         Math.round(Number(tax || 0) * 100),
@@ -396,7 +396,7 @@ export default function InvoicesPage() {
 
       {/* Invoice Register Table */}
       <section className="pf-panel overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-[#EFEFEA] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[#EEF2F6] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="pf-card-title">Invoice register</h2>
             <p className="pf-card-subtitle">
@@ -424,7 +424,7 @@ export default function InvoicesPage() {
             <label className="relative w-full sm:w-[220px]">
               <SearchIcon
                 size={13}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6E737A]"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]"
               />
               <input
                 className="pf-input !py-1.5 pl-8 text-[12.5px]"
@@ -473,20 +473,20 @@ export default function InvoicesPage() {
                     onClick={() => setSelectedInvoiceId(invoice.id)}
                     className={`cursor-pointer transition-colors ${
                       isSelected
-                        ? 'bg-[#F3F4F1] shadow-[inset_3px_0_0_#141619]'
+                        ? 'bg-[#EFF6FF]/65 shadow-[inset_3px_0_0_#2563EB]'
                         : ''
                     }`}
                   >
-                    <Td className="pf-mono whitespace-nowrap font-semibold text-[#111315]">
+                    <Td className="pf-mono whitespace-nowrap font-semibold text-[#0F172A]">
                       {invoice.invoiceNumber}
                     </Td>
-                    <Td className="pf-mono whitespace-nowrap text-[#4A4F55]">
+                    <Td className="pf-mono whitespace-nowrap text-[#475569]">
                       {invoice.purchaseOrder.number}
                     </Td>
-                    <Td className="font-medium text-[#111315]">
+                    <Td className="font-medium text-[#0F172A]">
                       {invoice.vendor.displayName}
                     </Td>
-                    <Td className="pf-num whitespace-nowrap text-[#6E737A]">
+                    <Td className="pf-num whitespace-nowrap text-[#64748B]">
                       {formatDate(invoice.invoiceDate)}
                     </Td>
                     <Td>
@@ -495,7 +495,7 @@ export default function InvoicesPage() {
                     <Td>
                       <StatusBadge value={invoice.matchResult} />
                     </Td>
-                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#111315]">
+                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#0F172A]">
                       {formatCurrency(invoice.totalCents)}
                     </Td>
                   </tr>
@@ -509,22 +509,22 @@ export default function InvoicesPage() {
       {/* Selected Invoice Inspector */}
       {activeInvoice ? (
         <section className="pf-panel mt-5 overflow-hidden">
-          <div className="flex flex-col gap-4 border-b border-[#EFEFEA] px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-4 border-b border-[#EEF2F6] px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="pf-mono text-[12px] font-semibold text-[#6E737A]">
+                <span className="pf-mono text-[12px] font-semibold text-[#64748B]">
                   {activeInvoice.invoiceNumber}
                 </span>
                 <StatusBadge value={activeInvoice.status} />
                 <StatusBadge value={activeInvoice.matchResult} />
               </div>
-              <h2 className="mt-1 truncate text-[18px] font-semibold tracking-[-0.02em] text-[#111315]">
+              <h2 className="mt-1 truncate text-[18px] font-semibold tracking-[-0.02em] text-[#0F172A]">
                 {activeInvoice.vendor.displayName}
               </h2>
-              <p className="pf-num mt-0.5 text-[12px] text-[#4A4F55]">
+              <p className="pf-num mt-0.5 text-[12px] text-[#475569]">
                 PO <span className="pf-mono">{activeInvoice.purchaseOrder.number}</span>{' '}
                 · dated {formatDate(activeInvoice.invoiceDate)} · total{' '}
-                <strong className="text-[#111315]">
+                <strong className="text-[#0F172A]">
                   {formatCurrency(activeInvoice.totalCents)}
                 </strong>
               </p>
@@ -586,11 +586,11 @@ export default function InvoicesPage() {
               <div
                 className={`rounded-[8px] border p-3.5 ${
                   activeInvoice.matchResult === 'DISCREPANCY'
-                    ? 'border-[#FECDCA] bg-[#FEF3F2]'
-                    : 'border-[#ABEFC6] bg-[#ECFDF3]'
+                    ? 'border-[#FECACA] bg-[#FEF2F2]'
+                    : 'border-[#BBF7D0] bg-[#F0FDF4]'
                 }`}
               >
-                <div className="pf-label text-[#111315]">Matching notes</div>
+                <div className="pf-label text-[#0F172A]">Matching notes</div>
                 <pre className="mt-1.5 whitespace-pre-wrap font-sans text-[12px] leading-[1.5] text-[#26292E]">
                   {activeInvoice.matchingNotes}
                 </pre>
@@ -598,7 +598,7 @@ export default function InvoicesPage() {
             ) : null}
 
             {activeInvoice.rejectionReason ? (
-              <div className="rounded-[8px] border border-[#FECDCA] bg-[#FEF3F2] px-3.5 py-2.5 text-[12.5px] text-[#B42318]">
+              <div className="rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[12.5px] text-[#DC2626]">
                 <strong>Rejection reason:</strong>{' '}
                 {activeInvoice.rejectionReason}
               </div>
@@ -618,10 +618,10 @@ export default function InvoicesPage() {
                   {activeInvoice.items.map((item: any) => (
                     <tr key={item.id}>
                       <Td>
-                        <div className="font-semibold text-[#111315]">
+                        <div className="font-semibold text-[#0F172A]">
                           {item.description}
                         </div>
-                        <div className="mt-0.5 text-[11px] text-[#6E737A]">
+                        <div className="mt-0.5 text-[11px] text-[#64748B]">
                           {item.unit}
                         </div>
                       </Td>
@@ -631,7 +631,7 @@ export default function InvoicesPage() {
                       <Td className="pf-num whitespace-nowrap text-right">
                         {formatCurrency(item.unitPriceCents)}
                       </Td>
-                      <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#111315]">
+                      <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#0F172A]">
                         {formatCurrency(
                           Math.round(
                             Number(item.quantityInvoiced) *
@@ -649,27 +649,27 @@ export default function InvoicesPage() {
                   <div className="pf-label">Control timeline</div>
                   <div className="mt-3 space-y-2 text-[12px]">
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#6E737A]">Submitted</span>
-                      <span className="pf-num font-semibold text-[#111315]">
+                      <span className="text-[#64748B]">Submitted</span>
+                      <span className="pf-num font-semibold text-[#0F172A]">
                         {formatDateTime(activeInvoice.submittedAt)}
                       </span>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#6E737A]">Verified</span>
-                      <span className="pf-num font-semibold text-[#111315]">
+                      <span className="text-[#64748B]">Verified</span>
+                      <span className="pf-num font-semibold text-[#0F172A]">
                         {formatDateTime(activeInvoice.verifiedAt)}
                       </span>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#6E737A]">Approved</span>
-                      <span className="pf-num font-semibold text-[#111315]">
+                      <span className="text-[#64748B]">Approved</span>
+                      <span className="pf-num font-semibold text-[#0F172A]">
                         {formatDateTime(activeInvoice.approvedAt)}
                       </span>
                     </div>
                     {activeInvoice.rejectedAt ? (
                       <div className="flex justify-between gap-4">
-                        <span className="text-[#6E737A]">Rejected</span>
-                        <span className="pf-num font-semibold text-[#B42318]">
+                        <span className="text-[#64748B]">Rejected</span>
+                        <span className="pf-num font-semibold text-[#DC2626]">
                           {formatDateTime(activeInvoice.rejectedAt)}
                         </span>
                       </div>
@@ -690,7 +690,7 @@ export default function InvoicesPage() {
 
       {rejectId ? (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#111315]/55 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0F172A]/35 p-4 backdrop-blur-[3px]"
           role="dialog"
           aria-modal="true"
           onMouseDown={(e) => {
@@ -700,11 +700,11 @@ export default function InvoicesPage() {
             }
           }}
         >
-          <div className="w-full max-w-[500px] rounded-[12px] border border-[#E4E4E0] bg-white p-6 shadow-2xl">
-            <h3 className="text-[16px] font-semibold text-[#111315]">
+          <div className="w-full max-w-[500px] rounded-[12px] border border-[#E2E8F0] bg-white p-6 shadow-2xl">
+            <h3 className="text-[16px] font-semibold text-[#0F172A]">
               Reject invoice
             </h3>
-            <p className="mt-1.5 text-[12.5px] leading-[1.5] text-[#4A4F55]">
+            <p className="mt-1.5 text-[12.5px] leading-[1.5] text-[#475569]">
               A rejection reason is recorded in the invoice and audit trail.
             </p>
             <textarea

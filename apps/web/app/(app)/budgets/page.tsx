@@ -167,14 +167,14 @@ export default function BudgetsPage() {
         </div>
         <div className="pf-metric-cell">
           <div className="pf-metric-label">Committed</div>
-          <div className="pf-metric-value text-[#B54708]">
+          <div className="pf-metric-value text-[#B45309]">
             {formatCurrency(committed)}
           </div>
           <div className="pf-metric-note">Active PO commitments</div>
         </div>
         <div className="pf-metric-cell">
           <div className="pf-metric-label">Verified</div>
-          <div className="pf-metric-value text-[#086646]">
+          <div className="pf-metric-value text-[#2563EB]">
             {formatCurrency(verified)}
           </div>
           <div className="pf-metric-note">Approved invoice spend</div>
@@ -191,22 +191,22 @@ export default function BudgetsPage() {
           <div>
             <h2 className="pf-card-title">Portfolio utilization</h2>
             <p className="pf-card-subtitle">
-              Verified invoice spend (veridian) plus open PO commitments
+              Verified invoice spend (cobalt) plus open PO commitments
               (amber) against total allocation.
             </p>
           </div>
-          <div className="pf-num text-[20px] font-semibold tracking-[-0.025em] text-[#111315]">
+          <div className="pf-num text-[20px] font-semibold tracking-[-0.025em] text-[#0F172A]">
             {pct}%
           </div>
         </div>
 
-        <div className="mt-3.5 flex h-2.5 w-full overflow-hidden rounded-full bg-[#EFEFEA]">
+        <div className="mt-3.5 flex h-2.5 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
           <span
-            className="h-full bg-[#086646]"
+            className="h-full bg-[#2563EB]"
             style={{ width: `${verifiedPortfolioPct}%` }}
           />
           <span
-            className="h-full bg-[#D97706]"
+            className="h-full bg-[#F59E0B]"
             style={{ width: `${committedPortfolioPct}%` }}
           />
         </div>
@@ -250,53 +250,53 @@ export default function BudgetsPage() {
                         : ' · Organization-wide'}
                     </p>
                   </div>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border border-[#E4E4E0] bg-[#FAF9F7] text-[#4A4F55]">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
                     <WalletIcon size={14} />
                   </span>
                 </div>
 
                 <div className="mt-5 flex items-end justify-between gap-4">
                   <div>
-                    <div className="pf-num text-[22px] font-semibold tracking-[-0.03em] text-[#111315]">
+                    <div className="pf-num text-[22px] font-semibold tracking-[-0.03em] text-[#0F172A]">
                       {formatCurrency(budgetAvailable)}
                     </div>
-                    <div className="pf-num mt-0.5 text-[12px] text-[#6E737A]">
+                    <div className="pf-num mt-0.5 text-[12px] text-[#64748B]">
                       available of {formatCurrency(a)}
                     </div>
                   </div>
 
-                  <span className="pf-num rounded-[5px] border border-[#E4E4E0] bg-[#FAF9F7] px-2 py-0.5 text-[12px] font-semibold text-[#111315]">
+                  <span className="pf-num rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[12px] font-semibold text-[#0F172A]">
                     {budgetPercentage}% used
                   </span>
                 </div>
 
-                <div className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-[#EFEFEA]">
+                <div className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
                   <span
-                    className="h-full bg-[#086646]"
+                    className="h-full bg-[#2563EB]"
                     style={{ width: `${vPct}%` }}
                   />
                   <span
-                    className="h-full bg-[#D97706]"
+                    className="h-full bg-[#F59E0B]"
                     style={{ width: `${cPct}%` }}
                   />
                 </div>
 
-                <div className="pf-num mt-4 grid grid-cols-3 gap-3 border-t border-[#EFEFEA] pt-3.5 text-[12px]">
+                <div className="pf-num mt-4 grid grid-cols-3 gap-3 border-t border-[#EEF2F6] pt-3.5 text-[12px]">
                   <div>
                     <div className="pf-label">Committed</div>
-                    <div className="mt-1 font-semibold text-[#B54708]">
+                    <div className="mt-1 font-semibold text-[#B45309]">
                       {formatCurrency(c)}
                     </div>
                   </div>
                   <div>
                     <div className="pf-label">Verified</div>
-                    <div className="mt-1 font-semibold text-[#086646]">
+                    <div className="mt-1 font-semibold text-[#2563EB]">
                       {formatCurrency(v)}
                     </div>
                   </div>
                   <div className="text-right">
                     <div className="pf-label">Available</div>
-                    <div className="mt-1 font-semibold text-[#111315]">
+                    <div className="mt-1 font-semibold text-[#0F172A]">
                       {formatCurrency(budgetAvailable)}
                     </div>
                   </div>

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
-import { BuildingIcon, CheckIcon, ShieldIcon } from './icons';
+import { CheckIcon, ShieldIcon } from './icons';
 import { BrandLogo, BrandMark } from './brand-logo';
 
 function deriveSlug(value: string): string {
@@ -65,34 +65,17 @@ export function WorkspaceRegistration() {
   );
   const passwordValid = adminPassword.length >= 8;
 
+  const orgReady = organizationName.trim().length >= 2 && slugValid;
+  const adminReady = adminName.trim().length >= 2 && emailValid && passwordValid;
+  const deptReady = departmentName.trim().length >= 2 && departmentCodeValid;
+
   const valid = useMemo(
-    () =>
-      Boolean(
-        organizationName.trim().length >= 2 &&
-          slugValid &&
-          adminName.trim().length >= 2 &&
-          emailValid &&
-          passwordValid &&
-          departmentName.trim().length >= 2 &&
-          departmentCodeValid,
-      ),
-    [
-      organizationName,
-      slugValid,
-      adminName,
-      emailValid,
-      passwordValid,
-      departmentName,
-      departmentCodeValid,
-    ],
+    () => Boolean(orgReady && adminReady && deptReady),
+    [orgReady, adminReady, deptReady],
   );
 
   const completedSections =
-    Number(Boolean(organizationName.trim().length >= 2 && slugValid)) +
-    Number(
-      Boolean(adminName.trim().length >= 2 && emailValid && passwordValid),
-    ) +
-    Number(Boolean(departmentName.trim().length >= 2 && departmentCodeValid));
+    Number(orgReady) + Number(adminReady) + Number(deptReady);
 
   useEffect(() => {
     let active = true;
@@ -126,16 +109,16 @@ export function WorkspaceRegistration() {
 
   if (status.initialized && !status.registrationEnabled) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F6F6F4] p-6">
-        <div className="pf-panel w-full max-w-[460px] p-7">
+      <div className="pf-auth-backdrop flex min-h-screen items-center justify-center p-6">
+        <div className="pf-auth-card w-full max-w-[460px]">
           <BrandMark size={38} />
-          <div className="mt-5 text-[11.5px] font-medium text-[#6E737A]">
+          <div className="mt-5 text-[11.5px] font-medium text-[#64748B]">
             Registration disabled
           </div>
-          <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.025em] text-[#111315]">
+          <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.025em] text-[#0F172A]">
             This workspace is invite-only.
           </h1>
-          <p className="mt-2 text-[13px] leading-[1.55] text-[#4A4F55]">
+          <p className="mt-2 text-[13px] leading-[1.55] text-[#475569]">
             Public workspace creation has been disabled by the administrator.
             Sign in with an existing organization account to continue.
           </p>
@@ -181,386 +164,392 @@ export function WorkspaceRegistration() {
     }
   }
 
+  const checklist = [
+    {
+      step: '01',
+      title: 'Organization',
+      subtitle: 'Operating name & tenant slug',
+      done: orgReady,
+    },
+    {
+      step: '02',
+      title: 'Administrator',
+      subtitle: 'Primary governance identity',
+      done: adminReady,
+    },
+    {
+      step: '03',
+      title: 'First department',
+      subtitle: 'Initial cost center & code',
+      done: deptReady,
+    },
+  ];
+
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-[#F6F6F4] lg:grid-cols-[400px_minmax(0,1fr)]">
-      <aside className="hidden flex-col justify-between border-r border-[#1E2126] bg-[#111315] p-9 text-zinc-100 lg:flex">
-        <div>
-          <Link href="/" className="inline-block">
-            <BrandLogo inverted />
+    <div className="pf-auth-backdrop min-h-screen">
+      {/* Light Sticky Header */}
+      <header className="sticky top-0 z-20 border-b border-[#E2E8F0] bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-[1040px] items-center justify-between gap-4 px-5 sm:px-8">
+          <Link href="/" className="inline-flex items-center">
+            <BrandLogo size="sm" showTagline={false} />
           </Link>
 
-          <div className="mt-10 text-[11.5px] font-medium text-[#34D399]">
-            {isFirstRun ? 'First-run initialization' : 'New isolated tenant'}
-          </div>
-          <h1 className="mt-2 text-[28px] font-semibold leading-[1.18] tracking-[-0.03em] text-white">
-            {isFirstRun
-              ? 'Establish the control layer first.'
-              : 'Launch an isolated procurement tenant.'}
-          </h1>
-          <p className="mt-3 text-[13px] leading-[1.6] text-zinc-400">
-            Provision your organization, primary administrator, and first
-            operating department in one transactional step.
-          </p>
-
-          <div className="mt-8 space-y-3">
-            <div className="flex items-start gap-3 rounded-[8px] border border-white/10 bg-white/[0.03] p-3.5">
-              <span className="mt-0.5 text-[#34D399]">
-                <BuildingIcon size={15} />
-              </span>
-              <div>
-                <div className="text-[12.5px] font-semibold text-white">
-                  Isolated Organization
-                </div>
-                <div className="mt-0.5 text-[12px] text-zinc-400">
-                  Dedicated tenant slug, vendors, budgets, and audit ledger.
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 rounded-[8px] border border-white/10 bg-white/[0.03] p-3.5">
-              <span className="mt-0.5 text-[#34D399]">
-                <ShieldIcon size={15} />
-              </span>
-              <div>
-                <div className="text-[12.5px] font-semibold text-white">
-                  Administrator Account
-                </div>
-                <div className="mt-0.5 text-[12px] text-zinc-400">
-                  Full control over users, RBAC roles, reporting lines, and
-                  observability.
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 rounded-[8px] border border-white/10 bg-white/[0.03] p-3.5">
-              <span className="mt-0.5 text-[#34D399]">
-                <CheckIcon size={15} />
-              </span>
-              <div>
-                <div className="text-[12.5px] font-semibold text-white">
-                  Optional Starter Dataset
-                </div>
-                <div className="mt-0.5 text-[12px] text-zinc-400">
-                  Seed starter role accounts, budgets, vendors, and purchase
-                  requests.
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between border-t border-white/10 pt-4 text-[12px] text-zinc-400">
-          <span>Multi-tenant isolation</span>
-          <Link href="/" className="font-medium text-white hover:text-[#34D399]">
-            Return to sign in →
-          </Link>
-        </div>
-      </aside>
-
-      <main className="px-4 py-8 sm:px-8 lg:px-12 lg:py-10">
-        <div className="mx-auto max-w-[680px]">
-          <div className="mb-6 flex items-center justify-between lg:hidden">
-            <BrandLogo />
+          <div className="flex items-center gap-3">
+            <span className="hidden text-[12px] text-[#64748B] sm:inline">
+              Already have a workspace?
+            </span>
             <Link href="/" className="pf-btn pf-btn-sm">
               Sign in
             </Link>
           </div>
+        </div>
+      </header>
 
-          <header className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <div className="pf-eyebrow">
-                {isFirstRun
-                  ? 'Workspace initialization'
-                  : 'Workspace registration'}
-              </div>
-              <h2 className="text-[22px] font-semibold tracking-[-0.025em] text-[#111315]">
-                {isFirstRun
-                  ? 'Create your first workspace'
-                  : 'Create your workspace'}
-              </h2>
-              <p className="mt-1 text-[13px] text-[#4A4F55]">
-                Creates an isolated organization tenant and signs you in as its
-                administrator.
-              </p>
+      <main className="mx-auto max-w-[1040px] px-5 py-8 sm:px-8 lg:py-10">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[290px_minmax(0,1fr)] lg:gap-10">
+          {/* Left Light Progress & Guidance Rail */}
+          <aside className="lg:sticky lg:top-24">
+            <div className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#2563EB]">
+              {isFirstRun ? 'Workspace initialization' : 'New isolated tenant'}
             </div>
+            <h1 className="mt-1.5 text-[24px] font-semibold leading-[1.2] tracking-[-0.025em] text-[#0F172A]">
+              {isFirstRun
+                ? 'Create your first workspace'
+                : 'Create your workspace'}
+            </h1>
+            <p className="mt-2 text-[13px] leading-[1.55] text-[#475569]">
+              Provision your organization, primary administrator, and first
+              operating department in one transactional step.
+            </p>
 
-            <div className="pf-num rounded-[6px] border border-[#E4E4E0] bg-white px-3 py-1.5 text-[12px] font-medium text-[#4A4F55]">
-              <strong className="text-[#111315]">{completedSections}/3</strong>{' '}
-              sections ready
-            </div>
-          </header>
-
-          <div className="pf-progress mt-4">
-            <span style={{ width: `${(completedSections / 3) * 100}%` }} />
-          </div>
-
-          {apiWarning ? (
-            <div className="pf-notice pf-notice-info mt-4">
-              <div>
-                <strong>Connecting to API server</strong>
-                <p>{apiWarning}</p>
+            {/* Progress Indicator */}
+            <div className="mt-5 rounded-[12px] border border-[#E2E8F0] bg-white p-4 shadow-sm">
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="font-medium text-[#475569]">Setup progress</span>
+                <span className="pf-num font-semibold text-[#0F172A]">
+                  {completedSections}/3 ready
+                </span>
               </div>
-            </div>
-          ) : null}
-
-          <form className="mt-5 space-y-4" onSubmit={submit}>
-            <section className="pf-panel p-5">
-              <div className="flex items-start justify-between gap-3 border-b border-[#EFEFEA] pb-3.5">
-                <div className="flex items-center gap-2.5">
-                  <span className="pf-step-dot pf-mono">01</span>
-                  <div>
-                    <h3 className="pf-card-title">Organization</h3>
-                    <p className="pf-card-subtitle">
-                      Operating name and unique workspace slug.
-                    </p>
-                  </div>
-                </div>
-                {organizationName.trim().length >= 2 && slugValid ? (
-                  <span className="pf-badge pf-badge-success">
-                    <CheckIcon size={11} />
-                    Ready
-                  </span>
-                ) : null}
+              <div className="pf-progress mt-2.5">
+                <span style={{ width: `${(completedSections / 3) * 100}%` }} />
               </div>
 
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <label className="pf-field">
-                  <span>Organization name</span>
-                  <input
-                    required
-                    minLength={2}
-                    className="pf-input"
-                    value={organizationName}
-                    onChange={(event) => {
-                      const nextName = event.target.value;
-                      setOrganizationName(nextName);
-                      if (!slugTouched) {
-                        setOrganizationSlug(deriveSlug(nextName));
-                      }
-                    }}
-                    placeholder="Acme Manufacturing"
-                  />
-                </label>
-
-                <label className="pf-field">
-                  <span>Organization slug</span>
-                  <input
-                    required
-                    className={`pf-input pf-mono ${
-                      organizationSlug && !slugValid
-                        ? '!border-[#B42318]'
-                        : ''
-                    }`}
-                    value={organizationSlug}
-                    onChange={(event) => {
-                      setSlugTouched(true);
-                      setOrganizationSlug(
-                        event.target.value
-                          .toLowerCase()
-                          .replace(/[^a-z0-9\s-]/g, '')
-                          .replace(/\s+/g, '-')
-                          .replace(/-+/g, '-'),
-                      );
-                    }}
-                    placeholder="acme-manufacturing"
-                  />
-                </label>
-              </div>
-            </section>
-
-            <section className="pf-panel p-5">
-              <div className="flex items-start justify-between gap-3 border-b border-[#EFEFEA] pb-3.5">
-                <div className="flex items-center gap-2.5">
-                  <span className="pf-step-dot pf-mono">02</span>
-                  <div>
-                    <h3 className="pf-card-title">Administrator</h3>
-                    <p className="pf-card-subtitle">
-                      Primary account with full tenant governance control.
-                    </p>
-                  </div>
-                </div>
-                {adminName.trim().length >= 2 &&
-                emailValid &&
-                passwordValid ? (
-                  <span className="pf-badge pf-badge-success">
-                    <CheckIcon size={11} />
-                    Ready
-                  </span>
-                ) : null}
-              </div>
-
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <label className="pf-field">
-                  <span>Full name</span>
-                  <input
-                    required
-                    minLength={2}
-                    className="pf-input"
-                    value={adminName}
-                    onChange={(event) => setAdminName(event.target.value)}
-                    placeholder="Alicia Tan"
-                  />
-                </label>
-
-                <label className="pf-field">
-                  <span>Email address</span>
-                  <input
-                    required
-                    type="email"
-                    className={`pf-input ${
-                      adminEmail && !emailValid ? '!border-[#B42318]' : ''
-                    }`}
-                    value={adminEmail}
-                    onChange={(event) => setAdminEmail(event.target.value)}
-                    placeholder="admin@company.com"
-                  />
-                </label>
-
-                <label className="pf-field sm:col-span-2">
-                  <span>Administrator password</span>
-                  <input
-                    required
-                    minLength={8}
-                    type="password"
-                    className="pf-input"
-                    value={adminPassword}
-                    onChange={(event) => setAdminPassword(event.target.value)}
-                    placeholder="At least 8 characters"
-                  />
-                  <div className="pf-num flex items-center justify-between text-[11.5px] text-[#6E737A]">
-                    <span>Minimum 8 characters</span>
+              <div className="mt-4 space-y-2.5">
+                {checklist.map((item) => (
+                  <div key={item.step} className="flex items-start gap-2.5">
                     <span
-                      className={
-                        passwordValid ? 'font-medium text-[#086646]' : ''
-                      }
+                      className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
+                        item.done
+                          ? 'bg-[#2563EB] text-white'
+                          : 'border border-[#CBD5E1] bg-[#F8FAFC] text-[#64748B]'
+                      }`}
                     >
-                      {passwordValid
-                        ? 'Password accepted'
-                        : `${adminPassword.length}/8 characters`}
+                      {item.done ? <CheckIcon size={11} /> : item.step}
                     </span>
+                    <div className="min-w-0">
+                      <div
+                        className={`text-[12.5px] font-semibold ${
+                          item.done ? 'text-[#0F172A]' : 'text-[#475569]'
+                        }`}
+                      >
+                        {item.title}
+                      </div>
+                      <div className="text-[11px] text-[#64748B]">
+                        {item.subtitle}
+                      </div>
+                    </div>
                   </div>
-                </label>
+                ))}
               </div>
-            </section>
+            </div>
 
-            <section className="pf-panel p-5">
-              <div className="flex items-start justify-between gap-3 border-b border-[#EFEFEA] pb-3.5">
-                <div className="flex items-center gap-2.5">
-                  <span className="pf-step-dot pf-mono">03</span>
-                  <div>
-                    <h3 className="pf-card-title">First department</h3>
-                    <p className="pf-card-subtitle">
-                      Initial organizational unit for requests and budgets.
-                    </p>
-                  </div>
-                </div>
-                {departmentName.trim().length >= 2 && departmentCodeValid ? (
-                  <span className="pf-badge pf-badge-success">
-                    <CheckIcon size={11} />
-                    Ready
-                  </span>
-                ) : null}
-              </div>
-
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <label className="pf-field">
-                  <span>Department name</span>
-                  <input
-                    required
-                    minLength={2}
-                    className="pf-input"
-                    value={departmentName}
-                    onChange={(event) => {
-                      const nextDept = event.target.value;
-                      setDepartmentName(nextDept);
-                      if (!deptCodeTouched) {
-                        setDepartmentCode(deriveDepartmentCode(nextDept));
-                      }
-                    }}
-                    placeholder="Engineering"
-                  />
-                </label>
-
-                <label className="pf-field">
-                  <span>Department code</span>
-                  <input
-                    required
-                    maxLength={12}
-                    className={`pf-input pf-mono ${
-                      departmentCode && !departmentCodeValid
-                        ? '!border-[#B42318]'
-                        : ''
-                    }`}
-                    value={departmentCode}
-                    onChange={(event) => {
-                      setDeptCodeTouched(true);
-                      setDepartmentCode(
-                        event.target.value
-                          .toUpperCase()
-                          .replace(/[^A-Z0-9_-]/g, ''),
-                      );
-                    }}
-                    placeholder="ENG"
-                  />
-                </label>
-              </div>
-            </section>
-
-            <label className="pf-panel flex cursor-pointer items-start gap-3 p-4 transition-colors hover:bg-[#FAF9F7]">
-              <input
-                type="checkbox"
-                className="mt-0.5 h-4 w-4 accent-[#141619]"
-                checked={includeSampleData}
-                onChange={(event) => setIncludeSampleData(event.target.checked)}
+            <div className="mt-4 flex items-start gap-2.5 rounded-[12px] border border-[#E2E8F0] bg-white/80 p-3.5 text-[12px] text-[#475569]">
+              <ShieldIcon
+                size={15}
+                className="mt-0.5 shrink-0 text-[#2563EB]"
               />
-              <div>
-                <div className="text-[13px] font-semibold text-[#111315]">
-                  Load starter workspace data (recommended for evaluation)
-                </div>
-                <p className="mt-0.5 text-[12px] leading-[1.45] text-[#4A4F55]">
-                  Seeds Employee, Manager, Procurement, and Finance accounts
-                  (sharing your password), 2 budgets, 3 vendors, and 2 purchase
-                  requests inside your tenant.
-                </p>
-              </div>
-            </label>
+              <span>
+                Every workspace runs with strict tenant isolation, scoped
+                vendors, budgets, and append-only audit trails.
+              </span>
+            </div>
+          </aside>
 
-            {error ? (
-              <div className="pf-notice pf-notice-error" role="alert">
+          {/* Right Form Column */}
+          <div>
+            {apiWarning ? (
+              <div className="pf-notice pf-notice-info mb-4">
                 <div>
-                  <strong>Workspace creation failed</strong>
-                  <p>{error}</p>
+                  <strong>Connecting to API server</strong>
+                  <p>{apiWarning}</p>
                 </div>
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex items-center gap-2 text-[12px] text-[#4A4F55]">
-                <ShieldIcon size={14} className="text-[#086646]" />
-                <span>
-                  {includeSampleData
-                    ? 'Starter accounts are scoped strictly to this tenant.'
-                    : 'Starts cleanly with your org, department, and admin account.'}
-                </span>
+            <form className="space-y-4" onSubmit={submit}>
+              <section className="pf-panel p-5">
+                <div className="flex items-start justify-between gap-3 border-b border-[#EEF2F6] pb-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="pf-step-dot pf-mono">01</span>
+                    <div>
+                      <h2 className="pf-card-title">Organization</h2>
+                      <p className="pf-card-subtitle">
+                        Operating name and unique workspace slug.
+                      </p>
+                    </div>
+                  </div>
+                  {orgReady ? (
+                    <span className="pf-badge pf-badge-success">
+                      <CheckIcon size={11} />
+                      Ready
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <label className="pf-field">
+                    <span>Organization name</span>
+                    <input
+                      required
+                      minLength={2}
+                      className="pf-input"
+                      value={organizationName}
+                      onChange={(event) => {
+                        const nextName = event.target.value;
+                        setOrganizationName(nextName);
+                        if (!slugTouched) {
+                          setOrganizationSlug(deriveSlug(nextName));
+                        }
+                      }}
+                      placeholder="Acme Manufacturing"
+                    />
+                  </label>
+
+                  <label className="pf-field">
+                    <span>Organization slug</span>
+                    <input
+                      required
+                      className={`pf-input pf-mono ${
+                        organizationSlug && !slugValid
+                          ? '!border-[#DC2626]'
+                          : ''
+                      }`}
+                      value={organizationSlug}
+                      onChange={(event) => {
+                        setSlugTouched(true);
+                        setOrganizationSlug(
+                          event.target.value
+                            .toLowerCase()
+                            .replace(/[^a-z0-9\s-]/g, '')
+                            .replace(/\s+/g, '-')
+                            .replace(/-+/g, '-'),
+                        );
+                      }}
+                      placeholder="acme-manufacturing"
+                    />
+                  </label>
+                </div>
+              </section>
+
+              <section className="pf-panel p-5">
+                <div className="flex items-start justify-between gap-3 border-b border-[#EEF2F6] pb-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="pf-step-dot pf-mono">02</span>
+                    <div>
+                      <h2 className="pf-card-title">Administrator</h2>
+                      <p className="pf-card-subtitle">
+                        Primary account with full tenant governance control.
+                      </p>
+                    </div>
+                  </div>
+                  {adminReady ? (
+                    <span className="pf-badge pf-badge-success">
+                      <CheckIcon size={11} />
+                      Ready
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <label className="pf-field">
+                    <span>Full name</span>
+                    <input
+                      required
+                      minLength={2}
+                      className="pf-input"
+                      value={adminName}
+                      onChange={(event) => setAdminName(event.target.value)}
+                      placeholder="Alicia Tan"
+                    />
+                  </label>
+
+                  <label className="pf-field">
+                    <span>Email address</span>
+                    <input
+                      required
+                      type="email"
+                      className={`pf-input ${
+                        adminEmail && !emailValid ? '!border-[#DC2626]' : ''
+                      }`}
+                      value={adminEmail}
+                      onChange={(event) => setAdminEmail(event.target.value)}
+                      placeholder="admin@company.com"
+                    />
+                  </label>
+
+                  <label className="pf-field sm:col-span-2">
+                    <span>Administrator password</span>
+                    <input
+                      required
+                      minLength={8}
+                      type="password"
+                      className="pf-input"
+                      value={adminPassword}
+                      onChange={(event) => setAdminPassword(event.target.value)}
+                      placeholder="At least 8 characters"
+                    />
+                    <div className="pf-num flex items-center justify-between text-[11.5px] text-[#64748B]">
+                      <span>Minimum 8 characters</span>
+                      <span
+                        className={
+                          passwordValid ? 'font-medium text-[#15803D]' : ''
+                        }
+                      >
+                        {passwordValid
+                          ? 'Password accepted'
+                          : `${adminPassword.length}/8 characters`}
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              </section>
+
+              <section className="pf-panel p-5">
+                <div className="flex items-start justify-between gap-3 border-b border-[#EEF2F6] pb-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="pf-step-dot pf-mono">03</span>
+                    <div>
+                      <h2 className="pf-card-title">First department</h2>
+                      <p className="pf-card-subtitle">
+                        Initial organizational unit for requests and budgets.
+                      </p>
+                    </div>
+                  </div>
+                  {deptReady ? (
+                    <span className="pf-badge pf-badge-success">
+                      <CheckIcon size={11} />
+                      Ready
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <label className="pf-field">
+                    <span>Department name</span>
+                    <input
+                      required
+                      minLength={2}
+                      className="pf-input"
+                      value={departmentName}
+                      onChange={(event) => {
+                        const nextDept = event.target.value;
+                        setDepartmentName(nextDept);
+                        if (!deptCodeTouched) {
+                          setDepartmentCode(deriveDepartmentCode(nextDept));
+                        }
+                      }}
+                      placeholder="Engineering"
+                    />
+                  </label>
+
+                  <label className="pf-field">
+                    <span>Department code</span>
+                    <input
+                      required
+                      maxLength={12}
+                      className={`pf-input pf-mono ${
+                        departmentCode && !departmentCodeValid
+                          ? '!border-[#DC2626]'
+                          : ''
+                      }`}
+                      value={departmentCode}
+                      onChange={(event) => {
+                        setDeptCodeTouched(true);
+                        setDepartmentCode(
+                          event.target.value
+                            .toUpperCase()
+                            .replace(/[^A-Z0-9_-]/g, ''),
+                        );
+                      }}
+                      placeholder="ENG"
+                    />
+                  </label>
+                </div>
+              </section>
+
+              <label className="pf-panel flex cursor-pointer items-start gap-3 p-4 transition-colors hover:bg-[#F8FAFC]">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 accent-[#2563EB]"
+                  checked={includeSampleData}
+                  onChange={(event) =>
+                    setIncludeSampleData(event.target.checked)
+                  }
+                />
+                <div>
+                  <div className="text-[13px] font-semibold text-[#0F172A]">
+                    Load starter workspace data (recommended for evaluation)
+                  </div>
+                  <p className="mt-0.5 text-[12px] leading-[1.45] text-[#475569]">
+                    Seeds Employee, Manager, Procurement, and Finance accounts
+                    (sharing your password), 2 budgets, 3 vendors, and 2
+                    purchase requests inside your tenant.
+                  </p>
+                </div>
+              </label>
+
+              {error ? (
+                <div className="pf-notice pf-notice-error" role="alert">
+                  <div>
+                    <strong>Workspace creation failed</strong>
+                    <p>{error}</p>
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex items-center gap-2 text-[12px] text-[#475569]">
+                  <ShieldIcon size={14} className="text-[#2563EB]" />
+                  <span>
+                    {includeSampleData
+                      ? 'Starter accounts are scoped strictly to this tenant.'
+                      : 'Starts cleanly with your org, department, and admin account.'}
+                  </span>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={!valid || busy}
+                  className="pf-btn pf-btn-primary h-[40px] px-5 text-[13px]"
+                >
+                  <span>
+                    {busy ? 'Creating workspace…' : 'Create workspace'}
+                  </span>
+                  <span aria-hidden="true">{busy ? '…' : '→'}</span>
+                </button>
               </div>
+            </form>
 
-              <button
-                type="submit"
-                disabled={!valid || busy}
-                className="pf-btn pf-btn-primary h-[38px] px-4 text-[13px]"
+            <footer className="mt-7 flex items-center justify-between border-t border-[#E2E8F0] pt-4 text-[12px] text-[#64748B]">
+              <span>ProcureFlow · Multi-tenant onboarding</span>
+              <Link
+                href="/"
+                className="font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
               >
-                <span>{busy ? 'Creating workspace…' : 'Create workspace'}</span>
-                <span aria-hidden="true">{busy ? '…' : '→'}</span>
-              </button>
-            </div>
-          </form>
-
-          <footer className="mt-6 flex items-center justify-between border-t border-[#E4E4E0] pt-4 text-[12px] text-[#6E737A]">
-            <span>ProcureFlow · Multi-tenant onboarding</span>
-            <Link href="/" className="font-medium text-[#111315] hover:text-[#086646]">
-              Sign in instead →
-            </Link>
-          </footer>
+                Sign in instead →
+              </Link>
+            </footer>
+          </div>
         </div>
       </main>
     </div>

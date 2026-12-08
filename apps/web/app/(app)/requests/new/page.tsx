@@ -124,7 +124,7 @@ export default function NewRequestPage() {
         }}
       >
         <section className="pf-panel p-5 md:p-6">
-          <div className="flex items-start justify-between gap-3 border-b border-[#EFEFEA] pb-4">
+          <div className="flex items-start justify-between gap-3 border-b border-[#EEF2F6] pb-4">
             <div>
               <h2 className="pf-card-title">Request context</h2>
               <p className="pf-card-subtitle">
@@ -211,7 +211,7 @@ export default function NewRequestPage() {
         </section>
 
         <section className="pf-panel mt-4 p-5 md:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EFEFEA] pb-4">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EEF2F6] pb-4">
             <div>
               <h2 className="pf-card-title">Requested items</h2>
               <p className="pf-card-subtitle">
@@ -221,7 +221,7 @@ export default function NewRequestPage() {
 
             <div className="text-right">
               <div className="pf-label">Estimated value</div>
-              <div className="pf-num mt-1 text-[20px] font-semibold tracking-[-0.03em] text-[#111315]">
+              <div className="pf-num mt-1 text-[20px] font-semibold tracking-[-0.03em] text-[#0F172A]">
                 {formatCurrency(total * 100)}
               </div>
             </div>
@@ -231,7 +231,7 @@ export default function NewRequestPage() {
             {items.map((item, index) => (
               <div
                 key={index}
-                className="flex flex-col gap-3 rounded-[9px] border border-[#E4E4E0] bg-[#FAF9F7] p-4 sm:flex-row sm:items-start"
+                className="flex flex-col gap-3 rounded-[9px] border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:flex-row sm:items-start"
               >
                 <div className="pf-step-dot pf-mono">
                   {String(index + 1).padStart(2, '0')}
@@ -293,7 +293,7 @@ export default function NewRequestPage() {
                       }
                       placeholder="0"
                     />
-                    <span className="mt-0.5 text-[11px] font-normal text-[#6E737A]">
+                    <span className="mt-0.5 text-[11px] font-normal text-[#64748B]">
                       Whole IDR unit price.
                     </span>
                   </label>
@@ -344,7 +344,7 @@ export default function NewRequestPage() {
         ) : null}
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-[12px] text-[#6E737A]">
+          <div className="text-[12px] text-[#64748B]">
             Supporting documents can be attached after the request is created.
           </div>
 

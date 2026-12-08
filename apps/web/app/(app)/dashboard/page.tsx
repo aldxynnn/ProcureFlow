@@ -255,9 +255,9 @@ export default function DashboardPage() {
             <div
               className={`pf-metric-value ${
                 item.tone === 'danger'
-                  ? 'text-[#B42318]'
+                  ? 'text-[#DC2626]'
                   : item.tone === 'success'
-                    ? 'text-[#086646]'
+                    ? 'text-[#15803D]'
                     : ''
               }`}
             >
@@ -269,19 +269,19 @@ export default function DashboardPage() {
       </section>
 
       {starterGuide ? (
-        <section className="pf-panel mb-5 border-[#D3E8DF] bg-[#F5FBF8] p-5">
+        <section className="pf-panel mb-5 border-[#BFDBFE] bg-[#F5F9FF] p-5">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#086646]">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#1D4ED8]">
                 Starter workspace provisioned
               </div>
-              <div className="mt-1 text-[15px] font-semibold text-[#111315]">
+              <div className="mt-1 text-[15px] font-semibold text-[#0F172A]">
                 {starterGuide.organizationName}{' '}
-                <span className="pf-mono text-[12px] font-normal text-[#4A4F55]">
+                <span className="pf-mono text-[12px] font-normal text-[#475569]">
                   ({starterGuide.organizationSlug})
                 </span>
               </div>
-              <p className="mt-1 text-[12.5px] text-[#4A4F55]">
+              <p className="mt-1 text-[12.5px] text-[#475569]">
                 Sample role accounts share your setup password. Sign out and sign
                 in with any account below to test role boundaries.
               </p>
@@ -301,15 +301,15 @@ export default function DashboardPage() {
             {starterGuide.starterAccounts.map((acc) => (
               <div
                 key={acc.email}
-                className="rounded-[8px] border border-[#D3E8DF] bg-white px-3.5 py-2.5"
+                className="rounded-[9px] border border-[#BFDBFE] bg-white px-3.5 py-2.5"
               >
-                <div className="pf-mono text-[10px] font-semibold text-[#086646]">
+                <div className="pf-mono text-[10px] font-semibold text-[#2563EB]">
                   {acc.role}
                 </div>
-                <div className="mt-0.5 text-[12.5px] font-semibold text-[#111315]">
+                <div className="mt-0.5 text-[12.5px] font-semibold text-[#0F172A]">
                   {acc.name}
                 </div>
-                <div className="pf-mono mt-0.5 break-all text-[11px] text-[#4A4F55]">
+                <div className="pf-mono mt-0.5 break-all text-[11px] text-[#475569]">
                   {acc.email}
                 </div>
               </div>
@@ -322,7 +322,7 @@ export default function DashboardPage() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         {/* Left: Recent Purchase Requests */}
         <section className="pf-panel min-w-0 overflow-hidden">
-          <div className="flex items-center justify-between gap-3 border-b border-[#EFEFEA] px-5 py-4">
+          <div className="flex items-center justify-between gap-3 border-b border-[#EEF2F6] px-5 py-4">
             <div>
               <h2 className="pf-card-title">Recent purchase requests</h2>
               <p className="pf-card-subtitle">
@@ -366,11 +366,11 @@ export default function DashboardPage() {
                     <td>
                       <Link
                         href={`/requests/${r.id}`}
-                        className="font-semibold text-[#111315] hover:text-[#086646]"
+                        className="font-semibold text-[#0F172A] hover:text-[#2563EB]"
                       >
                         {r.title}
                       </Link>
-                      <div className="mt-0.5 text-[11.5px] text-[#6E737A]">
+                      <div className="mt-0.5 text-[11.5px] text-[#64748B]">
                         {r.department.name}
                       </div>
                     </td>
@@ -381,7 +381,7 @@ export default function DashboardPage() {
                       <StatusBadge value={r.status} />
                     </Td>
 
-                    <Td className="pf-num whitespace-nowrap text-right text-[#6E737A]">
+                    <Td className="pf-num whitespace-nowrap text-right text-[#64748B]">
                       {formatDate(r.createdAt)}
                     </Td>
                   </tr>
@@ -401,7 +401,7 @@ export default function DashboardPage() {
 
         {/* Right: Budget & Spend Control Portfolio */}
         <section className="pf-panel min-w-0 overflow-hidden">
-          <div className="flex items-center justify-between gap-3 border-b border-[#EFEFEA] px-5 py-4">
+          <div className="flex items-center justify-between gap-3 border-b border-[#EEF2F6] px-5 py-4">
             <div>
               <h2 className="pf-card-title">Spend control &amp; budgets</h2>
               <p className="pf-card-subtitle">
@@ -422,7 +422,7 @@ export default function DashboardPage() {
               <EmptyNotice>No budgets configured yet.</EmptyNotice>
             </div>
           ) : (
-            <div className="divide-y divide-[#EFEFEA]">
+            <div className="divide-y divide-[#EEF2F6]">
               {budgets.slice(0, 4).map((b: any) => {
                 const allocated = Number(b.allocatedCents ?? 0);
                 const committed = Number(b.committedCents ?? 0);
@@ -442,56 +442,56 @@ export default function DashboardPage() {
                   <div key={b.id} className="p-4 sm:px-5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="truncate text-[13px] font-semibold text-[#111315]">
+                        <div className="truncate text-[13px] font-semibold text-[#0F172A]">
                           {b.name}
                         </div>
-                        <div className="pf-num mt-0.5 text-[11.5px] text-[#6E737A]">
+                        <div className="pf-num mt-0.5 text-[11.5px] text-[#64748B]">
                           FY {b.fiscalYear}
                           {b.department?.name ? ` · ${b.department.name}` : ''}
                         </div>
                       </div>
-                      <span className="pf-num shrink-0 rounded-[5px] border border-[#E4E4E0] bg-[#FAF9F7] px-2 py-0.5 text-[11.5px] font-semibold text-[#111315]">
+                      <span className="pf-num shrink-0 rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11.5px] font-semibold text-[#0F172A]">
                         {totalPct}%
                       </span>
                     </div>
 
-                    {/* Dual-Segment Spend Bar: Verified (Veridian) + Committed (Slate/Amber) */}
+                    {/* Dual-Segment Spend Bar: Verified (Cobalt) + Committed (Amber) */}
                     <div
-                      className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-[#EFEFEA]"
+                      className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-[#EEF2F6]"
                       aria-label={`Budget utilization ${totalPct}%`}
                     >
                       <span
-                        className="h-full bg-[#086646]"
+                        className="h-full bg-[#2563EB]"
                         style={{ width: `${verifiedPct}%` }}
                       />
                       <span
-                        className="h-full bg-[#D97706]"
+                        className="h-full bg-[#F59E0B]"
                         style={{ width: `${committedPct}%` }}
                       />
                     </div>
 
                     <div className="pf-num mt-2.5 grid grid-cols-3 gap-2 text-[11.5px]">
                       <div>
-                        <span className="inline-flex items-center gap-1 text-[#6E737A]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#086646]" />
+                        <span className="inline-flex items-center gap-1 text-[#64748B]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
                           Verified
                         </span>
-                        <div className="mt-0.5 font-medium text-[#111315]">
+                        <div className="mt-0.5 font-medium text-[#0F172A]">
                           {formatCurrency(verified)}
                         </div>
                       </div>
                       <div>
-                        <span className="inline-flex items-center gap-1 text-[#6E737A]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+                        <span className="inline-flex items-center gap-1 text-[#64748B]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
                           Committed
                         </span>
-                        <div className="mt-0.5 font-medium text-[#111315]">
+                        <div className="mt-0.5 font-medium text-[#0F172A]">
                           {formatCurrency(committed)}
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className="text-[#6E737A]">Available</span>
-                        <div className="mt-0.5 font-semibold text-[#111315]">
+                        <span className="text-[#64748B]">Available</span>
+                        <div className="mt-0.5 font-semibold text-[#0F172A]">
                           {formatCurrency(available)}
                         </div>
                       </div>

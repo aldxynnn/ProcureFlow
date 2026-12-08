@@ -176,7 +176,7 @@ export default function SettingsPage() {
 
       <div className="grid gap-5 xl:grid-cols-[1fr_.95fr]">
         <section className="pf-panel p-5">
-          <div className="flex items-start justify-between gap-3 border-b border-[#EFEFEA] pb-3.5">
+          <div className="flex items-start justify-between gap-3 border-b border-[#EEF2F6] pb-3.5">
             <div>
               <h2 className="pf-card-title">Organization profile</h2>
               <p className="pf-card-subtitle">
@@ -192,10 +192,10 @@ export default function SettingsPage() {
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
                 <div className="pf-label">Organization</div>
-                <div className="mt-1 text-[15px] font-semibold text-[#111315]">
+                <div className="mt-1 text-[15px] font-semibold text-[#0F172A]">
                   {me.data.organization.name}
                 </div>
-                <div className="pf-mono mt-0.5 text-[11.5px] text-[#6E737A]">
+                <div className="pf-mono mt-0.5 text-[11.5px] text-[#64748B]">
                   slug: {me.data.organization.slug}
                 </div>
               </div>
@@ -207,13 +207,13 @@ export default function SettingsPage() {
               </div>
               <div>
                 <div className="pf-label">Department</div>
-                <div className="mt-1 text-[13px] font-medium text-[#111315]">
+                <div className="mt-1 text-[13px] font-medium text-[#0F172A]">
                   {me.data.department?.name ?? '—'}
                 </div>
               </div>
               <div>
                 <div className="pf-label">Workspace state</div>
-                <div className="mt-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#086646]">
+                <div className="mt-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#15803D]">
                   <CheckIcon size={13} />
                   <span>Active</span>
                 </div>
@@ -223,7 +223,7 @@ export default function SettingsPage() {
 
           {admin ? (
             <form
-              className="mt-5 flex flex-col gap-2 border-t border-[#EFEFEA] pt-4 sm:flex-row"
+              className="mt-5 flex flex-col gap-2 border-t border-[#EEF2F6] pt-4 sm:flex-row"
               onSubmit={(e: FormEvent) => {
                 e.preventDefault();
                 if (orgName.trim()) rename.mutate();
@@ -253,22 +253,22 @@ export default function SettingsPage() {
         </section>
 
         <section className="pf-panel overflow-hidden">
-          <div className="border-b border-[#EFEFEA] px-5 py-4">
+          <div className="border-b border-[#EEF2F6] px-5 py-4">
             <h2 className="pf-card-title">RBAC governance matrix</h2>
             <p className="pf-card-subtitle">
               Enforced server-side by NestJS guards and mirrored in navigation.
             </p>
           </div>
-          <div className="divide-y divide-[#EFEFEA]">
+          <div className="divide-y divide-[#EEF2F6]">
             {roles.map((r) => (
               <div
                 key={r}
                 className="flex flex-col gap-1 px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
               >
-                <span className="pf-mono shrink-0 text-[11.5px] font-semibold text-[#111315]">
+                <span className="pf-mono shrink-0 text-[11.5px] font-semibold text-[#0F172A]">
                   {r}
                 </span>
-                <span className="text-[12px] text-[#4A4F55]">
+                <span className="text-[12px] text-[#475569]">
                   {roleScopes[r]}
                 </span>
               </div>
@@ -280,7 +280,7 @@ export default function SettingsPage() {
       {admin ? (
         <>
           <section className="pf-panel mt-5 overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEFEA] px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF2F6] px-5 py-4">
               <div>
                 <h2 className="pf-card-title">
                   System health &amp; observability
@@ -311,7 +311,7 @@ export default function SettingsPage() {
               </div>
             ) : health.data ? (
               <>
-                <div className="pf-metric-strip pf-metric-strip-4 rounded-none border-0 border-b border-[#EFEFEA]">
+                <div className="pf-metric-strip pf-metric-strip-4 rounded-none border-0 border-b border-[#EEF2F6]">
                   <div className="pf-metric-cell">
                     <div className="pf-metric-label">Database</div>
                     <div className="mt-2 flex items-center justify-between gap-2">
@@ -321,7 +321,7 @@ export default function SettingsPage() {
                           'UNKNOWN'
                         }
                       />
-                      <span className="pf-mono text-[12px] font-semibold text-[#111315]">
+                      <span className="pf-mono text-[12px] font-semibold text-[#0F172A]">
                         {health.data.dependencies?.database?.latencyMs ?? '—'} ms
                       </span>
                     </div>
@@ -329,10 +329,10 @@ export default function SettingsPage() {
 
                   <div className="pf-metric-cell">
                     <div className="pf-metric-label">Async batch queue</div>
-                    <div className="pf-mono mt-2 text-[13px] font-semibold text-[#111315]">
+                    <div className="pf-mono mt-2 text-[13px] font-semibold text-[#0F172A]">
                       {health.data.dependencies?.queueMode}
                     </div>
-                    <div className="mt-1 text-[11.5px] text-[#6E737A]">
+                    <div className="mt-1 text-[11.5px] text-[#64748B]">
                       Redis:{' '}
                       {String(
                         health.data.dependencies?.redis?.status ??
@@ -343,10 +343,10 @@ export default function SettingsPage() {
 
                   <div className="pf-metric-cell">
                     <div className="pf-metric-label">AI engine mode</div>
-                    <div className="pf-mono mt-2 text-[13px] font-semibold text-[#086646]">
+                    <div className="pf-mono mt-2 text-[13px] font-semibold text-[#2563EB]">
                       {health.data.aiEngine?.activeEngine}
                     </div>
-                    <div className="pf-mono mt-1 text-[11px] text-[#6E737A]">
+                    <div className="pf-mono mt-1 text-[11px] text-[#64748B]">
                       {health.data.aiEngine?.mode} · default{' '}
                       {health.data.aiEngine?.defaultModel}
                     </div>
@@ -354,11 +354,11 @@ export default function SettingsPage() {
 
                   <div className="pf-metric-cell">
                     <div className="pf-metric-label">Telemetry &amp; runtime</div>
-                    <div className="pf-mono mt-2 text-[13px] font-semibold text-[#111315]">
+                    <div className="pf-mono mt-2 text-[13px] font-semibold text-[#0F172A]">
                       {health.data.runtime?.memoryRssMb} MB ·{' '}
                       {health.data.runtime?.uptimeSeconds}s
                     </div>
-                    <div className="mt-1 text-[11.5px] text-[#6E737A]">
+                    <div className="mt-1 text-[11.5px] text-[#64748B]">
                       Sentry:{' '}
                       {health.data.observability?.sentryEnabled
                         ? 'enabled'
@@ -368,12 +368,12 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FAF9F7] px-5 py-2.5 text-[11.5px] text-[#4A4F55]">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC] px-5 py-2.5 text-[11.5px] text-[#475569]">
                   <span className="pf-mono">
                     Fallback chain:{' '}
                     {(health.data.aiEngine?.fallbackChain ?? []).join(' → ')}
                   </span>
-                  <span className="pf-num font-medium text-[#111315]">
+                  <span className="pf-num font-medium text-[#0F172A]">
                     {health.data.tenantMetrics?.invoiceCount ?? 0} invoices ·{' '}
                     {health.data.tenantMetrics?.persistedAudits ?? 0} audits ·{' '}
                     {health.data.tenantMetrics?.ocrExtractions ?? 0} OCR ·{' '}
@@ -386,7 +386,7 @@ export default function SettingsPage() {
 
           <div className="mt-5 grid gap-5 xl:grid-cols-2">
             <section className="pf-panel p-5">
-              <div className="flex items-start justify-between gap-3 border-b border-[#EFEFEA] pb-3.5">
+              <div className="flex items-start justify-between gap-3 border-b border-[#EEF2F6] pb-3.5">
                 <div>
                   <h2 className="pf-card-title">Create department</h2>
                   <p className="pf-card-subtitle">
@@ -443,12 +443,12 @@ export default function SettingsPage() {
                 {departments.map((d: any) => (
                   <div
                     key={d.id}
-                    className="flex items-center justify-between rounded-[7px] border border-[#E4E4E0] bg-[#FAF9F7] px-3 py-2.5"
+                    className="flex items-center justify-between rounded-[7px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5"
                   >
-                    <span className="text-[12.5px] font-semibold text-[#111315]">
+                    <span className="text-[12.5px] font-semibold text-[#0F172A]">
                       {d.name}
                     </span>
-                    <span className="pf-mono text-[11px] font-medium text-[#6E737A]">
+                    <span className="pf-mono text-[11px] font-medium text-[#64748B]">
                       {d.code}
                     </span>
                   </div>
@@ -457,7 +457,7 @@ export default function SettingsPage() {
             </section>
 
             <section className="pf-panel p-5">
-              <div className="flex items-start justify-between gap-3 border-b border-[#EFEFEA] pb-3.5">
+              <div className="flex items-start justify-between gap-3 border-b border-[#EEF2F6] pb-3.5">
                 <div>
                   <h2 className="pf-card-title">Create user</h2>
                   <p className="pf-card-subtitle">
@@ -566,7 +566,7 @@ export default function SettingsPage() {
           </div>
 
           <section className="pf-panel mt-5 overflow-hidden">
-            <div className="border-b border-[#EFEFEA] px-5 py-4">
+            <div className="border-b border-[#EEF2F6] px-5 py-4">
               <h2 className="pf-card-title">
                 Users, roles &amp; reporting lines
               </h2>
@@ -577,7 +577,7 @@ export default function SettingsPage() {
             </div>
 
             {users.isLoading ? (
-              <div className="p-6 text-[12.5px] text-[#6E737A]">
+              <div className="p-6 text-[12.5px] text-[#64748B]">
                 Loading users…
               </div>
             ) : users.error ? (
@@ -610,10 +610,10 @@ export default function SettingsPage() {
                     return (
                       <tr key={u.id}>
                         <Td>
-                          <div className="font-semibold text-[#111315]">
+                          <div className="font-semibold text-[#0F172A]">
                             {u.name}
                           </div>
-                          <div className="mt-0.5 text-[11.5px] text-[#6E737A]">
+                          <div className="mt-0.5 text-[11.5px] text-[#64748B]">
                             {u.email}
                           </div>
                         </Td>
@@ -713,12 +713,12 @@ export default function SettingsPage() {
             )}
 
             {updateUser.error ? (
-              <div className="border-t border-[#EFEFEA] p-4">
+              <div className="border-t border-[#EEF2F6] p-4">
                 <ErrorNotice message={updateUser.error.message} />
               </div>
             ) : null}
             {toggleUser.error ? (
-              <div className="border-t border-[#EFEFEA] p-4">
+              <div className="border-t border-[#EEF2F6] p-4">
                 <ErrorNotice message={toggleUser.error.message} />
               </div>
             ) : null}

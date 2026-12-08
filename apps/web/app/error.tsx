@@ -18,13 +18,13 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F6F6F4] p-6">
+    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-6">
       <div className="pf-panel w-full max-w-[480px] p-7">
         <div className="pf-eyebrow">Workspace error</div>
-        <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#111315]">
+        <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#0F172A]">
           This workspace view could not be loaded.
         </h1>
-        <p className="mt-2 text-[13px] leading-[1.5] text-[#4A4F55]">
+        <p className="mt-2 text-[13px] leading-[1.5] text-[#475569]">
           The application recovered cleanly through the error boundary. Retry
           the current view or return to the workspace overview.
         </p>

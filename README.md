@@ -3,14 +3,14 @@
   <p><strong>Enterprise multi-tenant Source-to-Pay, Spend Governance, and Gemini 4 AI 3-Way Match &amp; Anomaly Audit platform.</strong></p>
 </div>
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-procureflow--hq.vercel.app-141619?style=flat-square&logo=vercel&logoColor=white)](https://procureflow-hq.vercel.app)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-procureflow--hq.vercel.app-0F172A?style=flat-square&logo=vercel&logoColor=white)](https://procureflow-hq.vercel.app)
 [![ProcureFlow CI](https://img.shields.io/github/actions/workflow/status/aldxynnn/ProcureFlow/ci.yml?branch=main&style=flat-square&label=CI%20Pipeline)](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/Release-v2.0.0-141619?style=flat-square)](https://github.com/aldxynnn/ProcureFlow)
-[![Gemini 4 AI](https://img.shields.io/badge/AI-Gemini%204%20Hydrogen-086646?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev)
-[![Next.js](https://img.shields.io/badge/Next.js-16.5-141619?style=flat-square&logo=next.js)](https://nextjs.org)
-[![NestJS](https://img.shields.io/badge/NestJS-11.2-141619?style=flat-square&logo=nestjs)](https://nestjs.org)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20Prisma-141619?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![License: MIT](https://img.shields.io/badge/License-MIT-086646?style=flat-square)](LICENSE)
+[![Release](https://img.shields.io/badge/Release-v2.0.0-0F172A?style=flat-square)](https://github.com/aldxynnn/ProcureFlow)
+[![Gemini 4 AI](https://img.shields.io/badge/AI-Gemini%204%20Hydrogen-2563EB?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev)
+[![Next.js](https://img.shields.io/badge/Next.js-16.5-0F172A?style=flat-square&logo=next.js)](https://nextjs.org)
+[![NestJS](https://img.shields.io/badge/NestJS-11.2-0F172A?style=flat-square&logo=nestjs)](https://nestjs.org)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20Prisma-0F172A?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2563EB?style=flat-square)](LICENSE)
 
 > **Instant Evaluator Experience:** Open **[procureflow-hq.vercel.app](https://procureflow-hq.vercel.app)** and click **Try Live Demo (One-Click)** — zero signup, zero email verification, and zero credentials required. Test the full **AI OCR PDF upload → Instant 3-Way Match Preview**, **Interactive AI Audit Copilot**, **Async Batch Audit Queue**, and live **RBAC role switching** across **Admin**, **Finance Approver**, **Procurement**, **Manager**, and **Requester** in an isolated enterprise sandbox.
 
@@ -20,7 +20,7 @@
 
 | Executive Overview & Spend Control | AI 3-Way Match & Anomaly Audit |
 | --- | --- |
-| ![Executive Overview Dashboard](docs/screenshots/dashboard.png)<br />*Role-scoped executive ledger with unified KPI strip, dual-segment budget utilization bars (`Verified` + `Committed`), and dark RBAC sandbox switcher.* | ![AI 3-Way Match and Anomaly Audit](docs/screenshots/ai-three-way-match.png)<br />*High-density exception queue, side-by-side PO ↔ GRN ↔ Invoice line matrix, linear risk meter (`0–100`), anomaly flags, and one-click finance controls.* |
+| ![Executive Overview Dashboard](docs/screenshots/dashboard.png)<br />*Bright, airy Cool-Slate executive workspace with unified KPI strip, dual-segment budget utilization bars (`Verified` + `Committed`), and quiet light RBAC sandbox switcher.* | ![AI 3-Way Match and Anomaly Audit](docs/screenshots/ai-three-way-match.png)<br />*High-density exception queue, side-by-side PO ↔ GRN ↔ Invoice line matrix, linear risk meter (`0–100`), anomaly flags, and one-click finance controls.* |
 
 | Multimodal Invoice OCR & AI Audit Copilot | Purchase Orders & Goods Receipt Execution |
 | --- | --- |
@@ -28,7 +28,7 @@
 
 | One-Click Demo & Multi-Tenant Sign-In |
 | --- |
-| ![One-Click Demo Login](docs/screenshots/demo-login.png)<br />*Carbon-and-alabaster split workspace entry featuring a live 3-way match verification preview alongside zero-friction One-Click Live Demo access.* |
+| ![One-Click Demo Login](docs/screenshots/demo-login.png)<br />*Luminous Cobalt-and-Slate workspace entry featuring a live 3-way match verification preview alongside zero-friction One-Click Live Demo access.* |
 
 ---
 

@@ -31,7 +31,7 @@ export function AttachmentPanel({
 
   return (
     <section className="pf-panel overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEFEA] px-4 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF2F6] px-4 py-3.5">
         <div className="min-w-0">
           <div className="pf-card-title">Documents</div>
           <div className="pf-card-subtitle">
@@ -64,7 +64,7 @@ export function AttachmentPanel({
       ) : null}
 
       {query.isLoading ? (
-        <div className="p-4 text-[12.5px] text-[#6E737A]">
+        <div className="p-4 text-[12.5px] text-[#64748B]">
           Loading documents…
         </div>
       ) : query.error ? (
@@ -76,21 +76,21 @@ export function AttachmentPanel({
           <EmptyNotice>No supporting documents attached.</EmptyNotice>
         </div>
       ) : (
-        <div className="divide-y divide-[#EFEFEA]">
+        <div className="divide-y divide-[#EEF2F6]">
           {rows.map((a: any) => (
             <div
               key={a.id}
-              className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[#FAF9F7]"
+              className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[#F8FAFC]"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#E4E4E0] bg-[#FAF9F7] text-[#4A4F55]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
                   <FileTextIcon size={14} />
                 </span>
                 <div className="min-w-0">
-                  <div className="truncate text-[13px] font-medium text-[#111315]">
+                  <div className="truncate text-[13px] font-medium text-[#0F172A]">
                     {a.originalName}
                   </div>
-                  <div className="pf-mono mt-0.5 truncate text-[11px] text-[#6E737A]">
+                  <div className="pf-mono mt-0.5 truncate text-[11px] text-[#64748B]">
                     {Math.max(1, Math.round(Number(a.sizeBytes) / 1024))} KB ·{' '}
                     {formatDateTime(a.createdAt)}
                   </div>

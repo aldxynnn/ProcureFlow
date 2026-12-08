@@ -180,7 +180,7 @@ function NotificationPanel({
               {!n.readAt ? (
                 <CheckIcon
                   size={13}
-                  className="ml-auto shrink-0 text-[#086646]"
+                  className="ml-auto shrink-0 text-[#2563EB]"
                 />
               ) : null}
             </button>
@@ -311,11 +311,11 @@ function SearchPalette({
       }}
     >
       <div className="pf-command-panel">
-        <div className="flex items-center gap-3 border-b border-[#EFEFEA] px-4 py-3.5">
-          <SearchIcon size={16} className="shrink-0 text-[#6E737A]" />
+        <div className="flex items-center gap-3 border-b border-[#EEF2F6] px-4 py-3.5">
+          <SearchIcon size={16} className="shrink-0 text-[#64748B]" />
           <input
             autoFocus
-            className="w-full border-0 bg-transparent text-[13px] text-[#111315] outline-none placeholder:text-[#989DA4]"
+            className="w-full border-0 bg-transparent text-[13px] text-[#0F172A] outline-none placeholder:text-[#94A3B8]"
             value={search}
             onChange={(event) => {
               onSearchChange(event.target.value);
@@ -329,7 +329,7 @@ function SearchPalette({
 
         <div className="max-h-[340px] overflow-y-auto p-2">
           {!results.length ? (
-            <div className="px-4 py-8 text-center text-[12.5px] text-[#6E737A]">
+            <div className="px-4 py-8 text-center text-[12.5px] text-[#64748B]">
               No destinations match &ldquo;{search}&rdquo;.
             </div>
           ) : (
@@ -346,7 +346,7 @@ function SearchPalette({
                   idx === clampedIndex ? 'is-selected' : ''
                 }`}
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border border-[#E4E4E0] bg-[#FAF9F7] text-[#4A4F55]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
                   <CommandIcon size={13} />
                 </span>
                 <span className="min-w-0">
@@ -355,14 +355,14 @@ function SearchPalette({
                 </span>
                 <ArrowUpRightIcon
                   size={14}
-                  className="ml-auto shrink-0 text-[#6E737A]"
+                  className="ml-auto shrink-0 text-[#64748B]"
                 />
               </Link>
             ))
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#EFEFEA] bg-[#FAF9F7] px-4 py-2.5 text-[11px] text-[#6E737A]">
+        <div className="flex items-center justify-between border-t border-[#EEF2F6] bg-[#F8FAFC] px-4 py-2.5 text-[11px] text-[#64748B]">
           <span>↑↓ navigate · ↵ open</span>
           <span className="pf-mono">⌘K / Ctrl+K</span>
         </div>
@@ -574,7 +574,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onClick={() => setMobileOpen(false)}
           >
             <span className="pf-sidebar-brand-logo">
-              <BrandMark size={28} inverted />
+              <BrandMark size={28} />
             </span>
 
             <span className="pf-sidebar-brand-copy">
@@ -670,7 +670,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <ChevronDownIcon
               size={15}
-              className={`ml-auto text-zinc-400 transition-transform ${
+              className={`ml-auto text-[#64748B] transition-transform ${
                 openPopover === 'sidebar-profile' ? 'rotate-180' : ''
               }`}
             />
@@ -716,7 +716,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {unread ? (
             <span
               aria-hidden="true"
-              className="pf-num pointer-events-none absolute -right-1 -top-1 z-10 flex h-4 min-w-[16px] items-center justify-center rounded-full border-2 border-white bg-[#B42318] px-1 text-[9px] font-bold leading-none text-white"
+              className="pf-num pointer-events-none absolute -right-1 -top-1 z-10 flex h-4 min-w-[16px] items-center justify-center rounded-full border-2 border-white bg-[#DC2626] px-1 text-[9px] font-bold leading-none text-white"
             >
               {unread}
             </span>
@@ -766,8 +766,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <BrandMark size={24} />
           <span>
-            <span className="text-[#111315]">Procure</span>
-            <span className="text-[#086646]">Flow</span>
+            <span className="text-[#0F172A]">Procure</span>
+            <span className="text-[#2563EB]">Flow</span>
           </span>
         </Link>
 
@@ -792,16 +792,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div
             role="status"
             aria-live="polite"
-            className={`fixed bottom-5 right-5 z-[95] flex items-center gap-2 rounded-[8px] border px-3.5 py-2.5 text-[12.5px] font-medium text-white shadow-lg print:hidden ${
+            className={`fixed bottom-5 right-5 z-[95] flex items-center gap-2 rounded-[10px] border px-4 py-2.5 text-[12.5px] font-medium shadow-lg print:hidden ${
               demoToast.tone === 'err'
-                ? 'border-[#912018] bg-[#B42318]'
-                : 'border-[#272A30] bg-[#141619]'
+                ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
+                : 'border-[#E2E8F0] bg-white text-[#0F172A]'
             }`}
           >
             <CheckIcon
               size={14}
               className={
-                demoToast.tone === 'err' ? 'text-red-200' : 'text-[#34D399]'
+                demoToast.tone === 'err' ? 'text-[#DC2626]' : 'text-[#2563EB]'
               }
             />
             <span>{demoToast.text}</span>
@@ -924,7 +924,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span aria-hidden="true">/</span>
               <strong>{current?.label ?? 'Overview'}</strong>
             </div>
-            <span className="rounded-[5px] border border-[#E4E4E0] bg-[#FAF9F7] px-2 py-0.5 text-[11px] font-medium text-[#4A4F55]">
+            <span className="rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#475569]">
               {roleLabel}
             </span>
           </div>
@@ -936,7 +936,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={openSearch}
             >
               <span className="flex items-center gap-2">
-                <SearchIcon size={13} className="text-[#6E737A]" />
+                <SearchIcon size={13} className="text-[#64748B]" />
                 <span>Search workspace…</span>
               </span>
               <kbd>⌘ K</kbd>

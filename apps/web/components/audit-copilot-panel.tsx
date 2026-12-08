@@ -85,19 +85,19 @@ export function AuditCopilotPanel({
       className="pf-panel overflow-hidden print:hidden"
       aria-label="Ask Audit Copilot"
     >
-      <div className="flex items-start justify-between gap-2 border-b border-[#EFEFEA] bg-[#FAF9F7] px-4 py-3.5">
+      <div className="flex items-start justify-between gap-2 border-b border-[#EEF2F6] bg-[#F8FAFC] px-4 py-3.5">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#111315]">
-            <MessageSquareIcon size={14} className="text-[#086646]" />
+          <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0F172A]">
+            <MessageSquareIcon size={14} className="text-[#2563EB]" />
             <span>Ask Audit Copilot</span>
           </div>
-          <p className="mt-0.5 text-[11.5px] text-[#6E737A]">
+          <p className="mt-0.5 text-[11.5px] text-[#64748B]">
             Grounded strictly in {invoiceNumber}, linked PO/GRN, and vendor
             history.
           </p>
         </div>
         <span
-          className="pf-mono shrink-0 rounded-[4px] border border-[#E4E4E0] bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#4A4F55]"
+          className="pf-mono shrink-0 rounded-[5px] border border-[#E2E8F0] bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#475569]"
           title="Active AI engine"
         >
           {activeEngine}
@@ -112,7 +112,7 @@ export function AuditCopilotPanel({
               type="button"
               disabled={askMutation.isPending}
               onClick={() => submitPrompt(chip)}
-              className="rounded-[6px] border border-[#E4E4E0] bg-[#FAF9F7] px-2.5 py-1.5 text-left text-[11.5px] font-medium text-[#26292E] transition-colors hover:border-[#141619] hover:bg-white disabled:opacity-50"
+              className="rounded-[7px] border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-left text-[11.5px] font-medium text-[#334155] transition-colors hover:border-[#93C5FD] hover:bg-[#F5F9FF] hover:text-[#1D4ED8] disabled:opacity-50"
             >
               {chip}
             </button>
@@ -148,7 +148,7 @@ export function AuditCopilotPanel({
         ) : null}
 
         {askMutation.isPending ? (
-          <div className="mt-3 space-y-2 rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] p-3">
+          <div className="mt-3 space-y-2 rounded-[9px] border border-[#E2E8F0] bg-[#F8FAFC] p-3">
             <div className="pf-skeleton h-3 w-3/4 rounded" />
             <div className="pf-skeleton h-3 w-full rounded" />
             <div className="pf-skeleton h-3 w-5/6 rounded" />
@@ -156,9 +156,9 @@ export function AuditCopilotPanel({
         ) : null}
 
         {response && !askMutation.isPending ? (
-          <div className="mt-3 rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] p-3.5">
-            <div className="flex items-center justify-between gap-2 border-b border-[#E4E4E0] pb-2">
-              <span className="truncate text-[11.5px] font-semibold text-[#111315]">
+          <div className="mt-3 rounded-[9px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2">
+              <span className="truncate text-[11.5px] font-semibold text-[#0F172A]">
                 {lastQuestion}
               </span>
               <button
@@ -168,7 +168,7 @@ export function AuditCopilotPanel({
               >
                 {copied ? (
                   <>
-                    <CheckIcon size={11} className="text-[#086646]" />
+                    <CheckIcon size={11} className="text-[#2563EB]" />
                     <span>Copied</span>
                   </>
                 ) : (
@@ -180,15 +180,15 @@ export function AuditCopilotPanel({
               </button>
             </div>
 
-            <pre className="mt-2.5 max-h-[260px] overflow-y-auto whitespace-pre-wrap font-sans text-[12px] leading-[1.55] text-[#26292E]">
+            <pre className="mt-2.5 max-h-[260px] overflow-y-auto whitespace-pre-wrap font-sans text-[12px] leading-[1.55] text-[#334155]">
               {response.answer}
             </pre>
 
             {response.keyFacts?.length ? (
-              <ul className="mt-2.5 space-y-1 border-t border-[#E4E4E0] pt-2.5 text-[11.5px] text-[#4A4F55]">
+              <ul className="mt-2.5 space-y-1 border-t border-[#E2E8F0] pt-2.5 text-[11.5px] text-[#475569]">
                 {response.keyFacts.map((fact, idx) => (
                   <li key={idx} className="pf-num flex items-start gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#086646]" />
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]" />
                     <span>{fact}</span>
                   </li>
                 ))}
@@ -196,11 +196,11 @@ export function AuditCopilotPanel({
             ) : null}
 
             {response.citations?.length ? (
-              <div className="mt-2.5 flex flex-wrap items-center gap-1 border-t border-[#E4E4E0] pt-2.5">
+              <div className="mt-2.5 flex flex-wrap items-center gap-1 border-t border-[#E2E8F0] pt-2.5">
                 {response.citations.slice(0, 6).map((cite, idx) => (
                   <span
                     key={`${cite}-${idx}`}
-                    className="pf-mono rounded-[4px] border border-[#E4E4E0] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#4A4F55]"
+                    className="pf-mono rounded-[5px] border border-[#E2E8F0] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#475569]"
                   >
                     {cite}
                   </span>

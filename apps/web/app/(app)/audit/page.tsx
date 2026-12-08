@@ -158,7 +158,7 @@ export default function AuditPage() {
         <EmptyNotice>No audit events yet.</EmptyNotice>
       ) : (
         <section className="pf-panel min-w-0 overflow-hidden">
-          <div className="flex flex-col gap-3 border-b border-[#EFEFEA] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-b border-[#EEF2F6] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="pf-card-title">Event ledger</h2>
               <p className="pf-card-subtitle">
@@ -182,7 +182,7 @@ export default function AuditPage() {
               <label className="relative w-full sm:w-[220px]">
                 <SearchIcon
                   size={13}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6E737A]"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]"
                 />
                 <input
                   className="pf-input !py-1.5 pl-8 text-[12.5px]"
@@ -219,53 +219,53 @@ export default function AuditPage() {
 
                   return (
                     <tr key={a.id}>
-                      <Td className="pf-num align-top whitespace-nowrap text-[12px] text-[#4A4F55]">
+                      <Td className="pf-num align-top whitespace-nowrap text-[12px] text-[#475569]">
                         {formatDateTime(a.createdAt)}
                       </Td>
 
                       <Td className="align-top">
-                        <div className="max-w-[150px] break-words font-medium text-[#111315]">
+                        <div className="max-w-[150px] break-words font-medium text-[#0F172A]">
                           {a.actor?.name ?? 'System'}
                         </div>
                         {a.actor?.role ? (
-                          <div className="pf-mono mt-0.5 text-[10.5px] text-[#6E737A]">
+                          <div className="pf-mono mt-0.5 text-[10.5px] text-[#64748B]">
                             {a.actor.role}
                           </div>
                         ) : null}
                       </Td>
 
                       <Td className="align-top">
-                        <span className="pf-mono inline-block max-w-[190px] break-words rounded-[4px] border border-[#E4E4E0] bg-[#FAF9F7] px-1.5 py-0.5 text-[11px] font-semibold text-[#111315]">
+                        <span className="pf-mono inline-block max-w-[190px] break-words rounded-[4px] border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 text-[11px] font-semibold text-[#0F172A]">
                           {a.action}
                         </span>
                       </Td>
 
                       <Td className="align-top">
-                        <div className="max-w-[160px] break-words font-medium text-[#111315]">
+                        <div className="max-w-[160px] break-words font-medium text-[#0F172A]">
                           {a.entityType}
                         </div>
-                        <div className="pf-mono mt-0.5 max-w-[160px] truncate text-[10.5px] text-[#6E737A]">
+                        <div className="pf-mono mt-0.5 max-w-[160px] truncate text-[10.5px] text-[#64748B]">
                           {a.entityId}
                         </div>
                       </Td>
 
                       <Td className="align-top">
                         {a.oldValueJson ? (
-                          <pre className="pf-mono m-0 max-h-[84px] max-w-[210px] overflow-auto whitespace-pre-wrap break-words rounded-[5px] border border-[#EFEFEA] bg-[#FAF9F7] p-1.5 text-[10.5px] leading-[1.45] text-[#6E737A]">
+                          <pre className="pf-mono m-0 max-h-[84px] max-w-[210px] overflow-auto whitespace-pre-wrap break-words rounded-[5px] border border-[#EEF2F6] bg-[#F8FAFC] p-1.5 text-[10.5px] leading-[1.45] text-[#64748B]">
                             {oldValue}
                           </pre>
                         ) : (
-                          <span className="text-[12px] text-[#989DA4]">—</span>
+                          <span className="text-[12px] text-[#94A3B8]">—</span>
                         )}
                       </Td>
 
                       <Td className="align-top">
                         {a.newValueJson ? (
-                          <pre className="pf-mono m-0 max-h-[84px] max-w-[230px] overflow-auto whitespace-pre-wrap break-words rounded-[5px] border border-[#E4E4E0] bg-[#FAF9F7] p-1.5 text-[10.5px] leading-[1.45] text-[#111315]">
+                          <pre className="pf-mono m-0 max-h-[84px] max-w-[230px] overflow-auto whitespace-pre-wrap break-words rounded-[5px] border border-[#E2E8F0] bg-[#F8FAFC] p-1.5 text-[10.5px] leading-[1.45] text-[#0F172A]">
                             {newValue}
                           </pre>
                         ) : (
-                          <span className="text-[12px] text-[#989DA4]">—</span>
+                          <span className="text-[12px] text-[#94A3B8]">—</span>
                         )}
                       </Td>
                     </tr>

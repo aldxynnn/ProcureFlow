@@ -224,7 +224,7 @@ export default function OrdersPage() {
 
       {/* Order Register Table */}
       <section className="pf-panel overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-[#EFEFEA] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[#EEF2F6] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="pf-card-title">Order register</h2>
             <p className="pf-card-subtitle">
@@ -251,7 +251,7 @@ export default function OrdersPage() {
             <label className="relative w-full sm:w-[220px]">
               <SearchIcon
                 size={13}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6E737A]"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]"
               />
               <input
                 className="pf-input !py-1.5 pl-8 text-[12.5px]"
@@ -308,31 +308,31 @@ export default function OrdersPage() {
                     onClick={() => setSelectedPoId(po.id)}
                     className={`cursor-pointer transition-colors ${
                       isSelected
-                        ? 'bg-[#F3F4F1] shadow-[inset_3px_0_0_#141619]'
+                        ? 'bg-[#EFF6FF]/65 shadow-[inset_3px_0_0_#2563EB]'
                         : ''
                     }`}
                   >
                     <Td>
-                      <div className="pf-mono whitespace-nowrap text-[12.5px] font-semibold text-[#111315]">
+                      <div className="pf-mono whitespace-nowrap text-[12.5px] font-semibold text-[#0F172A]">
                         {po.number}
                       </div>
-                      <div className="pf-num mt-0.5 whitespace-nowrap text-[11px] text-[#6E737A]">
+                      <div className="pf-num mt-0.5 whitespace-nowrap text-[11px] text-[#64748B]">
                         {formatDate(po.createdAt)}
                       </div>
                     </Td>
-                    <Td className="font-medium text-[#111315]">
+                    <Td className="font-medium text-[#0F172A]">
                       {po.vendor.displayName}
                     </Td>
                     <Td>
                       <StatusBadge value={po.status} />
                     </Td>
-                    <Td className="whitespace-nowrap text-[#4A4F55]">
+                    <Td className="whitespace-nowrap text-[#475569]">
                       {po.approvedBy?.name ?? 'Pending'}
                     </Td>
-                    <Td className="pf-num whitespace-nowrap text-right text-[#4A4F55]">
+                    <Td className="pf-num whitespace-nowrap text-right text-[#475569]">
                       {received} / {ordered} units
                     </Td>
-                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#111315]">
+                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#0F172A]">
                       {formatCurrency(po.totalCents)}
                     </Td>
                     <Td className="text-right">
@@ -356,20 +356,20 @@ export default function OrdersPage() {
       {/* Selected Purchase Order Workbench */}
       {activePo ? (
         <section className="pf-panel mt-5 overflow-hidden">
-          <div className="flex flex-col gap-4 border-b border-[#EFEFEA] px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-4 border-b border-[#EEF2F6] px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="pf-mono text-[12px] font-semibold text-[#6E737A]">
+                <span className="pf-mono text-[12px] font-semibold text-[#64748B]">
                   {activePo.number}
                 </span>
                 <StatusBadge value={activePo.status} />
               </div>
-              <h2 className="mt-1 truncate text-[18px] font-semibold tracking-[-0.02em] text-[#111315]">
+              <h2 className="mt-1 truncate text-[18px] font-semibold tracking-[-0.02em] text-[#0F172A]">
                 {activePo.vendor.displayName}
               </h2>
-              <p className="pf-num mt-0.5 text-[12px] text-[#4A4F55]">
+              <p className="pf-num mt-0.5 text-[12px] text-[#475569]">
                 Created {formatDate(activePo.createdAt)} · Total{' '}
-                <strong className="text-[#111315]">
+                <strong className="text-[#0F172A]">
                   {formatCurrency(activePo.totalCents)}
                 </strong>
               </p>
@@ -412,35 +412,35 @@ export default function OrdersPage() {
           </div>
 
           {/* 3-Cell Control Metadata */}
-          <div className="grid border-b border-[#EFEFEA] bg-[#FAF9F7] sm:grid-cols-3">
-            <div className="border-b border-[#EFEFEA] px-5 py-3.5 sm:border-b-0 sm:border-r">
+          <div className="grid border-b border-[#EEF2F6] bg-[#F8FAFC] sm:grid-cols-3">
+            <div className="border-b border-[#EEF2F6] px-5 py-3.5 sm:border-b-0 sm:border-r">
               <div className="pf-label">Approval</div>
-              <div className="mt-1 text-[13px] font-semibold text-[#111315]">
+              <div className="mt-1 text-[13px] font-semibold text-[#0F172A]">
                 {activePo.approvedBy?.name ?? 'Pending approval'}
               </div>
               {activePo.approvedAt ? (
-                <div className="pf-num mt-0.5 text-[11.5px] text-[#6E737A]">
+                <div className="pf-num mt-0.5 text-[11.5px] text-[#64748B]">
                   {formatDateTime(activePo.approvedAt)}
                 </div>
               ) : null}
             </div>
 
-            <div className="border-b border-[#EFEFEA] px-5 py-3.5 sm:border-b-0 sm:border-r">
+            <div className="border-b border-[#EEF2F6] px-5 py-3.5 sm:border-b-0 sm:border-r">
               <div className="pf-label">Delivery balance</div>
-              <div className="pf-num mt-1 text-[13px] font-semibold text-[#111315]">
+              <div className="pf-num mt-1 text-[13px] font-semibold text-[#0F172A]">
                 {activeOutstanding} units outstanding
               </div>
-              <div className="mt-0.5 text-[11.5px] text-[#6E737A]">
+              <div className="mt-0.5 text-[11.5px] text-[#64748B]">
                 Across {activePo.items.length} ordered line(s)
               </div>
             </div>
 
             <div className="px-5 py-3.5">
               <div className="pf-label">Issued</div>
-              <div className="pf-num mt-1 text-[13px] font-semibold text-[#111315]">
+              <div className="pf-num mt-1 text-[13px] font-semibold text-[#0F172A]">
                 {formatDateTime(activePo.issuedAt)}
               </div>
-              <div className="mt-0.5 text-[11.5px] text-[#6E737A]">
+              <div className="mt-0.5 text-[11.5px] text-[#64748B]">
                 {activePo.status === 'DRAFT' && !activePo.approvedAt
                   ? 'Awaiting approval before issue'
                   : activePo.status === 'DRAFT'
@@ -453,7 +453,7 @@ export default function OrdersPage() {
           </div>
 
           {/* Line Items */}
-          <Table className="rounded-none border-0 border-b border-[#EFEFEA]">
+          <Table className="rounded-none border-0 border-b border-[#EEF2F6]">
             <thead>
               <tr>
                 <Th>Item</Th>
@@ -467,10 +467,10 @@ export default function OrdersPage() {
               {activePo.items.map((item: any) => (
                 <tr key={item.id}>
                   <Td>
-                    <div className="font-semibold text-[#111315]">
+                    <div className="font-semibold text-[#0F172A]">
                       {item.description}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[#6E737A]">
+                    <div className="mt-0.5 text-[11px] text-[#64748B]">
                       {item.unit}
                     </div>
                   </Td>
@@ -483,7 +483,7 @@ export default function OrdersPage() {
                   <Td className="pf-num whitespace-nowrap text-right">
                     {formatCurrency(item.unitPriceCents)}
                   </Td>
-                  <Td className="pf-num text-right font-semibold text-[#111315]">
+                  <Td className="pf-num text-right font-semibold text-[#0F172A]">
                     {Math.max(
                       0,
                       Number(item.quantityOrdered) -
@@ -558,13 +558,13 @@ export default function OrdersPage() {
                         return (
                           <label
                             key={item.id}
-                            className="grid gap-2 rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] px-3.5 py-2.5 sm:grid-cols-[1fr_140px] sm:items-center"
+                            className="grid gap-2 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 sm:grid-cols-[1fr_140px] sm:items-center"
                           >
                             <span>
-                              <span className="block text-[12.5px] font-semibold text-[#111315]">
+                              <span className="block text-[12.5px] font-semibold text-[#0F172A]">
                                 {item.description}
                               </span>
-                              <span className="pf-num mt-0.5 block text-[11px] text-[#6E737A]">
+                              <span className="pf-num mt-0.5 block text-[11px] text-[#64748B]">
                                 Remaining {remaining} {item.unit}
                               </span>
                             </span>
@@ -622,9 +622,9 @@ export default function OrdersPage() {
                   ) : null}
                 </div>
               ) : (
-                <div className="rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] p-4">
+                <div className="rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] p-4">
                   <div className="pf-label">Fulfillment status</div>
-                  <p className="mt-1.5 text-[12.5px] text-[#4A4F55]">
+                  <p className="mt-1.5 text-[12.5px] text-[#475569]">
                     {activePo.status === 'DRAFT' && !activePo.approvedAt
                       ? 'Manager, Finance, or Administrator approval is required before this PO can be issued to the supplier.'
                       : activePo.status === 'DRAFT'

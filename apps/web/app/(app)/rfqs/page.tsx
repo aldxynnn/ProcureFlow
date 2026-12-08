@@ -149,7 +149,7 @@ export default function RfqsPage() {
         </div>
         <div className="pf-metric-cell">
           <div className="pf-metric-label">Awards</div>
-          <div className="pf-metric-value text-[#086646]">
+          <div className="pf-metric-value text-[#2563EB]">
             {rows.reduce(
               (s: number, r: any) =>
                 s + r.quotes.filter((q: any) => q.status === 'SELECTED').length,
@@ -162,7 +162,7 @@ export default function RfqsPage() {
 
       <div className="grid gap-4 xl:grid-cols-3">
         <section className="pf-panel p-5">
-          <div className="flex items-start justify-between gap-2 border-b border-[#EFEFEA] pb-3.5">
+          <div className="flex items-start justify-between gap-2 border-b border-[#EEF2F6] pb-3.5">
             <div>
               <h2 className="pf-card-title">1. Create RFQ</h2>
               <p className="pf-card-subtitle">
@@ -206,7 +206,7 @@ export default function RfqsPage() {
         </section>
 
         <section className="pf-panel p-5">
-          <div className="flex items-start justify-between gap-2 border-b border-[#EFEFEA] pb-3.5">
+          <div className="flex items-start justify-between gap-2 border-b border-[#EEF2F6] pb-3.5">
             <div>
               <h2 className="pf-card-title">2. Invite suppliers</h2>
               <p className="pf-card-subtitle">
@@ -242,16 +242,16 @@ export default function RfqsPage() {
               vendors.data.map((v: any) => (
                 <label
                   key={v.id}
-                  className="flex cursor-pointer items-center gap-2.5 rounded-[7px] border border-[#E4E4E0] bg-[#FAF9F7] px-3 py-2 hover:border-[#CFCFC9]"
+                  className="flex cursor-pointer items-center gap-2.5 rounded-[7px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 hover:border-[#CBD5E1]"
                 >
                   <input
                     type="checkbox"
-                    className="h-3.5 w-3.5 accent-[#141619]"
+                    className="h-3.5 w-3.5 accent-[#2563EB]"
                     disabled={!inviteRfqId}
                     checked={selectedVendorIds.includes(v.id)}
                     onChange={() => toggleVendor(v.id)}
                   />
-                  <span className="text-[12.5px] font-medium text-[#111315]">
+                  <span className="text-[12.5px] font-medium text-[#0F172A]">
                     {v.displayName}
                   </span>
                 </label>
@@ -278,7 +278,7 @@ export default function RfqsPage() {
         </section>
 
         <section className="pf-panel p-5">
-          <div className="flex items-start justify-between gap-2 border-b border-[#EFEFEA] pb-3.5">
+          <div className="flex items-start justify-between gap-2 border-b border-[#EEF2F6] pb-3.5">
             <div>
               <h2 className="pf-card-title">3. Record quote</h2>
               <p className="pf-card-subtitle">
@@ -332,9 +332,9 @@ export default function RfqsPage() {
                     key={i.id}
                     className="grid gap-2 md:grid-cols-[1fr_80px_120px]"
                   >
-                    <div className="rounded-[7px] border border-[#E4E4E0] bg-[#FAF9F7] px-3 py-2 text-[12px] font-medium text-[#111315]">
+                    <div className="rounded-[7px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[12px] font-medium text-[#0F172A]">
                       {i.description}
-                      <div className="pf-num text-[11px] text-[#6E737A]">
+                      <div className="pf-num text-[11px] text-[#64748B]">
                         {Number(i.quantity)} {i.unit}
                       </div>
                     </div>
@@ -405,7 +405,7 @@ export default function RfqsPage() {
               </button>
             </>
           ) : (
-            <div className="mt-4 rounded-[8px] border border-dashed border-[#CFCFC9] bg-[#FAF9F7] p-4 text-[12px] text-[#6E737A]">
+            <div className="mt-4 rounded-[8px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-[12px] text-[#64748B]">
               Choose an open RFQ and invited supplier to load its line items.
             </div>
           )}
@@ -424,18 +424,18 @@ export default function RfqsPage() {
         ) : (
           rows.map((r: any) => (
             <div key={r.id} className="pf-panel overflow-hidden">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EFEFEA] px-5 py-4">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EEF2F6] px-5 py-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="pf-mono text-[12px] font-semibold text-[#6E737A]">
+                    <span className="pf-mono text-[12px] font-semibold text-[#64748B]">
                       {r.number}
                     </span>
                     <StatusBadge value={r.status} />
                   </div>
-                  <h2 className="mt-1 text-[16px] font-semibold tracking-[-0.015em] text-[#111315]">
+                  <h2 className="mt-1 text-[16px] font-semibold tracking-[-0.015em] text-[#0F172A]">
                     {r.title}
                   </h2>
-                  <p className="pf-num mt-0.5 text-[12px] text-[#6E737A]">
+                  <p className="pf-num mt-0.5 text-[12px] text-[#64748B]">
                     Source request: {r.purchaseRequest?.title ?? '—'} · deadline{' '}
                     {formatDate(r.responseDeadline)}
                   </p>
@@ -457,16 +457,16 @@ export default function RfqsPage() {
                       r.invitations.map((i: any) => (
                         <div
                           key={i.id}
-                          className="flex items-center justify-between gap-3 rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] px-3.5 py-2.5"
+                          className="flex items-center justify-between gap-3 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5"
                         >
-                          <div className="text-[12.5px] font-medium text-[#111315]">
+                          <div className="text-[12.5px] font-medium text-[#0F172A]">
                             {i.vendor.displayName}
                           </div>
                           <StatusBadge value={i.status} />
                         </div>
                       ))
                     ) : (
-                      <div className="text-[12px] text-[#6E737A]">
+                      <div className="text-[12px] text-[#64748B]">
                         No suppliers invited.
                       </div>
                     )}
@@ -492,14 +492,14 @@ export default function RfqsPage() {
                           {r.quotes.map((q: any) => (
                             <tr key={q.id}>
                               <Td>
-                                <div className="font-semibold text-[#111315]">
+                                <div className="font-semibold text-[#0F172A]">
                                   {q.vendor.displayName}
                                 </div>
-                                <div className="pf-mono mt-0.5 text-[11px] text-[#6E737A]">
+                                <div className="pf-mono mt-0.5 text-[11px] text-[#64748B]">
                                   {q.referenceNumber}
                                 </div>
                               </Td>
-                              <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#111315]">
+                              <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#0F172A]">
                                 {formatCurrency(q.totalCents)}
                               </Td>
                               <Td className="pf-num whitespace-nowrap text-right">
@@ -536,7 +536,7 @@ export default function RfqsPage() {
                       </Table>
                     </div>
                   ) : (
-                    <div className="mt-3 rounded-[8px] border border-dashed border-[#CFCFC9] bg-[#FAF9F7] p-5 text-[12px] text-[#6E737A]">
+                    <div className="mt-3 rounded-[8px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 text-[12px] text-[#64748B]">
                       No quotations recorded for this event yet.
                     </div>
                   )}

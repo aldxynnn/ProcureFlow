@@ -153,7 +153,7 @@ export default function VendorsPage() {
         </div>
         <div className="pf-metric-cell">
           <div className="pf-metric-label">Compliance verified</div>
-          <div className="pf-metric-value text-[#086646]">
+          <div className="pf-metric-value text-[#15803D]">
             {verifiedCount}
           </div>
           <div className="pf-metric-note">Tax ID &amp; remittance verified</div>
@@ -162,7 +162,7 @@ export default function VendorsPage() {
           <div className="pf-metric-label">Review needed</div>
           <div
             className={`pf-metric-value ${
-              reviewCount > 0 ? 'text-[#B54708]' : ''
+              reviewCount > 0 ? 'text-[#B45309]' : ''
             }`}
           >
             {reviewCount}
@@ -174,7 +174,7 @@ export default function VendorsPage() {
       </section>
 
       <section className="pf-panel overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-[#EFEFEA] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[#EEF2F6] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="pf-card-title">Supplier directory</h2>
             <p className="pf-card-subtitle">
@@ -184,7 +184,7 @@ export default function VendorsPage() {
           <label className="relative w-full sm:w-[240px]">
             <SearchIcon
               size={13}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6E737A]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]"
             />
             <input
               className="pf-input !py-1.5 pl-8 text-[12.5px]"
@@ -224,22 +224,22 @@ export default function VendorsPage() {
               {vendors.map((v: any) => (
                 <tr key={v.id}>
                   <Td>
-                    <div className="font-semibold text-[#111315]">
+                    <div className="font-semibold text-[#0F172A]">
                       {v.displayName}
                     </div>
-                    <div className="mt-0.5 text-[11.5px] text-[#6E737A]">
+                    <div className="mt-0.5 text-[11.5px] text-[#64748B]">
                       {v.legalName}
                     </div>
                   </Td>
                   <Td>
-                    <div className="pf-mono text-[12px] font-medium text-[#111315]">
+                    <div className="pf-mono text-[12px] font-medium text-[#0F172A]">
                       {v.taxId ?? 'Missing Tax ID'}
                     </div>
                     <div
                       className={`mt-0.5 text-[11.5px] ${
                         v.bankAccountVerified === false
-                          ? 'font-semibold text-[#B42318]'
-                          : 'text-[#6E737A]'
+                          ? 'font-semibold text-[#DC2626]'
+                          : 'text-[#64748B]'
                       }`}
                     >
                       {v.bankAccountMasked
@@ -252,9 +252,9 @@ export default function VendorsPage() {
                     </div>
                   </Td>
                   <Td>
-                    <div className="text-[#111315]">{v.email ?? '—'}</div>
+                    <div className="text-[#0F172A]">{v.email ?? '—'}</div>
                     {v.contacts?.[0]?.name ? (
-                      <div className="mt-0.5 text-[11.5px] text-[#6E737A]">
+                      <div className="mt-0.5 text-[11.5px] text-[#64748B]">
                         {v.contacts[0].name}
                       </div>
                     ) : null}

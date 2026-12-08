@@ -28,10 +28,10 @@ function ConfidencePill({ value }: { value: number }) {
   const pct = Math.round(Math.max(0, Math.min(1, Number(value || 0))) * 100);
   const cls =
     pct >= 88
-      ? 'border-[#ABEFC6] bg-[#ECFDF3] text-[#086646]'
+      ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]'
       : pct >= 70
-        ? 'border-[#FEDF89] bg-[#FFFAEB] text-[#B54708]'
-        : 'border-[#E4E4E0] bg-[#F4F4F2] text-[#344054]';
+        ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
+        : 'border-[#E2E8F0] bg-[#F1F5F9] text-[#334155]';
   return (
     <span
       className={`pf-mono inline-flex items-center rounded-[4px] border px-1.5 py-0.5 text-[10px] font-semibold ${cls}`}
@@ -231,7 +231,7 @@ export function InvoiceOcrModal({
 
   return (
     <div
-      className="fixed inset-0 z-[85] flex items-center justify-center bg-[#111315]/55 p-3 backdrop-blur-[2px] sm:p-5 print:hidden"
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-[#0F172A]/35 p-3 backdrop-blur-[3px] sm:p-5 print:hidden"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ocr-modal-title"
@@ -239,20 +239,20 @@ export function InvoiceOcrModal({
         if (e.target === e.currentTarget) resetAndClose();
       }}
     >
-      <div className="flex max-h-[90vh] w-full max-w-[840px] flex-col overflow-hidden rounded-[12px] border border-[#E4E4E0] bg-white shadow-2xl">
+      <div className="flex max-h-[90vh] w-full max-w-[840px] flex-col overflow-hidden rounded-[14px] border border-[#E2E8F0] bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#EFEFEA] px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#EEF2F6] px-5 py-4">
           <div className="min-w-0">
-            <div className="text-[11px] font-medium text-[#6E737A]">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#2563EB]">
               Multimodal Invoice OCR
             </div>
             <h2
               id="ocr-modal-title"
-              className="mt-0.5 text-[17px] font-semibold tracking-[-0.02em] text-[#111315]"
+              className="mt-0.5 text-[17px] font-semibold tracking-[-0.02em] text-[#0F172A]"
             >
               Upload Invoice (AI OCR)
             </h2>
-            <p className="mt-1 text-[12.5px] text-[#4A4F55]">
+            <p className="mt-1 text-[12.5px] text-[#475569]">
               Extract supplier invoice lines from PDF, PNG, or JPG (max 5 MB)
               and inspect 3-way variance before persisting.
             </p>
@@ -283,24 +283,24 @@ export function InvoiceOcrModal({
               setDragging(false);
               handleFile(e.dataTransfer.files?.[0]);
             }}
-            className={`rounded-[9px] border border-dashed p-3.5 transition-colors ${
+            className={`rounded-[11px] border border-dashed p-3.5 transition-colors ${
               dragging
-                ? 'border-[#086646] bg-[#ECFDF3]/60'
-                : 'border-[#CFCFC9] bg-[#FAF9F7]'
+                ? 'border-[#2563EB] bg-[#EFF6FF]/70'
+                : 'border-[#CBD5E1] bg-[#F8FAFC]'
             }`}
           >
             <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
               <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[7px] border border-[#E4E4E0] bg-white text-[#111315]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-white text-[#2563EB]">
                   <UploadIcon size={16} />
                 </span>
                 <div>
-                  <div className="text-[13px] font-semibold text-[#111315]">
+                  <div className="text-[13px] font-semibold text-[#0F172A]">
                     {result?.fileMeta?.fileName
                       ? `Loaded: ${result.fileMeta.fileName}`
                       : 'Drop invoice PDF or image here'}
                   </div>
-                  <div className="mt-0.5 text-[11.5px] text-[#6E737A]">
+                  <div className="mt-0.5 text-[11.5px] text-[#64748B]">
                     Magic-byte verified · PDF, PNG, JPG up to 5 MB
                   </div>
                 </div>
@@ -333,7 +333,7 @@ export function InvoiceOcrModal({
                   onClick={() => sampleMutation.mutate()}
                   className="pf-btn pf-btn-primary"
                 >
-                  <SparklesAuditIcon size={13} className="text-[#34D399]" />
+                  <SparklesAuditIcon size={13} className="text-[#DBEAFE]" />
                   <span>
                     {sampleMutation.isPending
                       ? 'Extracting sample…'
@@ -344,8 +344,8 @@ export function InvoiceOcrModal({
             </div>
 
             {isExtracting ? (
-              <div className="mt-3.5 space-y-2 border-t border-[#E4E4E0] pt-3">
-                <div className="flex items-center gap-2 text-[12px] font-medium text-[#111315]">
+              <div className="mt-3.5 space-y-2 border-t border-[#E2E8F0] pt-3">
+                <div className="flex items-center gap-2 text-[12px] font-medium text-[#0F172A]">
                   <span className="pf-spinner !h-3.5 !w-3.5" />
                   <span>
                     Running multimodal OCR extraction &amp; 3-way match preview…
@@ -363,20 +363,20 @@ export function InvoiceOcrModal({
           {result ? (
             <>
               {/* Active Engine + Overall Confidence Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] px-3.5 py-2 text-[12px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[9px] border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-[12px]">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-[#4A4F55]">Engine:</span>
-                  <span className="pf-mono rounded-[4px] border border-[#E4E4E0] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#111315]">
+                  <span className="font-medium text-[#475569]">Engine:</span>
+                  <span className="pf-mono rounded-[5px] border border-[#E2E8F0] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0F172A]">
                     {result.engine}
                   </span>
                   {result.fallbackUsed ? (
-                    <span className="text-[11.5px] text-[#B54708]">
+                    <span className="text-[11.5px] text-[#B45309]">
                       (fallback active)
                     </span>
                   ) : null}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[#6E737A]">Overall confidence</span>
+                  <span className="text-[#64748B]">Overall confidence</span>
                   <ConfidencePill
                     value={result.extracted?.confidence?.overall ?? 0}
                   />
@@ -385,13 +385,13 @@ export function InvoiceOcrModal({
 
               {/* Instant 3-Way Match Variance & Risk Preview */}
               {previewEval ? (
-                <div className="rounded-[9px] border border-[#E4E4E0] bg-white p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEFEA] pb-3">
+                <div className="rounded-[10px] border border-[#E2E8F0] bg-white p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF2F6] pb-3">
                     <div>
-                      <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6E737A]">
+                      <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#64748B]">
                         Instant 3-Way Match Risk Preview
                       </div>
-                      <div className="pf-mono mt-0.5 text-[13px] font-semibold text-[#111315]">
+                      <div className="pf-mono mt-0.5 text-[13px] font-semibold text-[#0F172A]">
                         {result.matchedPurchaseOrder?.number} ↔{' '}
                         {result.matchedPurchaseOrder?.receiptNumbers?.length
                           ? result.matchedPurchaseOrder.receiptNumbers.join(
@@ -404,34 +404,34 @@ export function InvoiceOcrModal({
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusBadge value={previewEval.matchStatus} />
                       <StatusBadge value={previewEval.severity} />
-                      <span className="pf-mono rounded-[5px] border border-[#E4E4E0] bg-[#FAF9F7] px-2 py-0.5 text-[11px] font-semibold text-[#111315]">
+                      <span className="pf-mono rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-semibold text-[#0F172A]">
                         Risk {previewEval.riskScore}/100
                       </span>
                     </div>
                   </div>
 
-                  <div className="mt-3 grid overflow-hidden rounded-[8px] border border-[#E4E4E0] sm:grid-cols-3">
-                    <div className="border-b border-[#EFEFEA] bg-[#FAF9F7] p-3 sm:border-b-0 sm:border-r">
-                      <div className="text-[11px] font-medium text-[#6E737A]">
+                  <div className="mt-3 grid overflow-hidden rounded-[9px] border border-[#E2E8F0] sm:grid-cols-3">
+                    <div className="border-b border-[#EEF2F6] bg-[#F8FAFC] p-3 sm:border-b-0 sm:border-r">
+                      <div className="text-[11px] font-medium text-[#64748B]">
                         Extracted total
                       </div>
-                      <div className="pf-num mt-1 text-[14px] font-semibold text-[#111315]">
+                      <div className="pf-num mt-1 text-[14px] font-semibold text-[#0F172A]">
                         {formatCurrencyWhole(computedTotal)}
                       </div>
                     </div>
-                    <div className="border-b border-[#EFEFEA] bg-[#FAF9F7] p-3 sm:border-b-0 sm:border-r">
-                      <div className="text-[11px] font-medium text-[#6E737A]">
+                    <div className="border-b border-[#EEF2F6] bg-[#F8FAFC] p-3 sm:border-b-0 sm:border-r">
+                      <div className="text-[11px] font-medium text-[#64748B]">
                         Fair payable basis
                       </div>
-                      <div className="pf-num mt-1 text-[14px] font-semibold text-[#111315]">
+                      <div className="pf-num mt-1 text-[14px] font-semibold text-[#0F172A]">
                         {formatCurrency(previewEval.fairPayableTotalCents)}
                       </div>
                     </div>
-                    <div className="bg-[#FEF3F2]/70 p-3">
-                      <div className="text-[11px] font-medium text-[#912018]">
+                    <div className="bg-[#FEF2F2]/75 p-3">
+                      <div className="text-[11px] font-medium text-[#991B1B]">
                         Prevented overbilling
                       </div>
-                      <div className="pf-num mt-1 text-[14px] font-semibold text-[#B42318]">
+                      <div className="pf-num mt-1 text-[14px] font-semibold text-[#DC2626]">
                         {formatCurrency(previewEval.preventedOverbillingCents)}
                       </div>
                     </div>
@@ -442,24 +442,24 @@ export function InvoiceOcrModal({
                       {previewEval.anomalies.map((flag: any, idx: number) => (
                         <div
                           key={`${flag.code}-${idx}`}
-                          className="flex flex-wrap items-start justify-between gap-2 rounded-[6px] border border-[#E4E4E0] border-l-2 border-l-[#B42318] bg-[#FAF9F7] px-3 py-2 text-[12px]"
+                          className="flex flex-wrap items-start justify-between gap-2 rounded-[7px] border border-[#E2E8F0] border-l-2 border-l-[#DC2626] bg-[#F8FAFC] px-3 py-2 text-[12px]"
                         >
                           <div className="flex min-w-0 items-start gap-2">
                             <AlertTriangleIcon
                               size={13}
-                              className="mt-0.5 shrink-0 text-[#B42318]"
+                              className="mt-0.5 shrink-0 text-[#DC2626]"
                             />
                             <div className="min-w-0">
-                              <span className="pf-mono text-[11px] font-semibold text-[#111315]">
+                              <span className="pf-mono text-[11px] font-semibold text-[#0F172A]">
                                 {flag.code}
                               </span>{' '}
-                              <span className="text-[#4A4F55]">
+                              <span className="text-[#475569]">
                                 — {flag.title}
                               </span>
                             </div>
                           </div>
                           {flag.financialImpactCents > 0 ? (
-                            <span className="pf-num shrink-0 font-semibold text-[#B42318]">
+                            <span className="pf-num shrink-0 font-semibold text-[#DC2626]">
                               +{formatCurrency(flag.financialImpactCents)}
                             </span>
                           ) : null}
@@ -467,7 +467,7 @@ export function InvoiceOcrModal({
                       ))}
                     </div>
                   ) : (
-                    <div className="mt-3 flex items-center gap-2 rounded-[6px] border border-[#ABEFC6] bg-[#ECFDF3] px-3 py-2 text-[12px] font-medium text-[#086646]">
+                    <div className="mt-3 flex items-center gap-2 rounded-[7px] border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-[12px] font-medium text-[#166534]">
                       <CheckIcon size={13} />
                       <span>
                         Zero variance detected against matched PO and GRN.
@@ -476,7 +476,7 @@ export function InvoiceOcrModal({
                   )}
                 </div>
               ) : (
-                <div className="rounded-[8px] border border-[#FEDF89] bg-[#FFFAEB] px-3.5 py-2.5 text-[12px] text-[#B54708]">
+                <div className="rounded-[9px] border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-[12px] text-[#B45309]">
                   No exact PO match found for &ldquo;
                   {result.extracted?.poNumber || 'blank'}&rdquo;. Select an open
                   purchase order below before saving.
@@ -484,20 +484,20 @@ export function InvoiceOcrModal({
               )}
 
               {result.matchPreview?.saveBlockedReason ? (
-                <div className="rounded-[8px] border border-[#FEDF89] bg-[#FFFAEB] px-3.5 py-2.5 text-[12px] text-[#B54708]">
+                <div className="rounded-[9px] border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-[12px] text-[#B45309]">
                   {result.matchPreview.saveBlockedReason}
                 </div>
               ) : null}
 
               {/* Editable Extracted Payload */}
-              <div className="rounded-[9px] border border-[#E4E4E0] p-4">
+              <div className="rounded-[10px] border border-[#E2E8F0] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-[12px] font-semibold text-[#111315]">
+                  <div className="text-[12px] font-semibold text-[#0F172A]">
                     Extracted Invoice Fields
                   </div>
-                  <div className="text-[12px] text-[#4A4F55]">
+                  <div className="text-[12px] text-[#475569]">
                     Detected vendor:{' '}
-                    <strong className="text-[#111315]">
+                    <strong className="text-[#0F172A]">
                       {result.extracted?.vendorName}
                     </strong>{' '}
                     <ConfidencePill
@@ -576,7 +576,7 @@ export function InvoiceOcrModal({
                 </div>
 
                 {/* Line Items */}
-                <div className="mt-3 overflow-x-auto rounded-[8px] border border-[#E4E4E0]">
+                <div className="mt-3 overflow-x-auto rounded-[9px] border border-[#E2E8F0]">
                   <table className="pf-table">
                     <thead>
                       <tr>
@@ -590,9 +590,9 @@ export function InvoiceOcrModal({
                     <tbody>
                       {lines.map((line, idx) => (
                         <tr key={idx}>
-                          <td className="font-medium text-[#111315]">
+                          <td className="font-medium text-[#0F172A]">
                             {line.description}
-                            <div className="text-[11px] font-normal text-[#6E737A]">
+                            <div className="text-[11px] font-normal text-[#64748B]">
                               {line.unit}
                             </div>
                           </td>
@@ -671,17 +671,17 @@ export function InvoiceOcrModal({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EFEFEA] bg-[#FAF9F7] px-5 py-3.5">
-          <span className="pf-num text-[12px] text-[#4A4F55]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EEF2F6] bg-[#F8FAFC] px-5 py-3.5">
+          <span className="pf-num text-[12px] text-[#475569]">
             {result ? (
               <>
                 Invoice total:{' '}
-                <strong className="text-[#111315]">
+                <strong className="text-[#0F172A]">
                   {formatCurrencyWhole(computedTotal)}
                 </strong>
               </>
             ) : (
-              <span className="pf-mono text-[11px] text-[#6E737A]">
+              <span className="pf-mono text-[11px] text-[#64748B]">
                 Chain: gemini-4-hydrogen → gemini-3.8-flash →
                 gemini-3.5-flash-lite
               </span>

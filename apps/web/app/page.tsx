@@ -11,16 +11,15 @@ import { BrandLogo } from '../components/brand-logo';
 import {
   AlertTriangleIcon,
   ArrowUpRightIcon,
+  CheckIcon,
   PlayBoltIcon,
   ShieldIcon,
 } from '../components/icons';
 
-const stages = [
-  { step: '01', label: 'Request' },
-  { step: '02', label: 'Approve' },
-  { step: '03', label: 'Source' },
-  { step: '04', label: 'Commit PO' },
-  { step: '05', label: '3-Way Match' },
+const trustHighlights = [
+  'Row-locked departmental budgets',
+  '5-role RBAC & segregation of duties',
+  'Gemini 4 AI OCR & Audit Copilot',
 ];
 
 export default function LoginPage() {
@@ -105,150 +104,147 @@ export default function LoginPage() {
   const isFirstRun = !setup.isLoading && setup.data && !setup.data.initialized;
 
   return (
-    <main className="pf-login-shell">
-      <section className="pf-login-visual">
-        <div>
-          <BrandLogo inverted />
+    <main className="pf-auth-backdrop flex flex-col justify-between">
+      {/* Quiet Top Bar */}
+      <header className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-4 px-5 pt-6 sm:px-8 sm:pt-7">
+        <BrandLogo showTagline={false} />
+        <div className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-white/90 px-3 py-1 text-[11.5px] font-medium text-[#475569] shadow-sm">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+          <span className="hidden sm:inline">Enterprise Source-to-Pay ·</span>
+          <span>v2.0</span>
         </div>
+      </header>
 
-        <div className="my-auto py-8">
-          <div className="inline-flex items-center gap-2 rounded-[5px] border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-            <span>Enterprise Source-to-Pay Control Plane</span>
+      {/* Main Centered Two-Column Entry */}
+      <div className="mx-auto my-auto grid w-full max-w-[1120px] grid-cols-1 items-center gap-10 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1.06fr)_minmax(0,440px)] lg:gap-16 lg:py-10">
+        {/* Left: Airy Product Clarity & Light 3-Way Match Preview */}
+        <section className="order-2 lg:order-1">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1 text-[11.5px] font-semibold text-[#1D4ED8]">
+            <span>Source-to-Pay &amp; AI 3-Way Match</span>
           </div>
 
-          <h1 className="mt-5 max-w-[16ch] text-[36px] font-semibold leading-[1.12] tracking-[-0.03em] text-white">
-            Source-to-pay control,{' '}
-            <span className="text-[#34D399]">reconciled to the line item.</span>
+          <h1 className="mt-4 max-w-[16ch] text-[32px] font-semibold leading-[1.12] tracking-[-0.03em] text-[#0F172A] sm:text-[40px]">
+            Procurement control,{' '}
+            <span className="text-[#2563EB]">built for clarity.</span>
           </h1>
 
-          <p className="mt-4 max-w-[48ch] text-[14px] leading-[1.6] text-zinc-400">
+          <p className="mt-3.5 max-w-[46ch] text-[14.5px] leading-[1.6] text-[#475569]">
             Enforce row-locked departmental budgets, segregation-of-duties
-            approvals, and automated PO ↔ GRN ↔ Invoice 3-way match auditing
-            before disbursement.
+            approvals, and automated PO ↔ GRN ↔ Invoice 3-way matching before
+            funds leave the business.
           </p>
 
-          {/* 5-Stage Control Chain */}
-          <div className="mt-8 grid grid-cols-5 gap-2">
-            {stages.map((stage) => (
-              <div
-                key={stage.step}
-                className="rounded-[7px] border border-white/10 bg-white/[0.03] px-3 py-2.5"
-              >
-                <div className="pf-mono text-[10px] font-semibold text-[#34D399]">
-                  {stage.step}
-                </div>
-                <div className="mt-1 text-[12px] font-medium text-zinc-100">
-                  {stage.label}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Authentic Live Ledger Reconciliation Preview */}
-          <div className="mt-6 rounded-[10px] border border-white/10 bg-[#181B20] p-4">
-            <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+          {/* Bright Light 3-Way Match Verification Preview Card */}
+          <div className="mt-7 overflow-hidden rounded-[14px] border border-[#E2E8F0] bg-white shadow-[0_12px_32px_-16px_rgba(15,23,42,0.1)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF2F6] px-5 py-3.5">
               <div>
-                <div className="text-[11px] font-medium text-zinc-400">
-                  Live 3-Way Match Verification Sample
+                <div className="text-[11px] font-medium text-[#64748B]">
+                  Live 3-Way Match Preview
                 </div>
-                <div className="pf-mono mt-0.5 text-[12.5px] font-semibold text-white">
+                <div className="pf-mono mt-0.5 text-[12.5px] font-semibold text-[#0F172A]">
                   PO-2026-1003 ↔ GRN-2026-503 ↔ INV-2026-4103
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-red-400/30 bg-red-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-red-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
+              <span className="pf-badge pf-badge-danger">
+                <span className="pf-badge-dot" aria-hidden="true" />
                 MISMATCH · 100/100
               </span>
             </div>
 
-            <div className="mt-3 space-y-2 text-[12px]">
-              <div className="flex items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.025] px-3 py-2">
+            <div className="space-y-2 p-4">
+              <div className="flex items-center justify-between gap-3 rounded-[9px] border border-[#EEF2F6] bg-[#F8FAFC] px-3.5 py-2.5 text-[12px]">
                 <div className="flex min-w-0 items-center gap-2">
                   <AlertTriangleIcon
-                    size={13}
-                    className="shrink-0 text-red-400"
+                    size={14}
+                    className="shrink-0 text-[#DC2626]"
                   />
-                  <span className="pf-mono truncate text-[11px] text-zinc-200">
+                  <span className="pf-mono truncate font-medium text-[#0F172A]">
                     QTY_EXCEEDS_GRN
                   </span>
                 </div>
-                <span className="pf-num shrink-0 font-medium text-red-300">
+                <span className="pf-num shrink-0 font-semibold text-[#DC2626]">
                   +Rp 76.000.000
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.025] px-3 py-2">
+              <div className="flex items-center justify-between gap-3 rounded-[9px] border border-[#EEF2F6] bg-[#F8FAFC] px-3.5 py-2.5 text-[12px]">
                 <div className="flex min-w-0 items-center gap-2">
                   <AlertTriangleIcon
-                    size={13}
-                    className="shrink-0 text-amber-400"
+                    size={14}
+                    className="shrink-0 text-[#B45309]"
                   />
-                  <span className="pf-mono truncate text-[11px] text-zinc-200">
+                  <span className="pf-mono truncate font-medium text-[#0F172A]">
                     UNIT_PRICE_CRITICAL (+8.0%)
                   </span>
                 </div>
-                <span className="pf-num shrink-0 font-medium text-red-300">
+                <span className="pf-num shrink-0 font-semibold text-[#DC2626]">
                   +Rp 15.200.000
                 </span>
               </div>
             </div>
 
-            <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-[12px]">
-              <span className="text-zinc-400">Prevented overbilling</span>
-              <span className="pf-num font-semibold text-[#34D399]">
+            <div className="flex items-center justify-between border-t border-[#E2E8F0] bg-[#F5F9FF] px-5 py-3 text-[12.5px]">
+              <span className="font-medium text-[#475569]">
+                Prevented overbilling
+              </span>
+              <span className="pf-num font-semibold text-[#1D4ED8]">
                 Rp 91.200.000 blocked
               </span>
             </div>
           </div>
-        </div>
 
-        <div className="flex items-center justify-between border-t border-white/10 pt-4 text-[11.5px] text-zinc-400">
-          <span>Multi-tenant PostgreSQL row locks · RBAC</span>
-          <span className="pf-mono text-zinc-500">Gemini 4 AI OCR &amp; Copilot</span>
-        </div>
-      </section>
+          {/* Quiet Capability Strip */}
+          <ul className="mt-6 grid gap-2.5 text-[12.5px] text-[#475569] sm:grid-cols-3">
+            {trustHighlights.map((item) => (
+              <li key={item} className="flex items-center gap-2">
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[#2563EB]">
+                  <CheckIcon size={11} />
+                </span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <section className="pf-login-panel">
-        <div className="pf-login-panel-inner">
-          <div className="mb-6 lg:hidden">
-            <BrandLogo />
-          </div>
-
-          <form onSubmit={submit} className="pf-login-card">
+        {/* Right: Clean Commercial Auth Card */}
+        <section className="order-1 lg:order-2">
+          <form onSubmit={submit} className="pf-auth-card">
             <div>
-              <div className="text-[11.5px] font-medium text-[#6E737A]">
+              <div className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#2563EB]">
                 Workspace access
               </div>
-              <h2 className="mt-1 text-[21px] font-semibold tracking-[-0.025em] text-[#111315]">
+              <h2 className="mt-1 text-[22px] font-semibold tracking-[-0.025em] text-[#0F172A]">
                 Open your workspace
               </h2>
-              <p className="mt-1.5 text-[13px] leading-[1.5] text-[#4A4F55]">
-                Launch the pre-seeded enterprise sandbox or sign in with your
+              <p className="mt-1.5 text-[13px] leading-[1.55] text-[#475569]">
+                Explore the live enterprise sandbox or sign in with your
                 organization credentials.
               </p>
             </div>
 
-            <div className="mt-5 rounded-[9px] border border-[#D3E8DF] bg-[#F5FBF8] p-4">
+            {/* Primary Evaluator Entry: Instant Live Demo */}
+            <div className="mt-5 rounded-[12px] border border-[#BFDBFE] bg-[#F5F9FF] p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#086646]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                  Instant evaluator sandbox
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#1D4ED8]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+                  Instant live sandbox
                 </span>
-                <span className="text-[11px] text-[#4A4F55]">5 RBAC roles</span>
+                <span className="text-[11px] font-medium text-[#475569]">
+                  5 RBAC roles · Zero signup
+                </span>
               </div>
-              <p className="mt-1 text-[12px] leading-[1.45] text-[#4A4F55]">
-                Zero signup. Pre-loaded with POs, goods receipts, anomaly
+              <p className="mt-1 text-[12px] leading-[1.45] text-[#475569]">
+                Pre-loaded with purchase orders, goods receipts, anomaly
                 invoices, and AI OCR sample PDFs.
               </p>
               <button
                 type="button"
                 disabled={busy || demoLoading}
                 onClick={launchDemo}
-                className="pf-btn pf-btn-primary mt-3 h-[38px] w-full justify-between px-3.5 text-[13px]"
+                className="pf-btn pf-btn-primary mt-3 h-[40px] w-full justify-between px-4 text-[13px]"
               >
                 <span className="flex items-center gap-2">
-                  <PlayBoltIcon size={14} className="text-[#34D399]" />
+                  <PlayBoltIcon size={14} className="text-[#DBEAFE]" />
                   <span>
                     {demoLoading
                       ? 'Provisioning demo sandbox…'
@@ -260,25 +256,14 @@ export default function LoginPage() {
             </div>
 
             <div className="my-5 flex items-center gap-3">
-              <div className="h-px flex-1 bg-[#EFEFEA]" />
-              <span className="text-[11.5px] text-[#6E737A]">
-                Or sign in with workspace credentials
+              <div className="h-px flex-1 bg-[#E2E8F0]" />
+              <span className="text-[11.5px] text-[#64748B]">
+                or sign in with credentials
               </span>
-              <div className="h-px flex-1 bg-[#EFEFEA]" />
+              <div className="h-px flex-1 bg-[#E2E8F0]" />
             </div>
 
             <div className="space-y-3.5">
-              <label className="pf-field">
-                <span>Workspace slug (optional)</span>
-                <input
-                  className="pf-input"
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                  placeholder="Optional if your email belongs to one workspace"
-                  autoComplete="organization"
-                />
-              </label>
-
               <label className="pf-field">
                 <span>Email</span>
                 <input
@@ -305,11 +290,22 @@ export default function LoginPage() {
                 />
               </label>
 
+              <label className="pf-field">
+                <span>Workspace slug (optional)</span>
+                <input
+                  className="pf-input"
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                  placeholder="e.g. acme-corp (optional)"
+                  autoComplete="organization"
+                />
+              </label>
+
               {error ? (
                 <div className="pf-notice pf-notice-error" role="alert">
                   <AlertTriangleIcon
                     size={15}
-                    className="mt-0.5 shrink-0 text-[#B42318]"
+                    className="mt-0.5 shrink-0 text-[#DC2626]"
                   />
                   <div>
                     <strong>Sign in failed</strong>
@@ -321,7 +317,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="pf-btn pf-btn-primary h-[38px] w-full text-[13px]"
+                className="flex h-[40px] w-full items-center justify-center rounded-[8px] border border-[#CBD5E1] bg-[#F8FAFC] px-4 text-[13px] font-semibold text-[#0F172A] transition-colors hover:border-[#93C5FD] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] disabled:opacity-50"
               >
                 <span>
                   {busy ? 'Opening workspace…' : 'Continue to workspace'}
@@ -330,15 +326,15 @@ export default function LoginPage() {
             </div>
 
             {canRegister ? (
-              <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#EFEFEA] pt-4 text-[12.5px]">
-                <span className="text-[#4A4F55]">
+              <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#EEF2F6] pt-4 text-[12.5px]">
+                <span className="text-[#475569]">
                   {isFirstRun
                     ? 'First-time deployment?'
                     : 'Need an isolated tenant?'}
                 </span>
                 <Link
                   href="/register"
-                  className="inline-flex items-center gap-1 font-semibold text-[#111315] hover:text-[#086646]"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
                 >
                   <span>
                     {isFirstRun
@@ -350,16 +346,22 @@ export default function LoginPage() {
               </div>
             ) : null}
 
-            <div className="mt-4 flex items-center justify-between text-[11px] text-[#6E737A]">
+            <div className="mt-4 flex items-center justify-between text-[11px] text-[#64748B]">
               <span className="inline-flex items-center gap-1.5">
-                <ShieldIcon size={12} />
+                <ShieldIcon size={12} className="text-[#2563EB]" />
                 <span>Tenant-isolated session</span>
               </span>
               <span>ProcureFlow v2.0</span>
             </div>
           </form>
-        </div>
-      </section>
+        </section>
+      </div>
+
+      {/* Quiet Footer */}
+      <footer className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-2 px-5 pb-6 text-[11.5px] text-[#64748B] sm:px-8">
+        <span>Multi-tenant PostgreSQL row locks · Signed JWT RBAC</span>
+        <span className="pf-mono">Gemini 4 AI OCR &amp; Copilot</span>
+      </footer>
     </main>
   );
 }
