@@ -145,6 +145,15 @@ export class AttachmentsService {
       throw new ForbiddenException();
     }
 
+    if (
+      entityType === 'VendorQuote' &&
+      user.role === Role.FINANCE
+    ) {
+      throw new ForbiddenException(
+        'Quotation attachments are restricted to Procurement and Administration',
+      );
+    }
+
     const checks: Record<
       string,
       () => Promise<any>

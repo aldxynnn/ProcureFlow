@@ -20,6 +20,7 @@ const routeRules: Array<{ prefix: string; roles: AppRole[] }> = [
   { prefix: '/requests/new', roles: ['EMPLOYEE'] },
   { prefix: '/settings', roles: ['ADMIN'] },
   { prefix: '/rfqs', roles: ['PROCUREMENT', 'ADMIN'] },
+  { prefix: '/three-way-match', roles: ['FINANCE', 'PROCUREMENT', 'ADMIN', 'MANAGER'] },
   { prefix: '/invoices', roles: ['FINANCE', 'PROCUREMENT', 'ADMIN'] },
   { prefix: '/orders', roles: ['MANAGER', 'PROCUREMENT', 'FINANCE', 'ADMIN'] },
   { prefix: '/vendors', roles: ['PROCUREMENT', 'FINANCE', 'ADMIN'] },
@@ -72,5 +73,13 @@ export function canCreateInvoice(role: string | undefined) {
 }
 
 export function canVerifyInvoice(role: string | undefined) {
+  return hasRole(role, 'FINANCE', 'ADMIN');
+}
+
+export function canRunMatchAudit(role: string | undefined) {
+  return hasRole(role, 'FINANCE', 'PROCUREMENT', 'ADMIN');
+}
+
+export function canDecideMatchAudit(role: string | undefined) {
   return hasRole(role, 'FINANCE', 'ADMIN');
 }

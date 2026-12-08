@@ -57,15 +57,15 @@ const roleCopy: Record<
     eyebrow: 'Finance / Spend control',
     title: 'Finance workspace',
     description:
-      'Control budgets and invoice verification. Purchase orders remain visible for context; procurement execution stays with Procurement.',
-    primary: ['/invoices', 'Review invoices'],
+      'Control budgets, automated 3-way invoice matching, and anomaly resolution before disbursement.',
+    primary: ['/three-way-match', 'Open 3-Way Match Audit'],
   },
   ADMIN: {
     eyebrow: 'Administration / Control plane',
-    title: 'Organization workspace',
+    title: 'Executive overview',
     description:
-      'Monitor the tenant and maintain the configuration that other roles depend on. Operational work remains assigned to the business roles.',
-    primary: ['/settings', 'Open administration'],
+      'Monitor multi-tenant spend controls, 3-way match audit exceptions, and role-scoped operational velocity.',
+    primary: ['/three-way-match', 'Open 3-Way Match Audit'],
   },
 };
 
@@ -267,7 +267,11 @@ export default function DashboardPage() {
 
       <section
         className={`pf-kpi-grid mb-5 ${
-          kpis.length === 3 ? 'xl:grid-cols-3' : ''
+          kpis.length === 3
+            ? 'xl:grid-cols-3'
+            : kpis.length === 4
+              ? 'xl:grid-cols-4'
+              : ''
         }`}
       >
         {kpis.map(([label, value, Icon, note]: any) => (
@@ -377,17 +381,17 @@ export default function DashboardPage() {
               <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <div className="pf-label">{budget.name}</div>
-                  <div className="mt-1 text-[20px] font-[760]">
+                  <div className="pf-num mt-1 text-[20px] font-[760]">
                     {formatCurrency(utilized)}
                   </div>
-                  <div className="mt-1 text-[9.5px] text-slate-400">
+                  <div className="pf-num mt-1 text-[10.5px] text-slate-500">
                     committed + verified of {formatCurrency(allocated)}
                   </div>
                 </div>
 
                 <div className="text-right">
                   <div className="pf-label">Utilization</div>
-                  <div className="mt-1 text-[18px] font-bold">
+                  <div className="pf-num mt-1 text-[18px] font-bold">
                     {budgetPct}%
                   </div>
                 </div>

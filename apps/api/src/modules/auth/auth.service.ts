@@ -95,6 +95,10 @@ export class AuthService {
     return { success: true };
   }
 
+  async issueDemoSession(user: any, response: Response) {
+    return this.issueSession(user, response);
+  }
+
   private async issueSession(user: any, response: Response) {
     const accessToken = await this.jwt.signAsync({
       sub: user.id,

@@ -67,6 +67,7 @@ desktop.ini
 # Local Docker overrides / data
 uploads/
 storage/
+tmp/
 .tmp/
 compose.override.yml
 docker-compose.override.yml

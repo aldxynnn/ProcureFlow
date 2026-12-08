@@ -1,0 +1,10 @@
+<svg width="248" height="44" viewBox="0 0 248 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="1" y="2" width="40" height="40" rx="9.5" fill="#0B3B4E" stroke="#082C3B" stroke-width="1"/>
+  <rect x="9" y="12" width="14.5" height="3.8" rx="1.9" fill="#FFFFFF"/>
+  <rect x="9" y="20.1" width="18.5" height="3.8" rx="1.9" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="9" y="28.2" width="12" height="3.8" rx="1.9" fill="#7DD3E0"/>
+  <path d="M26.5 13L32.2 22L26.5 31" stroke="#7DD3E0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="27.8" cy="14" r="1.7" fill="#FFFFFF"/>
+  <text x="53" y="25" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="800" letter-spacing="-0.04em" fill="#0F172A">Procure<tspan fill="#0D4F67">Flow</tspan></text>
+  <text x="54" y="38" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.14em" fill="#64748B">PROCUREMENT &amp; 3-WAY MATCH CONTROL</text>
+</svg>

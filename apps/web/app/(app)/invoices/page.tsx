@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../../lib/api';
@@ -10,7 +11,7 @@ import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
 import { EmptyNotice, ErrorNotice } from '../../../components/notice';
 import { AttachmentPanel } from '../../../components/attachment-panel';
-import { CheckIcon, ReceiptIcon, ShieldIcon, XIcon } from '../../../components/icons';
+import { ArrowUpRightIcon, CheckIcon, LayersMatchIcon, ReceiptIcon, ShieldIcon, XIcon } from '../../../components/icons';
 
 export default function InvoicesPage() {
   const { user } = useAuth();
@@ -59,7 +60,7 @@ export default function InvoicesPage() {
   const subtotal = (selectedPo?.items ?? []).reduce((sum: number, item: any) => sum + Number(lineQty[item.id] || 0) * Number(linePrices[item.id] || 0), 0);
 
   return <div className='max-w-[1380px]'>
-    <PageHeader eyebrow={`${user?.role === 'PROCUREMENT' ? 'Procurement / Supplier invoice intake' : 'Finance / Invoice control'}`} title='Invoices' description='Capture supplier invoices against received goods, verify the three-way match, document discrepancies, then approve the payment-side commitment release.' action={<div className='pf-badge pf-badge-neutral'><span className='pf-badge-dot' />Three-way control</div>} />
+    <PageHeader eyebrow={`${user?.role === 'PROCUREMENT' ? 'Procurement / Supplier invoice intake' : 'Finance / Invoice control'}`} title='Invoices' description='Capture supplier invoices against received goods, verify the three-way match, document discrepancies, then approve the payment-side commitment release.' action={<Link href='/three-way-match' className='pf-btn pf-btn-primary'><LayersMatchIcon size={14} /><span>AI 3-Way Match Audit</span><ArrowUpRightIcon size={13} /></Link>} />
     {canCreate ? <section className='pf-panel mb-5 p-5'><div className='pf-section-head'><div><div className='pf-card-title'>Record supplier invoice</div><div className='pf-card-subtitle'>An invoice is submitted first. Verification and approval are separate finance controls.</div></div><span className='pf-step-dot'><ReceiptIcon size={13} /></span></div>
       <div className='mt-4 grid gap-3 md:grid-cols-4'><select className='pf-input md:col-span-2' value={poId} onChange={e => choosePo(e.target.value)}><option value=''>Choose an issued / received PO</option>{eligibleOrders.map((po: any) => <option key={po.id} value={po.id}>{po.number} · {po.vendor.displayName} · {formatCurrency(po.totalCents)}</option>)}</select><input className='pf-input' value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} placeholder='Supplier invoice number' /><input className='pf-input' type='date' value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} /></div>
       {selectedPo ? <><div className='mt-4 rounded-[11px] border border-slate-200 bg-slate-50 p-4'><div className='grid gap-3 sm:grid-cols-3'><div><div className='pf-label'>Supplier</div><div className='mt-1 text-[11px] font-semibold'>{selectedPo.vendor.displayName}</div></div><div><div className='pf-label'>PO value</div><div className='mt-1 text-[11px] font-semibold'>{formatCurrency(selectedPo.totalCents)}</div></div><div><div className='pf-label'>Goods received</div><div className='mt-1 text-[11px] font-semibold'>{selectedPo.items.reduce((s: number, i: any) => s + Number(i.quantityReceived), 0)} units</div></div></div></div>

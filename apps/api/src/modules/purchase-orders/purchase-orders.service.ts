@@ -79,7 +79,7 @@ export class PurchaseOrdersService {
       if (budgetId) {
         const budget = po.sourceQuote!.rfq.purchaseRequest.budget;
         if (!budget) throw new BadRequestException('Budget reference is invalid');
-        await tx.$queryRaw`SELECT id FROM "Budget" WHERE id = ${budgetId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM "Budget" WHERE id = ${budgetId} AND "organizationId" = ${user.organizationId} FOR UPDATE`;
         const lockedBudget = await tx.budget.findUniqueOrThrow({ where: { id: budgetId } });
         const available =
           Number(lockedBudget.allocatedCents) -

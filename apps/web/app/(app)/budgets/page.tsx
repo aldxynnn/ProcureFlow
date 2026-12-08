@@ -221,11 +221,11 @@ export default function BudgetsPage() {
         <div className="pf-panel p-4">
           <div className="pf-label">Allocated</div>
 
-          <div className="mt-2 text-[22px] font-[760] tracking-[-.04em]">
+          <div className="pf-num mt-2 text-[22px] font-[760] tracking-[-.04em]">
             {formatCurrency(allocated)}
           </div>
 
-          <div className="mt-1 text-[9.5px] text-slate-400">
+          <div className="mt-1 text-[10.5px] text-slate-500">
             Total visible budget allocation
           </div>
         </div>
@@ -233,11 +233,11 @@ export default function BudgetsPage() {
         <div className="pf-panel p-4">
           <div className="pf-label">Committed</div>
 
-          <div className="mt-2 text-[22px] font-[760] tracking-[-.04em]">
+          <div className="pf-num mt-2 text-[22px] font-[760] tracking-[-.04em]">
             {formatCurrency(committed)}
           </div>
 
-          <div className="mt-1 text-[9.5px] text-slate-400">
+          <div className="mt-1 text-[10.5px] text-slate-500">
             Current purchase commitments
           </div>
         </div>
@@ -245,11 +245,11 @@ export default function BudgetsPage() {
         <div className="pf-panel p-4">
           <div className="pf-label">Verified</div>
 
-          <div className="mt-2 text-[22px] font-[760] tracking-[-.04em]">
+          <div className="pf-num mt-2 text-[22px] font-[760] tracking-[-.04em]">
             {formatCurrency(verified)}
           </div>
 
-          <div className="mt-1 text-[9.5px] text-slate-400">
+          <div className="mt-1 text-[10.5px] text-slate-500">
             Verified procurement spend
           </div>
         </div>
@@ -257,11 +257,11 @@ export default function BudgetsPage() {
         <div className="pf-panel p-4">
           <div className="pf-label">Available</div>
 
-          <div className="mt-2 text-[22px] font-[760] tracking-[-.04em]">
+          <div className="pf-num mt-2 text-[22px] font-[760] tracking-[-.04em]">
             {formatCurrency(available)}
           </div>
 
-          <div className="mt-1 text-[9.5px] text-slate-400">
+          <div className="mt-1 text-[10.5px] text-slate-500">
             Remaining spend capacity
           </div>
         </div>
@@ -279,7 +279,7 @@ export default function BudgetsPage() {
             </div>
           </div>
 
-          <div className="text-[18px] font-[760] tracking-[-.03em]">
+          <div className="pf-num text-[18px] font-[760] tracking-[-.03em]">
             {pct}%
           </div>
         </div>
@@ -365,19 +365,19 @@ export default function BudgetsPage() {
 
                 <div className="mt-6 flex items-end justify-between">
                   <div>
-                    <div className="text-[24px] font-[760] tracking-[-.04em]">
+                    <div className="pf-num text-[24px] font-[760] tracking-[-.04em]">
                       {formatCurrency(
                         budgetAvailable,
                       )}
                     </div>
 
-                    <div className="mt-1 text-[9.5px] text-slate-400">
+                    <div className="pf-num mt-1 text-[10.5px] text-slate-500">
                       available of{" "}
                       {formatCurrency(a)}
                     </div>
                   </div>
 
-                  <div className="text-[12px] font-bold text-[#356f82]">
+                  <div className="pf-num text-[12px] font-bold text-[#0b3b4e]">
                     {Math.round(budgetPercentage)}%
                   </div>
                 </div>
@@ -396,7 +396,7 @@ export default function BudgetsPage() {
                       Committed
                     </div>
 
-                    <div className="mt-1 text-[11px] font-semibold">
+                    <div className="pf-num mt-1 text-[11px] font-semibold">
                       {formatCurrency(c)}
                     </div>
                   </div>
@@ -406,7 +406,7 @@ export default function BudgetsPage() {
                       Verified
                     </div>
 
-                    <div className="mt-1 text-[11px] font-semibold">
+                    <div className="pf-num mt-1 text-[11px] font-semibold">
                       {formatCurrency(v)}
                     </div>
                   </div>
@@ -416,7 +416,7 @@ export default function BudgetsPage() {
                       Available
                     </div>
 
-                    <div className="mt-1 text-[11px] font-semibold">
+                    <div className="pf-num mt-1 text-[11px] font-semibold">
                       {formatCurrency(
                         budgetAvailable,
                       )}

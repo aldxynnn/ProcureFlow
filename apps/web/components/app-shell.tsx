@@ -31,6 +31,9 @@ import {
   CheckIcon,
   SearchIcon,
   CommandIcon,
+  LayersMatchIcon,
+  RefreshCwIcon,
+  PlayBoltIcon,
 } from "./icons";
 import { BrandMark } from "./brand-logo";
 
@@ -106,6 +109,18 @@ const nav: NavItem[] = [
     group: "Source & buy",
   },
   {
+    label: "3-Way Match Audit",
+    href: "/three-way-match",
+    roles: [
+      "FINANCE",
+      "PROCUREMENT",
+      "ADMIN",
+      "MANAGER",
+    ],
+    icon: LayersMatchIcon,
+    group: "Source & buy",
+  },
+  {
     label: "Vendors",
     href: "/vendors",
     roles: [
@@ -177,6 +192,9 @@ export function AppShell({
   const {
     user,
     loading,
+    sessionEpoch,
+    switchDemoRole,
+    resetDemoData,
     logout,
   } = useAuth();
 
@@ -193,16 +211,29 @@ export function AppShell({
     useState(false);
   const [search, setSearch] =
     useState("");
+  const [demoBusy, setDemoBusy] =
+    useState<string | null>(null);
+  const [demoToast, setDemoToast] =
+    useState<string | null>(null);
+
+  const demoStatus = useQuery({
+    queryKey: ["demo-status", user?.organizationId, user?.id, sessionEpoch],
+    queryFn: api.demoStatus,
+    enabled: !!user,
+    staleTime: 60000,
+    placeholderData: (prev) =>
+      prev?.organization?.id === user?.organizationId ? prev : undefined,
+  });
 
   const notifications = useQuery({
-    queryKey: ["notifications"],
+    queryKey: ["notifications", user?.id, sessionEpoch],
     queryFn: api.notifications,
     enabled: !!user,
     staleTime: 30000,
   });
 
   const organization = useQuery({
-    queryKey: ["organization"],
+    queryKey: ["organization", user?.organizationId, sessionEpoch],
     queryFn: api.organization,
     enabled: !!user,
     staleTime: 60000,
@@ -1084,6 +1115,100 @@ export function AppShell({
       {sidebar}
 
       <div className="pf-main">
+        {demoToast ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-5 right-5 z-[95] flex items-center gap-2 rounded-[10px] border border-slate-800 bg-slate-900 px-3.5 py-2 text-[12px] font-medium text-white shadow-lg print:hidden"
+          >
+            <CheckIcon size={14} className="text-emerald-400" />
+            <span>{demoToast}</span>
+          </div>
+        ) : null}
+
+        {demoStatus.data?.isDemo ? (
+          <div
+            className="pf-demo-bar print:hidden"
+            role="region"
+            aria-label="Live Demo Mode Controls"
+          >
+            <div className="pf-demo-bar-left">
+              <span className="pf-demo-pill">
+                <PlayBoltIcon size={11} />
+                <span>LIVE DEMO</span>
+              </span>
+              <span className="pf-demo-caption">
+                Isolated sandbox · Switch RBAC role instantly:
+              </span>
+            </div>
+
+            <div className="pf-demo-roles" role="group" aria-label="Switch demo role">
+              {(
+                [
+                  ["ADMIN", "Admin"],
+                  ["FINANCE", "Finance Approver"],
+                  ["PROCUREMENT", "Procurement"],
+                  ["MANAGER", "Manager"],
+                  ["EMPLOYEE", "Requester"],
+                ] as const
+              ).map(([roleKey, shortLabel]) => {
+                const isCurrent = user.role === roleKey;
+                return (
+                  <button
+                    key={roleKey}
+                    type="button"
+                    disabled={Boolean(demoBusy)}
+                    aria-pressed={isCurrent}
+                    onClick={async () => {
+                      if (isCurrent || demoBusy) return;
+                      setDemoBusy(roleKey);
+                      try {
+                        await switchDemoRole(roleKey);
+                        if (!canAccessPath(roleKey, pathname)) {
+                          router.replace("/dashboard");
+                        }
+                        setDemoToast(`Switched active role to ${shortLabel}.`);
+                        window.setTimeout(() => setDemoToast(null), 2800);
+                      } finally {
+                        setDemoBusy(null);
+                      }
+                    }}
+                    className={`pf-demo-role-btn ${
+                      isCurrent ? "is-active" : ""
+                    }`}
+                  >
+                    {demoBusy === roleKey ? "Switching…" : shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="pf-demo-actions">
+              <button
+                type="button"
+                disabled={Boolean(demoBusy)}
+                onClick={async () => {
+                  if (demoBusy) return;
+                  setDemoBusy("RESET");
+                  try {
+                    await resetDemoData();
+                    setDemoToast("Demo workspace reset to clean baseline data.");
+                    window.setTimeout(() => setDemoToast(null), 3200);
+                  } finally {
+                    setDemoBusy(null);
+                  }
+                }}
+                className="pf-demo-reset-btn"
+              >
+                <RefreshCwIcon size={12} />
+                <span>
+                  {demoBusy === "RESET" ? "Resetting…" : "Reset Demo Data"}
+                </span>
+              </button>
+            </div>
+          </div>
+        ) : null}
+
         <header className="pf-topbar">
           <div className="flex min-w-0 items-center gap-3">
             <div className="pf-breadcrumb">
@@ -1196,7 +1321,16 @@ export function AppShell({
         </header>
 
         <main className="pf-content">
-          {children}
+          {canAccessPath(user.role, pathname) ? (
+            <div key={`${user.organizationId}:${user.id}:${user.role}:${sessionEpoch}`}>
+              {children}
+            </div>
+          ) : (
+            <div className="pf-loading-screen">
+              <div className="pf-spinner" />
+              <span>Switching workspace view…</span>
+            </div>
+          )}
         </main>
       </div>
     </div>

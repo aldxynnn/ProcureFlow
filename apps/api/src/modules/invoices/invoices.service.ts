@@ -107,7 +107,7 @@ export class InvoicesService {
       if (!invoice) throw new NotFoundException('Invoice not found');
       if (invoice.status !== InvoiceStatus.VERIFIED) throw new BadRequestException('Invoice must be verified before approval');
       if (invoice.budgetId) {
-        await tx.$queryRaw`SELECT id FROM "Budget" WHERE id = ${invoice.budgetId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM "Budget" WHERE id = ${invoice.budgetId} AND "organizationId" = ${user.organizationId} FOR UPDATE`;
         const budget = await tx.budget.findUniqueOrThrow({ where: { id: invoice.budgetId } });
         if (Number(budget.committedCents) < Number(invoice.totalCents)) throw new BadRequestException('Budget commitment is smaller than invoice amount');
         await tx.budget.update({ where: { id: invoice.budgetId }, data: { committedCents: { decrement: invoice.totalCents }, verifiedCents: { increment: invoice.totalCents } } });

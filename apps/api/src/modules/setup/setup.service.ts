@@ -64,6 +64,11 @@ export class SetupService {
 
     const organizationName = body.organizationName.trim();
     const organizationSlug = body.organizationSlug.trim().toLowerCase();
+    if (organizationSlug === 'meridian-enterprise-demo') {
+      throw new ConflictException(
+        'Organization slug is reserved for Demo Mode. Please choose another slug.',
+      );
+    }
     const adminName = body.adminName.trim();
     const adminEmail = body.adminEmail.trim().toLowerCase();
     const departmentName = body.departmentName.trim();

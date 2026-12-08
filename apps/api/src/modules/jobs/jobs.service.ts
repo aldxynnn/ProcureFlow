@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Queue, Worker, Job } from 'bullmq';
+import { ConnectionOptions, Queue, Worker, Job } from 'bullmq';
 import IORedis from 'ioredis';
 import { PrismaService } from '../../common/database/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -20,9 +20,10 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
     }
     this.connection = new IORedis(redisUrl, { maxRetriesPerRequest: null });
     this.connection.on('error', (err) => this.logger.warn(`Redis connection error: ${err.message}`));
-    this.queue = new Queue('procureflow', { connection: this.connection });
+    const conn = this.connection as unknown as ConnectionOptions;
+    this.queue = new Queue('procureflow', { connection: conn });
     this.queue.on('error', (err) => this.logger.warn(`BullMQ queue error: ${err.message}`));
-    this.worker = new Worker('procureflow', async (job: Job) => this.process(job), { connection: this.connection, concurrency: 4 });
+    this.worker = new Worker('procureflow', async (job: Job) => this.process(job), { connection: conn, concurrency: 4 });
     this.worker.on('error', (err) => this.logger.warn(`BullMQ worker error: ${err.message}`));
     this.worker.on('failed', (job, err) => this.logger.error(`Job ${job?.id} failed: ${err.message}`));
   }

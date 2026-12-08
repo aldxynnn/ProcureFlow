@@ -84,10 +84,31 @@ enum NotificationType {
   SYSTEM
 }
 
+enum AuditSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ThreeWayMatchStatus {
+  MATCHED
+  PARTIAL_VARIANCE
+  MISMATCH
+  FLAGGED
+}
+
+enum AuditRecommendedAction {
+  APPROVE
+  HOLD_FOR_REVIEW
+  DISPUTE_VENDOR
+}
+
 model Organization {
   id          String   @id @default(cuid())
   name        String
   slug        String   @unique
+  isDemo      Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   departments Department[]
@@ -105,6 +126,7 @@ model Organization {
   auditLogs   AuditLog[]
   attachments Attachment[]
   notifications Notification[]
+  matchAudits InvoiceMatchAudit[]
 
   @@index([slug])
 }
@@ -153,6 +175,8 @@ model User {
   notifications  Notification[]
   refreshTokens  RefreshToken[]
   attachments Attachment[]
+  matchAuditsRun InvoiceMatchAudit[] @relation("MatchAuditor")
+  matchAuditsDecided InvoiceMatchAudit[] @relation("MatchDecider")
 
   @@unique([organizationId, email])
   @@index([organizationId, role])
@@ -213,6 +237,8 @@ model Vendor {
   email          String?
   phone          String?
   address        String?
+  bankAccountMasked String?
+  bankAccountVerified Boolean @default(true)
   isActive       Boolean @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -419,6 +445,7 @@ model PurchaseOrder {
   items PurchaseOrderItem[]
   receipts GoodsReceipt[]
   invoices Invoice[]
+  matchAudits InvoiceMatchAudit[]
   @@unique([organizationId, number])
   @@unique([organizationId, sourceQuoteId])
   @@index([organizationId, status, createdAt])
@@ -494,6 +521,7 @@ model Invoice {
   budget Budget? @relation(fields: [budgetId], references: [id], onDelete: SetNull)
   createdBy User @relation("InvoiceCreator", fields: [createdById], references: [id])
   items InvoiceItem[]
+  matchAudit InvoiceMatchAudit?
   @@unique([organizationId, vendorId, invoiceNumber])
   @@index([organizationId, status, createdAt])
   @@index([organizationId, purchaseOrderId])
@@ -558,4 +586,39 @@ model AuditLog {
   actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
   @@index([organizationId, entityType, entityId, createdAt])
   @@index([organizationId, actorId, createdAt])
+}
+
+model InvoiceMatchAudit {
+  id                        String                 @id @default(cuid())
+  organizationId            String
+  invoiceId                 String                 @unique
+  purchaseOrderId           String
+  auditedById               String?
+  riskScore                 Int
+  severity                  AuditSeverity
+  matchStatus               ThreeWayMatchStatus
+  recommendedAction         AuditRecommendedAction
+  decisionAction            String?
+  decisionNote              String?
+  decidedById               String?
+  decidedAt                 DateTime?
+  preventedOverbillingCents BigInt                 @default(0)
+  priceToleranceWarnPct     Float                  @default(2)
+  priceToleranceCritPct     Float                  @default(5)
+  lineMatrixJson            Json
+  anomaliesJson             Json
+  aiSummary                 String
+  aiRootCause               String
+  aiDisputeDraft            String
+  aiSource                  String                 @default("deterministic-engine")
+  auditedAt                 DateTime               @default(now())
+  updatedAt                 DateTime               @updatedAt
+  organization              Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoice                   Invoice                @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  purchaseOrder             PurchaseOrder          @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  auditedBy                 User?                  @relation("MatchAuditor", fields: [auditedById], references: [id], onDelete: SetNull)
+  decidedBy                 User?                  @relation("MatchDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, matchStatus, severity])
+  @@index([organizationId, auditedAt])
 }

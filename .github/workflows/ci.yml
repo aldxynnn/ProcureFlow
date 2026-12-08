@@ -40,6 +40,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - run: node scripts/preflight.mjs
       - run: npm run db:generate
       - run: npm run db:deploy
       - run: npm run lint

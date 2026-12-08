@@ -17,6 +17,8 @@ import { AttachmentsModule } from './modules/attachments/attachments.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { SetupModule } from './modules/setup/setup.module';
+import { MatchAuditModule } from './modules/match-audit/match-audit.module';
+import { DemoModule } from './modules/demo/demo.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -40,7 +42,9 @@ import { HealthController } from './health.controller';
     AttachmentsModule,
     JobsModule,
     OrganizationsModule,
-    SetupModule
+    SetupModule,
+    MatchAuditModule,
+    DemoModule,
   ],
   controllers: [HealthController],
 })

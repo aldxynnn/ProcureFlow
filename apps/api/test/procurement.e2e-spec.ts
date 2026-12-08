@@ -13,13 +13,14 @@ async function login(app: INestApplication, email: string, slug = 'acme-e2e'): P
 function auth(token: string) { return { Authorization: `Bearer ${token}` }; }
 
 describe('ProcureFlow golden path', () => {
+  jest.setTimeout(60_000);
   let app: INestApplication;
 
   beforeAll(async () => {
-    process.env.JWT_SECRET ||= 'test-secret';
-    process.env.JWT_REFRESH_SECRET ||= 'test-refresh';
-    process.env.REDIS_URL ||= 'redis://localhost:6379';
-    process.env.DATABASE_URL ||= 'postgresql://procureflow:procureflow@localhost:5432/procureflow?schema=public';
+    process.env.JWT_SECRET ??= 'test-secret';
+    process.env.JWT_REFRESH_SECRET ??= 'test-refresh';
+    process.env.REDIS_URL ??= '';
+    process.env.DATABASE_URL ??= 'postgresql://procureflow:procureflow@localhost:5432/procureflow?schema=public';
     process.env.FRONTEND_ORIGIN ||= 'http://localhost:3000';
     process.env.STORAGE_DRIVER ||= 'local';
     process.env.STORAGE_LOCAL_DIR ||= './tmp/uploads';
@@ -108,5 +109,67 @@ describe('ProcureFlow golden path', () => {
     expect(verified.body.matchResult).toBe('MATCH');
     const approvedInvoice = await request(app.getHttpServer()).post(`/api/invoices/${invoice.body.id}/approve`).set(auth(financeSession.accessToken)).expect(201);
     expect(approvedInvoice.body.status).toBe('APPROVED');
-  });
+
+    // Non-demo workspace cannot hijack Demo Mode role switching or reset
+    await request(app.getHttpServer()).post('/api/demo/switch-role').set(auth(employee.accessToken)).send({ role: 'ADMIN' }).expect(403);
+    await request(app.getHttpServer()).post('/api/demo/reset').set(auth(admin.accessToken)).expect(403);
+
+    // One-Click Demo Mode + AI 3-Way Match Audit integration
+    const demoStart = await request(app.getHttpServer()).post('/api/demo/start').send({}).expect(201);
+    expect(demoStart.body.isDemo).toBe(true);
+    expect(demoStart.body.accessToken).toBeTruthy();
+
+    const auditOverview = await request(app.getHttpServer()).get('/api/match-audit').set(auth(demoStart.body.accessToken)).expect(200);
+    expect(auditOverview.body.kpis.auditedInvoiceCount).toBeGreaterThanOrEqual(6);
+    expect(auditOverview.body.kpis.flaggedAnomalyCount).toBeGreaterThanOrEqual(4);
+    expect(auditOverview.body.kpis.preventedOverbillingCents).toBeGreaterThan(0);
+
+    const priceAnomaly = auditOverview.body.items.find((row: any) =>
+      row.audit.anomalies.some((a: any) => a.code === 'UNIT_PRICE_CRITICAL'),
+    );
+    expect(priceAnomaly).toBeTruthy();
+
+    const reAudited = await request(app.getHttpServer())
+      .post(`/api/match-audit/invoice/${priceAnomaly.invoiceId}/run`)
+      .set(auth(demoStart.body.accessToken))
+      .send({})
+      .expect(201);
+    expect(reAudited.body.audit.riskScore).toBeGreaterThanOrEqual(45);
+
+    const disputed = await request(app.getHttpServer())
+      .post(`/api/match-audit/invoice/${priceAnomaly.invoiceId}/action`)
+      .set(auth(demoStart.body.accessToken))
+      .send({ action: 'DISPUTE', note: 'Automated E2E dispute verification' })
+      .expect(201);
+    expect(disputed.body.invoiceStatus).toBe('DISCREPANCY');
+    expect(disputed.body.audit.decisionAction).toBe('DISPUTED');
+
+    // Role switch in Demo Mode enforces RBAC boundaries
+    const demoProcurement = await request(app.getHttpServer())
+      .post('/api/demo/switch-role')
+      .set(auth(demoStart.body.accessToken))
+      .send({ role: 'PROCUREMENT' })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post(`/api/match-audit/invoice/${priceAnomaly.invoiceId}/action`)
+      .set(auth(demoProcurement.body.accessToken))
+      .send({ action: 'HOLD' })
+      .expect(403);
+
+    const demoRequester = await request(app.getHttpServer())
+      .post('/api/demo/switch-role')
+      .set(auth(demoStart.body.accessToken))
+      .send({ role: 'EMPLOYEE' })
+      .expect(201);
+    await request(app.getHttpServer())
+      .get('/api/match-audit')
+      .set(auth(demoRequester.body.accessToken))
+      .expect(403);
+
+    const demoReset = await request(app.getHttpServer())
+      .post('/api/demo/reset')
+      .set(auth(demoStart.body.accessToken))
+      .expect(201);
+    expect(demoReset.body.isDemo).toBe(true);
+  }, 60_000);
 });

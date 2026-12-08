@@ -60,6 +60,7 @@ const SKIP_REFRESH_PATHS = new Set([
   '/api/auth/login',
   '/api/auth/refresh',
   '/api/auth/register',
+  '/api/demo/start',
 ]);
 
 async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
@@ -239,4 +240,67 @@ export const api = {
         ...(entityId ? { entityId } : {}),
       })}`,
     ),
+  matchAudits: () => request<any>('/api/match-audit'),
+  matchAuditDetail: (invoiceId: string) =>
+    request<any>(`/api/match-audit/${encodeURIComponent(invoiceId)}`),
+  runMatchAudit: (
+    invoiceId: string,
+    body: { priceWarnTolerancePct?: number; priceCritTolerancePct?: number } = {},
+  ) =>
+    request<any>(`/api/match-audit/invoice/${encodeURIComponent(invoiceId)}/run`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  runBatchMatchAudit: (
+    body: { priceWarnTolerancePct?: number; priceCritTolerancePct?: number } = {},
+  ) =>
+    request<any>('/api/match-audit/run-batch', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  executeMatchAction: (
+    invoiceId: string,
+    body: { action: 'APPROVE' | 'HOLD' | 'DISPUTE'; note?: string },
+  ) =>
+    request<any>(`/api/match-audit/invoice/${encodeURIComponent(invoiceId)}/action`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  startDemo: (role?: string) =>
+    request<{
+      accessToken: string;
+      user: User;
+      isDemo: boolean;
+      organization: { id: string; name: string; slug: string; isDemo: boolean };
+      availableRoles: Array<{ role: string; name: string; email: string; label: string }>;
+    }>('/api/demo/start', {
+      method: 'POST',
+      body: JSON.stringify(role ? { role } : {}),
+    }),
+  demoStatus: () =>
+    request<{
+      isDemo: boolean;
+      organization: { id: string; name: string; slug: string } | null;
+      availableRoles: Array<{ role: string; name: string; email: string; label: string }>;
+    }>('/api/demo/status'),
+  switchDemoRole: (role: string) =>
+    request<{
+      accessToken: string;
+      user: User;
+      isDemo: boolean;
+      availableRoles: Array<{ role: string; name: string; email: string; label: string }>;
+    }>('/api/demo/switch-role', {
+      method: 'POST',
+      body: JSON.stringify({ role }),
+    }),
+  resetDemoData: () =>
+    request<{
+      accessToken: string;
+      user: User;
+      isDemo: boolean;
+      resetAt: string;
+      availableRoles: Array<{ role: string; name: string; email: string; label: string }>;
+    }>('/api/demo/reset', {
+      method: 'POST',
+    }),
 };

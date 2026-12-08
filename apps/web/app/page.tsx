@@ -11,6 +11,8 @@ import { BrandLogo } from "../components/brand-logo";
 import {
   CheckIcon,
   FileTextIcon,
+  LayersMatchIcon,
+  PlayBoltIcon,
   ReceiptIcon,
   RepeatIcon,
   ShoppingCartIcon,
@@ -39,14 +41,14 @@ const workflow = [
   },
   {
     label: "Verify",
-    description: "Match invoice",
-    icon: ReceiptIcon,
+    description: "AI 3-way match",
+    icon: LayersMatchIcon,
   },
 ];
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, login } = useAuth();
+  const { user, login, startDemo } = useAuth();
 
   const setup = useQuery({
     queryKey: ["setup-status"],
@@ -60,6 +62,7 @@ export default function LoginPage() {
   const [slug, setSlug] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
 
   useEffect(() => {
     try {
@@ -104,6 +107,24 @@ export default function LoginPage() {
       );
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function launchDemo() {
+    if (busy || demoLoading) return;
+    setDemoLoading(true);
+    setError("");
+    try {
+      await startDemo("ADMIN");
+      router.replace("/dashboard");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to launch live demo workspace.",
+      );
+    } finally {
+      setDemoLoading(false);
     }
   }
 
@@ -195,9 +216,38 @@ export default function LoginPage() {
               <h2>Open your workspace</h2>
 
               <p>
-                Sign in to an existing organization or create your own isolated
-                ProcureFlow workspace.
+                Evaluate ProcureFlow instantly in an isolated enterprise sandbox
+                or sign in to your organization workspace.
               </p>
+            </div>
+
+            <div className="pf-demo-cta-box">
+              <div className="pf-demo-cta-meta">
+                <span className="pf-demo-cta-badge">Instant Evaluator Sandbox</span>
+                <span className="pf-demo-cta-sub">
+                  Zero signup · Pre-loaded POs, GRNs &amp; AI 3-Way Match Audit
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={busy || demoLoading}
+                onClick={launchDemo}
+                className="pf-demo-cta-btn"
+              >
+                <PlayBoltIcon size={15} />
+                <span>
+                  {demoLoading
+                    ? "Provisioning demo sandbox…"
+                    : "Try Live Demo (One-Click)"}
+                </span>
+                <span aria-hidden="true" className="ml-auto">
+                  →
+                </span>
+              </button>
+            </div>
+
+            <div className="pf-login-divider">
+              <span>or sign in with workspace credentials</span>
             </div>
 
             <div className="pf-login-form">
