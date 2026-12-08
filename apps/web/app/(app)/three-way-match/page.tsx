@@ -29,13 +29,11 @@ import {
   ClockIcon,
   CopyIcon,
   DownloadIcon,
-  LayersMatchIcon,
   PrinterIcon,
   SearchIcon,
   ShieldIcon,
   SparklesAuditIcon,
   UploadIcon,
-  WalletIcon,
 } from '../../../components/icons';
 
 type FilterTab = 'ALL' | 'ANOMALIES' | 'HIGH_CRITICAL' | 'MATCHED';
@@ -43,7 +41,7 @@ type FilterTab = 'ALL' | 'ANOMALIES' | 'HIGH_CRITICAL' | 'MATCHED';
 const BATCH_POLL_INTERVAL_MS = 400;
 const MAX_BATCH_POLL_RETRIES = 5;
 
-function RiskGauge({
+function RiskMeter({
   score,
   severity,
 }: {
@@ -51,68 +49,53 @@ function RiskGauge({
   severity: string;
 }) {
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
-  const radius = 38;
-  const circumference = Math.PI * radius;
-  const strokeDashoffset = circumference - (clamped / 100) * circumference;
+  const fillColor =
+    severity === 'CRITICAL' || severity === 'HIGH'
+      ? 'bg-[#B42318]'
+      : severity === 'MEDIUM'
+        ? 'bg-[#B54708]'
+        : 'bg-[#086646]';
 
-  const strokeColor =
-    severity === 'CRITICAL'
-      ? '#b91c1c'
-      : severity === 'HIGH'
-        ? '#dc2626'
-        : severity === 'MEDIUM'
-          ? '#b45309'
-          : '#0f766e';
+  const summaryLine =
+    clamped >= 75
+      ? 'Critical overbilling or duplicate exposure detected'
+      : clamped >= 45
+        ? 'Material variance requires finance review'
+        : clamped >= 20
+          ? 'Minor tolerance or compliance exception'
+          : 'Verified within 3-way control tolerances';
 
   return (
-    <div className="flex items-center gap-4">
-      <div className="relative h-[58px] w-[96px] shrink-0">
-        <svg
-          viewBox="0 0 96 56"
-          className="h-full w-full overflow-visible"
-          aria-label={`Risk score ${clamped} out of 100`}
-        >
-          <path
-            d="M 10 48 A 38 38 0 0 1 86 48"
-            fill="none"
-            stroke="#e2e8f0"
-            strokeWidth="7"
-            strokeLinecap="round"
-          />
-          <path
-            d="M 10 48 A 38 38 0 0 1 86 48"
-            fill="none"
-            stroke={strokeColor}
-            strokeWidth="7"
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
-          />
-        </svg>
-        <div className="absolute inset-x-0 bottom-0 text-center">
-          <span className="pf-num text-[19px] font-bold tracking-[-0.03em] text-slate-900">
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <div className="pf-num flex items-baseline gap-1">
+          <span className="text-[28px] font-semibold leading-none tracking-[-0.03em] text-[#111315]">
             {clamped}
           </span>
-          <span className="pf-num text-[10px] font-semibold text-slate-400">
-            /100
-          </span>
+          <span className="text-[13px] font-medium text-[#6E737A]">/100</span>
         </div>
+        <StatusBadge value={severity} />
       </div>
 
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <StatusBadge value={severity} />
-        </div>
-        <div className="mt-1.5 text-[11px] font-medium text-slate-600">
-          {clamped >= 75
-            ? 'Critical overbilling / duplicate exposure'
-            : clamped >= 45
-              ? 'Material variance requires intervention'
-              : clamped >= 20
-                ? 'Moderate tolerance or compliance exception'
-                : 'Verified within 3-way control thresholds'}
-        </div>
+      {/* 4-Zone Linear Forensic Risk Meter */}
+      <div
+        className="relative mt-3 h-2 w-full overflow-hidden rounded-full bg-[#EFEFEA]"
+        aria-label={`Risk score ${clamped} out of 100`}
+      >
+        <div
+          className={`h-full rounded-full transition-all duration-300 ${fillColor}`}
+          style={{ width: `${Math.max(4, clamped)}%` }}
+        />
       </div>
+
+      <div className="pf-num mt-1.5 flex items-center justify-between text-[10px] font-medium text-[#6E737A]">
+        <span>0 · Clean</span>
+        <span>45 · Hold</span>
+        <span>75 · Critical</span>
+        <span>100</span>
+      </div>
+
+      <p className="mt-2.5 text-[12px] text-[#4A4F55]">{summaryLine}</p>
     </div>
   );
 }
@@ -143,34 +126,18 @@ export default function ThreeWayMatchAuditPage() {
     [overview.data?.items],
   );
 
-  // Auto-select invoice from ?invoice=<id> query param or highest-risk anomaly first
+  // Sync ?invoice=<id> query param once on mount if provided
   useEffect(() => {
-    if (!items.length) return;
-    if (!initialQueryApplied.current && typeof window !== 'undefined') {
-      initialQueryApplied.current = true;
+    if (!items.length || initialQueryApplied.current) return;
+    initialQueryApplied.current = true;
+    if (typeof window !== 'undefined') {
       const fromUrl = new URLSearchParams(window.location.search).get('invoice');
       if (fromUrl && items.some((it) => it.invoiceId === fromUrl)) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setSelectedInvoiceId(fromUrl);
-        return;
       }
     }
-    if (
-      selectedInvoiceId &&
-      items.some((it) => it.invoiceId === selectedInvoiceId)
-    ) {
-      return;
-    }
-    const sorted = [...items].sort((a, b) => {
-      const riskDiff = (b.audit?.riskScore ?? 0) - (a.audit?.riskScore ?? 0);
-      if (riskDiff !== 0) return riskDiff;
-      return (
-        (b.audit?.preventedOverbillingCents ?? 0) -
-        (a.audit?.preventedOverbillingCents ?? 0)
-      );
-    });
-    setSelectedInvoiceId(sorted[0].invoiceId);
-  }, [items, selectedInvoiceId]);
+  }, [items]);
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -207,11 +174,15 @@ export default function ThreeWayMatchAuditPage() {
       });
   }, [items, filter, search]);
 
-  const activeId =
-    selectedInvoiceId &&
-    items.some((row) => row.invoiceId === selectedInvoiceId)
-      ? selectedInvoiceId
-      : (filteredItems[0]?.invoiceId ?? items[0]?.invoiceId ?? '');
+  const activeId = useMemo(() => {
+    if (
+      selectedInvoiceId &&
+      items.some((row) => row.invoiceId === selectedInvoiceId)
+    ) {
+      return selectedInvoiceId;
+    }
+    return filteredItems[0]?.invoiceId ?? items[0]?.invoiceId ?? '';
+  }, [selectedInvoiceId, items, filteredItems]);
 
   const detail = useQuery({
     queryKey: ['match-audit-detail', activeId],
@@ -221,9 +192,7 @@ export default function ThreeWayMatchAuditPage() {
 
   const selected = useMemo(
     () =>
-      detail.data ??
-      items.find((row) => row.invoiceId === activeId) ??
-      null,
+      detail.data ?? items.find((row) => row.invoiceId === activeId) ?? null,
     [detail.data, items, activeId],
   );
 
@@ -450,9 +419,9 @@ export default function ThreeWayMatchAuditPage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-[90] flex items-center gap-2.5 rounded-[10px] border border-slate-800 bg-slate-900 px-4 py-2.5 text-[12px] font-medium text-white print:hidden"
+          className="fixed bottom-5 right-5 z-[90] flex items-center gap-2.5 rounded-[8px] border border-[#272A30] bg-[#141619] px-4 py-2.5 text-[12.5px] font-medium text-white shadow-lg print:hidden"
         >
-          <CheckIcon size={14} className="text-emerald-400" />
+          <CheckIcon size={14} className="text-[#34D399]" />
           <span>{toast}</span>
         </div>
       ) : null}
@@ -469,9 +438,9 @@ export default function ThreeWayMatchAuditPage() {
       />
 
       <PageHeader
-        eyebrow="Finance & Governance / Automated AP Control"
+        eyebrow="Finance & Governance · Automated AP Control"
         title="AI 3-Way Match & Anomaly Audit"
-        description="Reconcile Purchase Orders, Goods Receipts (GRNs), and Supplier Invoices across line quantities, unit pricing tolerances, duplicate submissions, split-PO limits, and vendor compliance."
+        description="Reconcile Purchase Orders, Goods Receipts (GRNs), and Supplier Invoices across line quantities, unit pricing tolerances, duplicate billing, split-PO limits, and vendor compliance."
         action={
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             <button
@@ -480,7 +449,7 @@ export default function ThreeWayMatchAuditPage() {
               disabled={!items.length}
               className="pf-btn"
             >
-              <DownloadIcon size={14} />
+              <DownloadIcon size={13} />
               <span>Export CSV</span>
             </button>
             <button
@@ -489,7 +458,7 @@ export default function ThreeWayMatchAuditPage() {
               disabled={!items.length}
               className="pf-btn"
             >
-              <PrinterIcon size={14} />
+              <PrinterIcon size={13} />
               <span>Print report</span>
             </button>
             {canRun ? (
@@ -499,7 +468,7 @@ export default function ThreeWayMatchAuditPage() {
                   onClick={() => setOcrOpen(true)}
                   className="pf-btn"
                 >
-                  <UploadIcon size={14} />
+                  <UploadIcon size={13} />
                   <span>Upload Invoice (AI OCR)</span>
                 </button>
                 <button
@@ -508,7 +477,7 @@ export default function ThreeWayMatchAuditPage() {
                   disabled={batchActive || !items.length}
                   className="pf-btn pf-btn-primary"
                 >
-                  <SparklesAuditIcon size={14} />
+                  <SparklesAuditIcon size={13} className="text-[#34D399]" />
                   <span>
                     {batchActive ? 'Auditing queue…' : 'Run AI Audit'}
                   </span>
@@ -525,10 +494,10 @@ export default function ThreeWayMatchAuditPage() {
           aria-live="polite"
           className="pf-panel mb-4 px-4 py-3 print:hidden"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
             <div className="flex items-center gap-2">
               <StatusBadge value={batchJob.status} />
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-[#111315]">
                 {batchJob.status === 'completed'
                   ? `Batch audit finished (${batchJob.processedCount} invoices)`
                   : batchJob.status === 'failed'
@@ -537,13 +506,13 @@ export default function ThreeWayMatchAuditPage() {
                       ? `Auditing ${batchJob.processedCount} of ${batchJob.totalCount} invoices…`
                       : 'Queued batch AI audit job…'}
               </span>
-              <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-slate-500">
+              <span className="pf-mono rounded-[4px] border border-[#E4E4E0] bg-[#FAF9F7] px-1.5 py-0.5 text-[10px] font-medium text-[#4A4F55]">
                 {batchJob.mode === 'bullmq-redis'
                   ? 'BullMQ · Redis'
                   : 'Async Queue'}
               </span>
             </div>
-            <span className="pf-num text-[11px] font-bold text-[#0b3b4e]">
+            <span className="pf-num text-[12px] font-semibold text-[#086646]">
               {batchJob.progress}%
             </span>
           </div>
@@ -559,72 +528,52 @@ export default function ThreeWayMatchAuditPage() {
         </div>
       ))}
 
-      {/* KPI Summary Strip */}
-      <section className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="pf-kpi">
-          <div className="pf-kpi-top">
-            <span className="pf-kpi-label">Total audited spend</span>
-            <span className="pf-kpi-icon">
-              <WalletIcon size={15} />
-            </span>
-          </div>
-          <div className="pf-kpi-value pf-num">
+      {/* Compact 4-Cell Financial Metric Ledger Strip */}
+      <section className="pf-metric-strip pf-metric-strip-4 mb-5">
+        <div className="pf-metric-cell">
+          <div className="pf-metric-label">Total audited spend</div>
+          <div className="pf-metric-value">
             {formatCurrency(kpis.totalAuditedSpendCents)}
           </div>
-          <div className="pf-kpi-note pf-num">
+          <div className="pf-metric-note">
             Across {kpis.auditedInvoiceCount} supplier invoices
           </div>
         </div>
 
-        <div className="pf-kpi">
-          <div className="pf-kpi-top">
-            <span className="pf-kpi-label">3-Way match rate</span>
-            <span className="pf-kpi-icon">
-              <LayersMatchIcon size={15} />
-            </span>
-          </div>
-          <div className="pf-kpi-value pf-num">{kpis.matchRatePct}%</div>
-          <div className="pf-kpi-note pf-num">
+        <div className="pf-metric-cell">
+          <div className="pf-metric-label">3-Way match rate</div>
+          <div className="pf-metric-value">{kpis.matchRatePct}%</div>
+          <div className="pf-metric-note">
             {kpis.matchedCount} of {kpis.auditedInvoiceCount} verified clean
           </div>
         </div>
 
-        <div className="pf-kpi">
-          <div className="pf-kpi-top">
-            <span className="pf-kpi-label">Flagged anomalies</span>
-            <span className="pf-kpi-icon text-red-700">
-              <AlertTriangleIcon size={15} />
-            </span>
-          </div>
-          <div className="pf-kpi-value pf-num text-red-700">
+        <div className="pf-metric-cell">
+          <div className="pf-metric-label">Flagged anomalies</div>
+          <div className="pf-metric-value text-[#B42318]">
             {kpis.flaggedAnomalyCount}
           </div>
-          <div className="pf-kpi-note pf-num">
+          <div className="pf-metric-note">
             {kpis.totalAnomalyFlags} risk flags · {kpis.highCriticalCount}{' '}
             High/Critical
           </div>
         </div>
 
-        <div className="pf-kpi border-emerald-200/80 bg-emerald-50/35">
-          <div className="pf-kpi-top">
-            <span className="pf-kpi-label text-emerald-900">
-              Prevented overbilling
-            </span>
-            <span className="pf-kpi-icon bg-emerald-100/80 text-emerald-800">
-              <ShieldIcon size={15} />
-            </span>
+        <div className="pf-metric-cell border-t-2 border-t-[#086646] bg-[#F5FBF8]/70 lg:border-t-2">
+          <div className="pf-metric-label text-[#086646]">
+            Prevented overbilling
           </div>
-          <div className="pf-kpi-value pf-num text-emerald-800">
+          <div className="pf-metric-value text-[#086646]">
             {formatCurrency(kpis.preventedOverbillingCents)}
           </div>
-          <div className="pf-kpi-note text-emerald-800/80">
-            Blocked price, qty & duplicate leakage
+          <div className="pf-metric-note text-[#086646]/80">
+            Blocked price, qty &amp; duplicate leakage
           </div>
         </div>
       </section>
 
       {overview.isLoading ? (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_396px]">
           <div className="pf-panel space-y-3 p-5">
             <div className="pf-skeleton h-8 w-64 rounded" />
             <div className="pf-skeleton h-12 w-full rounded" />
@@ -642,31 +591,27 @@ export default function ThreeWayMatchAuditPage() {
           <EmptyNotice>
             No supplier invoices exist in this workspace yet. Submit an invoice
             from{' '}
-            <Link href="/invoices" className="pf-link">
+            <Link href="/invoices" className="pf-link underline">
               Invoices
             </Link>{' '}
             to run automated 3-way matching.
           </EmptyNotice>
         </div>
       ) : (
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-          {/* Left Column: Invoice Audit Register + Side-by-Side 3-Way Match Matrix */}
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_396px]">
+          {/* Left Column: Invoice Audit Queue + 3-Way Reconciliation Matrix + Audit Trail */}
           <div className="min-w-0 space-y-5">
-            {/* Filter & Register Card */}
             <section className="pf-panel overflow-hidden">
-              <div className="flex flex-col gap-3 border-b border-slate-200/80 p-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
+              <div className="flex flex-col gap-3 border-b border-[#EFEFEA] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between print:hidden">
                 <div
-                  className="flex flex-wrap items-center gap-1.5"
+                  className="inline-flex flex-wrap items-center gap-1 rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] p-1"
                   role="tablist"
                   aria-label="Filter 3-way match results"
                 >
                   {(
                     [
                       ['ALL', `All (${items.length})`],
-                      [
-                        'ANOMALIES',
-                        `Exceptions (${kpis.flaggedAnomalyCount})`,
-                      ],
+                      ['ANOMALIES', `Exceptions (${kpis.flaggedAnomalyCount})`],
                       [
                         'HIGH_CRITICAL',
                         `High / Critical (${kpis.highCriticalCount})`,
@@ -680,10 +625,10 @@ export default function ThreeWayMatchAuditPage() {
                       role="tab"
                       aria-selected={filter === key}
                       onClick={() => setFilter(key)}
-                      className={`pf-num rounded-[7px] border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                      className={`pf-num rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium transition ${
                         filter === key
-                          ? 'border-[#0b3b4e] bg-[#0b3b4e] text-white'
-                          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                          ? 'bg-[#141619] text-white shadow-sm'
+                          : 'text-[#4A4F55] hover:text-[#111315]'
                       }`}
                     >
                       {label}
@@ -691,13 +636,13 @@ export default function ThreeWayMatchAuditPage() {
                   ))}
                 </div>
 
-                <label className="relative w-full sm:w-[240px]">
+                <label className="relative w-full sm:w-[230px]">
                   <SearchIcon
-                    size={14}
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    size={13}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6E737A]"
                   />
                   <input
-                    className="pf-input pl-8 text-[12px]"
+                    className="pf-input !py-1.5 pl-8 text-[12.5px]"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Filter invoice, PO, vendor…"
@@ -707,7 +652,7 @@ export default function ThreeWayMatchAuditPage() {
               </div>
 
               {!filteredItems.length ? (
-                <div className="p-6">
+                <div className="p-5">
                   <EmptyNotice>
                     No audited invoices match the selected filter.
                   </EmptyNotice>
@@ -716,12 +661,12 @@ export default function ThreeWayMatchAuditPage() {
                 <Table className="rounded-none border-0">
                   <thead>
                     <tr>
-                      <Th className="!px-3">Invoice / PO</Th>
-                      <Th className="!px-2.5">Supplier</Th>
-                      <Th className="!px-2.5 text-right">Invoiced</Th>
-                      <Th className="!px-2.5 text-right">Overbill Δ</Th>
-                      <Th className="!px-2.5">Status</Th>
-                      <Th className="!px-3 text-right">Risk</Th>
+                      <Th className="!px-3.5">Invoice / PO</Th>
+                      <Th className="!px-3">Supplier</Th>
+                      <Th className="!px-3 text-right">Invoiced</Th>
+                      <Th className="!px-3 text-right">Overbill Δ</Th>
+                      <Th className="!px-3">Status</Th>
+                      <Th className="!px-3.5 text-right">Risk</Th>
                     </tr>
                   </thead>
                   <tbody>
@@ -739,67 +684,56 @@ export default function ThreeWayMatchAuditPage() {
                           }}
                           className={`cursor-pointer transition-colors ${
                             isSelected
-                              ? 'bg-[#edf5f7]'
-                              : 'hover:bg-slate-50/80'
+                              ? 'bg-[#F3F4F1] shadow-[inset_3px_0_0_#141619]'
+                              : ''
                           }`}
                         >
-                          <Td className="!px-3 !py-2.5">
-                            <div className="flex items-center gap-2">
-                              <span
-                                className={`h-2 w-2 shrink-0 rounded-full ${
-                                  isSelected
-                                    ? 'bg-[#0b3b4e]'
-                                    : 'bg-transparent'
-                                }`}
-                              />
-                              <div>
-                                <div className="whitespace-nowrap text-[11.5px] font-semibold text-slate-900">
-                                  {row.invoiceNumber}
-                                </div>
-                                <div className="mt-0.5 whitespace-nowrap text-[10px] text-slate-500">
-                                  {row.purchaseOrder.number} ·{' '}
-                                  {row.goodsReceipts?.length ?? 0} GRN
-                                </div>
-                              </div>
+                          <Td className="!px-3.5 !py-2.5">
+                            <div className="pf-mono whitespace-nowrap text-[12px] font-semibold text-[#111315]">
+                              {row.invoiceNumber}
+                            </div>
+                            <div className="pf-mono mt-0.5 whitespace-nowrap text-[11px] text-[#6E737A]">
+                              {row.purchaseOrder.number} ·{' '}
+                              {row.goodsReceipts?.length ?? 0} GRN
                             </div>
                           </Td>
-                          <Td className="!px-2.5 !py-2.5">
-                            <div className="text-[11.5px] font-medium text-slate-800">
+                          <Td className="!px-3 !py-2.5">
+                            <div className="text-[12.5px] font-medium text-[#111315]">
                               {row.vendor.displayName}
                             </div>
-                            <div className="mt-0.5 whitespace-nowrap text-[10px] text-slate-500">
+                            <div className="mt-0.5 whitespace-nowrap text-[11px] text-[#6E737A]">
                               {row.vendor.taxId
                                 ? 'Tax ID verified'
                                 : 'Tax ID unverified'}
                             </div>
                           </Td>
-                          <Td className="pf-num !px-2.5 !py-2.5 whitespace-nowrap text-right text-[11.5px] font-semibold text-slate-900">
+                          <Td className="pf-num !px-3 !py-2.5 whitespace-nowrap text-right text-[12.5px] font-medium text-[#111315]">
                             {formatCurrency(row.totalCents)}
                           </Td>
                           <Td
-                            className={`pf-num !px-2.5 !py-2.5 whitespace-nowrap text-right text-[11.5px] font-semibold ${
+                            className={`pf-num !px-3 !py-2.5 whitespace-nowrap text-right text-[12.5px] font-semibold ${
                               overbill > 0
-                                ? 'text-red-700'
-                                : 'text-emerald-700'
+                                ? 'text-[#B42318]'
+                                : 'text-[#086646]'
                             }`}
                           >
                             {overbill > 0
                               ? `+${formatCurrency(overbill)}`
                               : 'Rp 0'}
                           </Td>
-                          <Td className="!px-2.5 !py-2.5">
+                          <Td className="!px-3 !py-2.5">
                             <StatusBadge value={row.audit.matchStatus} />
                           </Td>
-                          <Td className="pf-num !px-3 !py-2.5 whitespace-nowrap text-right">
+                          <Td className="pf-mono !px-3.5 !py-2.5 whitespace-nowrap text-right">
                             <span
-                              className={`inline-flex items-center rounded-[6px] border px-2 py-0.5 text-[10.5px] font-bold ${
+                              className={`inline-flex items-center rounded-[5px] border px-1.5 py-0.5 text-[11px] font-semibold ${
                                 risk >= 75
-                                  ? 'border-red-200 bg-red-50 text-red-800'
+                                  ? 'border-[#FECDCA] bg-[#FEF3F2] text-[#B42318]'
                                   : risk >= 45
-                                    ? 'border-amber-200 bg-amber-50 text-amber-900'
+                                    ? 'border-[#FEDF89] bg-[#FFFAEB] text-[#B54708]'
                                     : risk >= 20
-                                      ? 'border-slate-200 bg-slate-100 text-slate-700'
-                                      : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                      ? 'border-[#E4E4E0] bg-[#F4F4F2] text-[#344054]'
+                                      : 'border-[#ABEFC6] bg-[#ECFDF3] text-[#086646]'
                               }`}
                             >
                               {risk}/100
@@ -816,12 +750,12 @@ export default function ThreeWayMatchAuditPage() {
             {/* Side-by-Side 3-Way Match Matrix */}
             {selected ? (
               <section className="pf-panel overflow-hidden">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200/80 p-5">
-                  <div>
-                    <div className="pf-eyebrow">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EFEFEA] px-5 py-4">
+                  <div className="min-w-0">
+                    <div className="text-[11.5px] font-medium text-[#6E737A]">
                       Side-by-side 3-way reconciliation
                     </div>
-                    <h2 className="mt-1 text-[16px] font-bold tracking-[-0.02em] text-slate-900">
+                    <h2 className="pf-mono mt-1 break-all text-[15px] font-semibold tracking-[-0.015em] text-[#111315]">
                       {selected.purchaseOrder.number} ↔{' '}
                       {selected.goodsReceipts?.length
                         ? selected.goodsReceipts
@@ -830,8 +764,8 @@ export default function ThreeWayMatchAuditPage() {
                         : 'No GRN'}{' '}
                       ↔ {selected.invoiceNumber}
                     </h2>
-                    <p className="mt-1 text-[11.5px] text-slate-500">
-                      Tolerance thresholds: &gt;
+                    <p className="pf-num mt-1 text-[12px] text-[#6E737A]">
+                      Tolerance rules: &gt;
                       {selected.audit.priceToleranceWarnPct}% price warning ·
                       &gt;{selected.audit.priceToleranceCritPct}% critical
                       variance
@@ -842,98 +776,90 @@ export default function ThreeWayMatchAuditPage() {
                     <StatusBadge value={selected.invoiceStatus} />
                     <Link
                       href={`/orders/${selected.purchaseOrder.id}`}
-                      className="pf-btn shrink-0 whitespace-nowrap text-[11px] print:hidden"
+                      className="pf-btn pf-btn-sm shrink-0 print:hidden"
                     >
                       <span>View PO</span>
-                      <ArrowUpRightIcon size={13} />
+                      <ArrowUpRightIcon size={12} />
                     </Link>
                   </div>
                 </div>
 
                 {/* 3 Document Comparison Strip */}
-                <div className="grid gap-3 border-b border-slate-200/80 bg-slate-50/70 p-4 sm:grid-cols-3">
-                  <div className="rounded-[9px] border border-slate-200/90 bg-white p-3.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">
-                        1 · Purchase Order
-                      </span>
+                <div className="grid border-b border-[#EFEFEA] bg-[#FAF9F7] sm:grid-cols-3">
+                  <div className="border-b border-[#EFEFEA] p-4 sm:border-b-0 sm:border-r">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="pf-label">01 · Purchase Order</span>
                       <StatusBadge value={selected.purchaseOrder.status} />
                     </div>
-                    <div className="mt-1.5 text-[13px] font-bold text-slate-900">
+                    <div className="pf-mono mt-2 text-[13px] font-semibold text-[#111315]">
                       {selected.purchaseOrder.number}
                     </div>
-                    <div className="pf-num mt-1 text-[13px] font-semibold text-slate-700">
+                    <div className="pf-num mt-0.5 text-[14px] font-semibold text-[#111315]">
                       {formatCurrency(selected.purchaseOrder.totalCents)}
                     </div>
-                    <div className="mt-1 text-[10.5px] text-slate-500">
+                    <div className="mt-1 text-[11.5px] text-[#6E737A]">
                       Approver:{' '}
                       {selected.purchaseOrder.approvedBy?.name ?? 'Unrecorded'}
                     </div>
                   </div>
 
-                  <div className="rounded-[9px] border border-slate-200/90 bg-white p-3.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">
-                        2 · Goods Receipt (GRN)
-                      </span>
-                      <span className="pf-num rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
-                        {selected.goodsReceipts?.length ?? 0} receipt(s)
+                  <div className="border-b border-[#EFEFEA] p-4 sm:border-b-0 sm:border-r">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="pf-label">02 · Goods Receipt</span>
+                      <span className="pf-num rounded-[4px] border border-[#E4E4E0] bg-white px-1.5 py-0.5 text-[10.5px] font-medium text-[#4A4F55]">
+                        {selected.goodsReceipts?.length ?? 0} GRN
                       </span>
                     </div>
-                    <div className="mt-1.5 truncate text-[13px] font-bold text-slate-900">
+                    <div className="pf-mono mt-2 truncate text-[13px] font-semibold text-[#111315]">
                       {selected.goodsReceipts?.length
                         ? selected.goodsReceipts
                             .map((g: any) => g.receiptNumber)
                             .join(', ')
                         : 'Pending delivery receipt'}
                     </div>
-                    <div className="pf-num mt-1 text-[13px] font-semibold text-slate-700">
+                    <div className="pf-num mt-0.5 text-[14px] font-semibold text-[#111315]">
                       {(selected.audit.lineMatrix ?? []).reduce(
                         (s: number, l: any) => s + Number(l.receivedQty),
                         0,
                       )}{' '}
                       units verified
                     </div>
-                    <div className="pf-num mt-1 text-[10.5px] text-slate-500">
+                    <div className="pf-num mt-1 text-[11.5px] text-[#6E737A]">
                       Fair payable:{' '}
                       {formatCurrency(selected.audit.fairPayableTotalCents)}
                     </div>
                   </div>
 
-                  <div className="rounded-[9px] border border-slate-200/90 bg-white p-3.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">
-                        3 · Vendor Invoice
-                      </span>
+                  <div className="p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="pf-label">03 · Vendor Invoice</span>
                       <StatusBadge value={selected.audit.matchStatus} />
                     </div>
-                    <div className="mt-1.5 text-[13px] font-bold text-slate-900">
+                    <div className="pf-mono mt-2 text-[13px] font-semibold text-[#111315]">
                       {selected.invoiceNumber}
                     </div>
-                    <div className="pf-num mt-1 text-[13px] font-semibold text-slate-900">
+                    <div className="pf-num mt-0.5 text-[14px] font-semibold text-[#111315]">
                       {formatCurrency(selected.totalCents)}
                     </div>
-                    <div className="mt-1 text-[10.5px] text-slate-500">
-                      Dated {formatDate(selected.invoiceDate)} · Tax{' '}
-                      <span className="pf-num">
-                        {formatCurrency(selected.taxCents)}
-                      </span>
+                    <div className="pf-num mt-1 text-[11.5px] text-[#6E737A]">
+                      {formatDate(selected.invoiceDate)} · Tax{' '}
+                      {formatCurrency(selected.taxCents)}
                     </div>
                   </div>
                 </div>
 
                 {/* Line-Item 3-Way Matrix Table */}
-                <Table>
+                <Table className="rounded-none border-0">
                   <thead>
                     <tr>
                       <Th>Line item</Th>
                       <Th className="text-right">PO qty</Th>
                       <Th className="text-right">GRN qty</Th>
                       <Th className="text-right">Inv qty (Δ)</Th>
-                      <Th className="text-right">PO unit price</Th>
-                      <Th className="text-right">Inv unit price (Δ%)</Th>
+                      <Th className="text-right">PO price</Th>
+                      <Th className="text-right">Inv price (Δ%)</Th>
                       <Th className="text-right">Overbilling Δ</Th>
-                      <Th>Line check</Th>
+                      <Th>Check</Th>
                     </tr>
                   </thead>
                   <tbody>
@@ -949,57 +875,57 @@ export default function ThreeWayMatchAuditPage() {
                       return (
                         <tr key={line.invoiceItemId}>
                           <Td>
-                            <div className="font-semibold text-slate-900">
+                            <div className="font-semibold text-[#111315]">
                               {line.description}
                             </div>
-                            <div className="mt-0.5 text-[10px] text-slate-500">
+                            <div className="mt-0.5 text-[11px] text-[#6E737A]">
                               Unit: {line.unit}
                               {line.previouslyInvoicedQty > 0
                                 ? ` · Prior billed: ${line.previouslyInvoicedQty}`
                                 : ''}
                             </div>
                           </Td>
-                          <Td className="pf-num whitespace-nowrap text-right text-slate-700">
+                          <Td className="pf-num whitespace-nowrap text-right text-[#4A4F55]">
                             {line.orderedQty}
                           </Td>
-                          <Td className="pf-num whitespace-nowrap text-right text-slate-700">
+                          <Td className="pf-num whitespace-nowrap text-right text-[#4A4F55]">
                             {line.receivedQty}
                           </Td>
                           <Td
                             className={`pf-num whitespace-nowrap text-right font-semibold ${
                               qtyMismatch
-                                ? 'bg-red-50/80 text-red-800'
-                                : 'text-slate-900'
+                                ? 'bg-[#FEF3F2] text-[#B42318]'
+                                : 'text-[#111315]'
                             }`}
                           >
                             {line.invoicedQty}
                             {qtyMismatch ? (
-                              <span className="ml-1 text-[10px] font-bold text-red-700">
+                              <span className="ml-1 text-[11px] font-semibold text-[#B42318]">
                                 (+{line.qtyDeltaVsReceived})
                               </span>
                             ) : null}
                           </Td>
-                          <Td className="pf-num whitespace-nowrap text-right text-slate-700">
+                          <Td className="pf-num whitespace-nowrap text-right text-[#4A4F55]">
                             {formatCurrency(line.poUnitPriceCents)}
                           </Td>
                           <Td
                             className={`pf-num whitespace-nowrap text-right font-semibold ${
                               priceCrit
-                                ? 'bg-red-50/80 text-red-800'
+                                ? 'bg-[#FEF3F2] text-[#B42318]'
                                 : priceWarn
-                                  ? 'bg-amber-50/80 text-amber-900'
-                                  : 'text-slate-900'
+                                  ? 'bg-[#FFFAEB] text-[#B54708]'
+                                  : 'text-[#111315]'
                             }`}
                           >
                             {formatCurrency(line.invoiceUnitPriceCents)}
                             {Math.abs(line.unitPriceVariancePct) > 0.01 ? (
                               <span
-                                className={`ml-1 text-[10px] font-bold ${
+                                className={`ml-1 text-[11px] font-semibold ${
                                   priceCrit
-                                    ? 'text-red-700'
+                                    ? 'text-[#B42318]'
                                     : priceWarn
-                                      ? 'text-amber-800'
-                                      : 'text-slate-500'
+                                      ? 'text-[#B54708]'
+                                      : 'text-[#6E737A]'
                                 }`}
                               >
                                 ({line.unitPriceVariancePct > 0 ? '+' : ''}
@@ -1010,8 +936,8 @@ export default function ThreeWayMatchAuditPage() {
                           <Td
                             className={`pf-num whitespace-nowrap text-right font-semibold ${
                               line.overbillingCents > 0
-                                ? 'text-red-700'
-                                : 'text-emerald-700'
+                                ? 'text-[#B42318]'
+                                : 'text-[#086646]'
                             }`}
                           >
                             {line.overbillingCents > 0
@@ -1029,24 +955,22 @@ export default function ThreeWayMatchAuditPage() {
               </section>
             ) : null}
 
-            {/* Immutable Audit Trail (balanced under 3-Way Matrix) */}
+            {/* Immutable Audit Trail */}
             {selected ? (
               <section className="pf-panel p-5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-[12.5px] font-bold text-slate-900">
-                      Immutable audit trail
-                    </div>
-                    <div className="text-[11px] text-slate-500">
+                    <h3 className="pf-card-title">Immutable audit trail</h3>
+                    <p className="pf-card-subtitle">
                       Append-only PO &amp; invoice ledger events for{' '}
-                      {selected.invoiceNumber}
-                    </div>
+                      <span className="pf-mono">{selected.invoiceNumber}</span>
+                    </p>
                   </div>
-                  <ShieldIcon size={15} className="text-slate-400" />
+                  <ShieldIcon size={15} className="text-[#6E737A]" />
                 </div>
 
                 {!detail.data?.auditTrail?.length ? (
-                  <p className="mt-3 text-[11px] text-slate-500">
+                  <p className="mt-3 text-[12px] text-[#6E737A]">
                     No ledger mutations recorded for this document pair yet.
                   </p>
                 ) : (
@@ -1054,17 +978,17 @@ export default function ThreeWayMatchAuditPage() {
                     {detail.data.auditTrail.slice(0, 8).map((entry: any) => (
                       <div
                         key={entry.id}
-                        className="rounded-[8px] border border-slate-200/80 bg-slate-50/60 px-3 py-2"
+                        className="rounded-[7px] border border-[#E4E4E0] bg-[#FAF9F7] px-3 py-2.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="truncate font-mono text-[10px] font-bold text-slate-800">
+                          <span className="pf-mono truncate text-[11px] font-semibold text-[#111315]">
                             {entry.action}
                           </span>
-                          <span className="pf-num shrink-0 whitespace-nowrap text-[10px] text-slate-500">
+                          <span className="pf-num shrink-0 whitespace-nowrap text-[11px] text-[#6E737A]">
                             {formatDateTime(entry.createdAt)}
                           </span>
                         </div>
-                        <div className="mt-0.5 text-[10.5px] text-slate-600">
+                        <div className="mt-0.5 text-[11.5px] text-[#4A4F55]">
                           {entry.actor
                             ? `${entry.actor.name} (${entry.actor.role})`
                             : 'System control'}
@@ -1077,15 +1001,17 @@ export default function ThreeWayMatchAuditPage() {
             ) : null}
           </div>
 
-          {/* Right Column: AI Risk Breakdown Panel & Immutable Audit Trail */}
+          {/* Right Column: Risk Inspector, Decision Controls & Audit Copilot */}
           {selected ? (
-            <aside className="space-y-4">
+            <aside className="min-w-0 space-y-4">
               <section className="pf-panel p-5">
-                <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 pb-4">
-                  <div>
-                    <div className="pf-eyebrow">AI Risk Breakdown</div>
-                    <div className="mt-1 text-[15px] font-bold text-slate-900">
-                      {selected.invoiceNumber} · {selected.vendor.displayName}
+                <div className="flex items-start justify-between gap-3 border-b border-[#EFEFEA] pb-4">
+                  <div className="min-w-0">
+                    <div className="pf-mono text-[11.5px] font-semibold text-[#6E737A]">
+                      {selected.invoiceNumber}
+                    </div>
+                    <div className="mt-0.5 text-[15px] font-semibold leading-snug text-[#111315]">
+                      {selected.vendor.displayName}
                     </div>
                   </div>
                   {canRun ? (
@@ -1093,9 +1019,9 @@ export default function ThreeWayMatchAuditPage() {
                       type="button"
                       onClick={() => runSingle.mutate(selected.invoiceId)}
                       disabled={runSingle.isPending}
-                      className="pf-btn shrink-0 whitespace-nowrap text-[11px] print:hidden"
+                      className="pf-btn pf-btn-sm shrink-0 print:hidden"
                     >
-                      <SparklesAuditIcon size={13} />
+                      <SparklesAuditIcon size={12} />
                       <span>
                         {runSingle.isPending ? 'Scanning…' : 'Re-audit'}
                       </span>
@@ -1104,26 +1030,22 @@ export default function ThreeWayMatchAuditPage() {
                 </div>
 
                 <div className="mt-4">
-                  <RiskGauge
+                  <RiskMeter
                     score={selected.audit.riskScore}
                     severity={selected.audit.severity}
                   />
                 </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-[9px] border border-slate-200/90 bg-slate-50/80 p-3">
+                <div className="mt-4 grid grid-cols-2 gap-3 rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] p-3">
                   <div>
-                    <div className="text-[9.5px] font-bold uppercase tracking-[0.08em] text-slate-500">
-                      Recommendation
-                    </div>
-                    <div className="mt-1">
+                    <div className="pf-label">Recommendation</div>
+                    <div className="mt-1.5">
                       <StatusBadge value={selected.audit.recommendedAction} />
                     </div>
                   </div>
                   <div>
-                    <div className="text-[9.5px] font-bold uppercase tracking-[0.08em] text-slate-500">
-                      Overbilling exposure
-                    </div>
-                    <div className="pf-num mt-1 text-[13px] font-bold text-slate-900">
+                    <div className="pf-label">Overbilling exposure</div>
+                    <div className="pf-num mt-1.5 text-[14px] font-semibold text-[#111315]">
                       {formatCurrency(
                         selected.audit.preventedOverbillingCents,
                       )}
@@ -1132,23 +1054,23 @@ export default function ThreeWayMatchAuditPage() {
                 </div>
 
                 {/* AI Executive Narrative */}
-                <div className="mt-4 rounded-[9px] border border-slate-200 bg-white p-3.5">
+                <div className="mt-4 rounded-[8px] border border-[#E4E4E0] bg-white p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.08em] text-[#0d4f67]">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#4A4F55]">
                       Audit summary
                     </span>
-                    <span className="shrink-0 whitespace-nowrap rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-slate-600">
+                    <span className="pf-mono shrink-0 whitespace-nowrap rounded-[4px] border border-[#E4E4E0] bg-[#FAF9F7] px-1.5 py-0.5 text-[10px] font-medium text-[#4A4F55]">
                       {selected.audit.aiSource || activeAiEngine}
                     </span>
                   </div>
-                  <p className="mt-2 text-[12px] leading-[1.55] text-slate-700">
+                  <p className="mt-2 text-[12.5px] leading-[1.55] text-[#26292E]">
                     {selected.audit.aiSummary}
                   </p>
-                  <details className="mt-2.5 border-t border-slate-100 pt-2">
-                    <summary className="cursor-pointer text-[11px] font-semibold text-[#0d4f67] hover:underline">
-                      Root-cause & compliance breakdown
+                  <details className="mt-2.5 border-t border-[#EFEFEA] pt-2">
+                    <summary className="cursor-pointer text-[12px] font-medium text-[#111315] hover:text-[#086646]">
+                      Root-cause &amp; compliance breakdown
                     </summary>
-                    <pre className="mt-2 whitespace-pre-wrap font-sans text-[11px] leading-[1.55] text-slate-600">
+                    <pre className="mt-2 whitespace-pre-wrap font-sans text-[11.5px] leading-[1.55] text-[#4A4F55]">
                       {selected.audit.aiRootCause}
                     </pre>
                   </details>
@@ -1157,10 +1079,10 @@ export default function ThreeWayMatchAuditPage() {
                 {/* Itemized Anomaly Flags */}
                 <div className="mt-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-slate-500">
+                    <span className="pf-label">
                       Anomaly flags ({selected.audit.anomalies?.length ?? 0})
                     </span>
-                    <span className="text-[10.5px] text-slate-400">
+                    <span className="text-[11px] text-[#6E737A]">
                       {selected.vendor.bankAccountVerified === false
                         ? 'Bank unverified'
                         : 'Bank verified'}
@@ -1168,7 +1090,7 @@ export default function ThreeWayMatchAuditPage() {
                   </div>
 
                   {!selected.audit.anomalies?.length ? (
-                    <div className="mt-2 rounded-[9px] border border-emerald-200 bg-emerald-50/50 p-3 text-[11.5px] text-emerald-900">
+                    <div className="mt-2 rounded-[8px] border border-[#ABEFC6] bg-[#ECFDF3] p-3 text-[12px] text-[#086646]">
                       Zero anomalies detected across quantity, unit price, tax,
                       duplicate billing, split-PO, and vendor compliance rules.
                     </div>
@@ -1178,22 +1100,27 @@ export default function ThreeWayMatchAuditPage() {
                         (flag: any, idx: number) => (
                           <div
                             key={`${flag.code}-${idx}`}
-                            className="rounded-[9px] border border-slate-200 bg-slate-50/60 p-3"
+                            className={`rounded-[8px] border border-[#E4E4E0] border-l-2 bg-[#FAF9F7] p-3 ${
+                              flag.severity === 'CRITICAL' ||
+                              flag.severity === 'HIGH'
+                                ? 'border-l-[#B42318]'
+                                : 'border-l-[#B54708]'
+                            }`}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-1.5">
-                              <span className="font-mono text-[10px] font-bold text-slate-700">
+                              <span className="pf-mono text-[11px] font-semibold text-[#111315]">
                                 {flag.code}
                               </span>
                               <StatusBadge value={flag.severity} />
                             </div>
-                            <div className="mt-1 text-[12px] font-semibold text-slate-900">
+                            <div className="mt-1 text-[12.5px] font-semibold text-[#111315]">
                               {flag.title}
                             </div>
-                            <p className="mt-1 text-[11px] leading-[1.5] text-slate-600">
+                            <p className="mt-1 text-[11.5px] leading-[1.45] text-[#4A4F55]">
                               {flag.detail}
                             </p>
                             {flag.financialImpactCents > 0 ? (
-                              <div className="pf-num mt-1.5 text-[11px] font-semibold text-red-700">
+                              <div className="pf-num mt-1.5 text-[11.5px] font-semibold text-[#B42318]">
                                 Disputed exposure:{' '}
                                 {formatCurrency(flag.financialImpactCents)}
                               </div>
@@ -1205,12 +1132,10 @@ export default function ThreeWayMatchAuditPage() {
                   )}
                 </div>
 
-                {/* Control Actions */}
-                <div className="mt-5 border-t border-slate-200/80 pt-4 print:hidden">
+                {/* Finance Control Decisions */}
+                <div className="mt-5 border-t border-[#EFEFEA] pt-4 print:hidden">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-slate-500">
-                      Finance control decision
-                    </span>
+                    <span className="pf-label">Finance control decision</span>
                     {selected.audit.decisionAction ? (
                       <StatusBadge value={selected.audit.decisionAction} />
                     ) : null}
@@ -1219,7 +1144,7 @@ export default function ThreeWayMatchAuditPage() {
                   {canDecide ? (
                     <>
                       <textarea
-                        className="pf-input mt-2.5 min-h-[62px] resize-y text-[11.5px]"
+                        className="pf-input mt-2.5 min-h-[60px] resize-y text-[12px]"
                         value={decisionNote}
                         onChange={(e) => setDecisionNote(e.target.value)}
                         placeholder="Optional audit note or override justification…"
@@ -1238,7 +1163,7 @@ export default function ThreeWayMatchAuditPage() {
                               note: decisionNote,
                             })
                           }
-                          className="pf-btn pf-btn-primary justify-center"
+                          className="pf-btn pf-btn-primary w-full"
                         >
                           <CheckIcon size={13} />
                           <span>Approve</span>
@@ -1257,7 +1182,7 @@ export default function ThreeWayMatchAuditPage() {
                               note: decisionNote,
                             })
                           }
-                          className="pf-btn justify-center"
+                          className="pf-btn w-full"
                         >
                           <ClockIcon size={13} />
                           <span>Hold</span>
@@ -1277,21 +1202,20 @@ export default function ThreeWayMatchAuditPage() {
                             note: decisionNote,
                           })
                         }
-                        className="pf-btn pf-btn-danger mt-2 w-full justify-center"
+                        className="pf-btn pf-btn-danger mt-2 w-full"
                       >
                         <AlertTriangleIcon size={13} />
                         <span>Flag &amp; Generate Dispute Note</span>
                       </button>
                     </>
                   ) : (
-                    <div className="mt-2.5 rounded-[9px] border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600">
+                    <div className="mt-2.5 rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] p-3 text-[12px] text-[#4A4F55]">
                       Viewing as{' '}
-                      <strong>
+                      <strong className="text-[#111315]">
                         {ROLE_LABELS[(user?.role as AppRole) ?? 'PROCUREMENT']}
                       </strong>
                       . Payment approval, hold, and formal dispute execution are
-                      restricted to <strong>Finance</strong> and{' '}
-                      <strong>Administrator</strong> roles.
+                      restricted to Finance and Administrator roles.
                     </div>
                   )}
 
@@ -1300,7 +1224,7 @@ export default function ThreeWayMatchAuditPage() {
                     <button
                       type="button"
                       onClick={() => setShowDisputeMemo((v) => !v)}
-                      className="text-[11px] font-semibold text-[#0d4f67] hover:underline"
+                      className="text-[12px] font-medium text-[#111315] hover:text-[#086646]"
                     >
                       {showDisputeMemo
                         ? 'Hide draft vendor dispute memo'
@@ -1308,9 +1232,9 @@ export default function ThreeWayMatchAuditPage() {
                     </button>
 
                     {showDisputeMemo ? (
-                      <div className="mt-2 rounded-[9px] border border-slate-200 bg-slate-50 p-3">
+                      <div className="mt-2 rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] p-3">
                         <div className="flex items-center justify-between gap-2 pb-2">
-                          <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">
+                          <span className="pf-label">
                             Draft vendor dispute notice
                           </span>
                           <button
@@ -1318,13 +1242,13 @@ export default function ThreeWayMatchAuditPage() {
                             onClick={() =>
                               copyDisputeMemo(selected.audit.aiDisputeDraft)
                             }
-                            className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-700 hover:border-slate-300"
+                            className="pf-btn pf-btn-sm"
                           >
                             <CopyIcon size={12} />
                             <span>Copy</span>
                           </button>
                         </div>
-                        <pre className="max-h-[240px] overflow-y-auto whitespace-pre-wrap font-mono text-[10.5px] leading-[1.5] text-slate-700">
+                        <pre className="pf-mono max-h-[240px] overflow-y-auto whitespace-pre-wrap text-[11px] leading-[1.55] text-[#26292E]">
                           {selected.audit.aiDisputeDraft}
                         </pre>
                       </div>
@@ -1333,7 +1257,6 @@ export default function ThreeWayMatchAuditPage() {
                 </div>
               </section>
 
-              {/* Interactive AI Audit Copilot */}
               <AuditCopilotPanel
                 key={selected.invoiceId}
                 invoiceId={selected.invoiceId}

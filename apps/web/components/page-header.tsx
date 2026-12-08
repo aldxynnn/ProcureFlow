@@ -12,9 +12,9 @@ export function PageHeader({
   meta?: React.ReactNode;
 }) {
   return (
-    <div className="pf-page-header">
+    <header className="pf-page-header">
       <div className="min-w-0">
-        <div className="pf-eyebrow">{eyebrow ?? 'ProcureFlow'}</div>
+        {eyebrow ? <div className="pf-eyebrow">{eyebrow}</div> : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h1 className="pf-page-title">{title}</h1>
           {meta}
@@ -23,7 +23,9 @@ export function PageHeader({
           <p className="pf-page-description">{description}</p>
         ) : null}
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
-    </div>
+      {action ? (
+        <div className="min-w-0 max-w-full shrink-0">{action}</div>
+      ) : null}
+    </header>
   );
 }

@@ -1,42 +1,36 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useAuth } from "../lib/auth";
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import { api } from "../lib/api";
-import { formatDateTime } from "../lib/format";
-import {
-  canAccessPath,
-  ROLE_LABELS,
-} from "../lib/permissions";
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { KeyboardEvent as ReactKeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from '../lib/auth';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '../lib/api';
+import { formatDateTime } from '../lib/format';
+import { canAccessPath, ROLE_LABELS } from '../lib/permissions';
 import {
   ArrowUpRightIcon,
   BellIcon,
   BuildingIcon,
+  CheckIcon,
   ChevronDownIcon,
+  CommandIcon,
   FileTextIcon,
   GridIcon,
+  LayersMatchIcon,
+  LogoutIcon,
   MenuIcon,
+  PlayBoltIcon,
   ReceiptIcon,
+  RefreshCwIcon,
   RepeatIcon,
+  SearchIcon,
   ShieldIcon,
   ShoppingCartIcon,
   WalletIcon,
-  LogoutIcon,
-  CheckIcon,
-  SearchIcon,
-  CommandIcon,
-  LayersMatchIcon,
-  RefreshCwIcon,
-  PlayBoltIcon,
-} from "./icons";
-import { BrandMark } from "./brand-logo";
+  XIcon,
+} from './icons';
+import { BrandMark } from './brand-logo';
 
 type NavItem = {
   label: string;
@@ -47,143 +41,90 @@ type NavItem = {
 };
 
 type OpenPopover =
-  | "sidebar-profile"
-  | "topbar-profile"
-  | "desktop-notifications"
-  | "mobile-notifications"
+  | 'sidebar-profile'
+  | 'desktop-notifications'
+  | 'mobile-notifications'
   | null;
 
 const nav: NavItem[] = [
   {
-    label: "Overview",
-    href: "/dashboard",
-    roles: [
-      "EMPLOYEE",
-      "MANAGER",
-      "PROCUREMENT",
-      "FINANCE",
-      "ADMIN",
-    ],
+    label: 'Overview',
+    href: '/dashboard',
+    roles: ['EMPLOYEE', 'MANAGER', 'PROCUREMENT', 'FINANCE', 'ADMIN'],
     icon: GridIcon,
-    group: "Workspace",
+    group: 'Workspace',
   },
   {
-    label: "Purchase requests",
-    href: "/requests",
-    roles: [
-      "EMPLOYEE",
-      "MANAGER",
-      "PROCUREMENT",
-      "ADMIN",
-    ],
+    label: 'Purchase requests',
+    href: '/requests',
+    roles: ['EMPLOYEE', 'MANAGER', 'PROCUREMENT', 'ADMIN'],
     icon: FileTextIcon,
-    group: "Workspace",
+    group: 'Workspace',
   },
   {
-    label: "RFQs",
-    href: "/rfqs",
-    roles: ["PROCUREMENT", "ADMIN"],
+    label: 'RFQs',
+    href: '/rfqs',
+    roles: ['PROCUREMENT', 'ADMIN'],
     icon: RepeatIcon,
-    group: "Source & buy",
+    group: 'Source & buy',
   },
   {
-    label: "Purchase orders",
-    href: "/orders",
-    roles: [
-      "PROCUREMENT",
-      "FINANCE",
-      "ADMIN",
-      "MANAGER",
-    ],
+    label: 'Purchase orders',
+    href: '/orders',
+    roles: ['PROCUREMENT', 'FINANCE', 'ADMIN', 'MANAGER'],
     icon: ShoppingCartIcon,
-    group: "Source & buy",
+    group: 'Source & buy',
   },
   {
-    label: "Invoices",
-    href: "/invoices",
-    roles: [
-      "FINANCE",
-      "PROCUREMENT",
-      "ADMIN",
-    ],
+    label: 'Invoices',
+    href: '/invoices',
+    roles: ['FINANCE', 'PROCUREMENT', 'ADMIN'],
     icon: ReceiptIcon,
-    group: "Source & buy",
+    group: 'Source & buy',
   },
   {
-    label: "3-Way Match Audit",
-    href: "/three-way-match",
-    roles: [
-      "FINANCE",
-      "PROCUREMENT",
-      "ADMIN",
-      "MANAGER",
-    ],
+    label: '3-Way Match Audit',
+    href: '/three-way-match',
+    roles: ['FINANCE', 'PROCUREMENT', 'ADMIN', 'MANAGER'],
     icon: LayersMatchIcon,
-    group: "Source & buy",
+    group: 'Source & buy',
   },
   {
-    label: "Vendors",
-    href: "/vendors",
-    roles: [
-      "PROCUREMENT",
-      "ADMIN",
-      "FINANCE",
-    ],
+    label: 'Vendors',
+    href: '/vendors',
+    roles: ['PROCUREMENT', 'ADMIN', 'FINANCE'],
     icon: BuildingIcon,
-    group: "Master data",
+    group: 'Master data',
   },
   {
-    label: "Budgets",
-    href: "/budgets",
-    roles: [
-      "EMPLOYEE",
-      "MANAGER",
-      "PROCUREMENT",
-      "FINANCE",
-      "ADMIN",
-    ],
+    label: 'Budgets',
+    href: '/budgets',
+    roles: ['EMPLOYEE', 'MANAGER', 'PROCUREMENT', 'FINANCE', 'ADMIN'],
     icon: WalletIcon,
-    group: "Master data",
+    group: 'Master data',
   },
   {
-    label: "Audit trail",
-    href: "/audit",
-    roles: [
-      "MANAGER",
-      "PROCUREMENT",
-      "FINANCE",
-      "ADMIN",
-    ],
+    label: 'Audit trail',
+    href: '/audit',
+    roles: ['MANAGER', 'PROCUREMENT', 'FINANCE', 'ADMIN'],
     icon: ShieldIcon,
-    group: "Governance",
+    group: 'Governance',
   },
   {
-    label: "Administration",
-    href: "/settings",
-    roles: ["ADMIN"],
+    label: 'Administration',
+    href: '/settings',
+    roles: ['ADMIN'],
     icon: ShieldIcon,
-    group: "Governance",
+    group: 'Governance',
   },
 ];
 
-const searchableRoutes: Array<
-  Pick<
-    NavItem,
-    "label" | "href" | "roles" | "group"
-  >
-> = nav.map(
-  ({
-    label,
-    href,
-    roles,
-    group,
-  }) => ({
-    label,
-    href,
-    roles,
-    group,
-  }),
-);
+const searchableRoutes = nav.map(({ label, href, roles, group }) => ({
+  label,
+  href,
+  roles,
+  group,
+}));
 
 function NotificationPanel({
   mobile = false,
@@ -198,15 +139,13 @@ function NotificationPanel({
 }) {
   return (
     <div
-      className={`pf-notif-panel ${
-        mobile ? "pf-notif-panel-mobile" : ""
-      }`}
+      className={`pf-notif-panel ${mobile ? 'pf-notif-panel-mobile' : ''}`}
     >
       <div className="pf-notif-head">
         <div>
           <strong>Notifications</strong>
           <span className="pf-num">
-            {unread ? `${unread} unread` : "All caught up"}
+            {unread ? `${unread} unread` : 'All caught up'}
           </span>
         </div>
 
@@ -223,7 +162,7 @@ function NotificationPanel({
             <button
               key={n.id}
               type="button"
-              className={`pf-notif-item ${!n.readAt ? "is-unread" : ""}`}
+              className={`pf-notif-item ${!n.readAt ? 'is-unread' : ''}`}
               onClick={() => {
                 if (!n.readAt) onMarkRead(n.id);
               }}
@@ -232,7 +171,7 @@ function NotificationPanel({
                 <BellIcon size={13} />
               </span>
 
-              <span className="min-w-0 text-left">
+              <span className="min-w-0 flex-1 text-left">
                 <strong>{n.title}</strong>
                 <small>{n.body}</small>
                 <em className="pf-num">{formatDateTime(n.createdAt)}</em>
@@ -240,8 +179,8 @@ function NotificationPanel({
 
               {!n.readAt ? (
                 <CheckIcon
-                  size={14}
-                  className="ml-auto shrink-0 text-slate-400"
+                  size={13}
+                  className="ml-auto shrink-0 text-[#086646]"
                 />
               ) : null}
             </button>
@@ -253,7 +192,6 @@ function NotificationPanel({
 }
 
 function ProfileMenu({
-  sidebar = false,
   initials,
   userName,
   userEmail,
@@ -262,7 +200,6 @@ function ProfileMenu({
   onClose,
   onLogout,
 }: {
-  sidebar?: boolean;
   initials: string;
   userName: string;
   userEmail: string;
@@ -272,11 +209,7 @@ function ProfileMenu({
   onLogout: () => Promise<void>;
 }) {
   return (
-    <div
-      className={`pf-profile-menu ${
-        sidebar ? "pf-profile-menu-sidebar" : ""
-      }`}
-    >
+    <div className="pf-profile-menu">
       <div className="pf-profile-head">
         <span className="pf-avatar">{initials}</span>
         <div className="min-w-0">
@@ -286,12 +219,12 @@ function ProfileMenu({
       </div>
 
       <div className="pf-profile-role">
-        <span>Current role</span>
+        <span>Active role</span>
         <strong>{roleLabel}</strong>
       </div>
 
       <div className="pf-profile-actions">
-        {userRole === "ADMIN" ? (
+        {userRole === 'ADMIN' ? (
           <Link
             href="/settings"
             className="pf-profile-item"
@@ -330,14 +263,41 @@ function SearchPalette({
   results,
   onSearchChange,
   onClose,
+  onSelectHref,
 }: {
   open: boolean;
   search: string;
-  results: Array<Pick<NavItem, "label" | "href" | "roles" | "group">>;
+  results: Array<Pick<NavItem, 'label' | 'href' | 'roles' | 'group'>>;
   onSearchChange: (value: string) => void;
   onClose: () => void;
+  onSelectHref: (href: string) => void;
 }) {
+  const [selectedIndex, setSelectedIndex] = useState(0);
+
   if (!open) return null;
+
+  const clampedIndex =
+    results.length > 0 ? Math.min(selectedIndex, results.length - 1) : 0;
+
+  function onInputKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
+    if (!results.length) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setSelectedIndex((curr) => (curr + 1) % results.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setSelectedIndex((curr) => (curr - 1 + results.length) % results.length);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      const target = results[clampedIndex];
+      if (target) {
+        onSelectHref(target.href);
+        onSearchChange('');
+        onClose();
+      }
+    }
+  }
+
   return (
     <div
       className="pf-command-overlay"
@@ -351,63 +311,67 @@ function SearchPalette({
       }}
     >
       <div className="pf-command-panel">
-        <div className="flex items-center gap-3 border-b border-slate-100 p-4">
-          <SearchIcon size={17} className="text-slate-400" />
+        <div className="flex items-center gap-3 border-b border-[#EFEFEA] px-4 py-3.5">
+          <SearchIcon size={16} className="shrink-0 text-[#6E737A]" />
           <input
             autoFocus
-            className="w-full border-0 bg-transparent text-[13px] outline-none"
+            className="w-full border-0 bg-transparent text-[13px] text-[#111315] outline-none placeholder:text-[#989DA4]"
             value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search workspace navigation…"
+            onChange={(event) => {
+              onSearchChange(event.target.value);
+              setSelectedIndex(0);
+            }}
+            onKeyDown={onInputKeyDown}
+            placeholder="Jump to module or control view…"
           />
           <kbd className="pf-command-kbd">ESC</kbd>
         </div>
 
-        <div className="p-2">
+        <div className="max-h-[340px] overflow-y-auto p-2">
           {!results.length ? (
-            <div className="p-7 text-center text-[11px] text-slate-500">
+            <div className="px-4 py-8 text-center text-[12.5px] text-[#6E737A]">
               No destinations match &ldquo;{search}&rdquo;.
             </div>
           ) : (
-            results.map((item) => (
+            results.map((item, idx) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => {
                   onClose();
-                  onSearchChange("");
+                  onSearchChange('');
                 }}
-                className="pf-command-item"
+                onMouseEnter={() => setSelectedIndex(idx)}
+                className={`pf-command-item ${
+                  idx === clampedIndex ? 'is-selected' : ''
+                }`}
               >
-                <span className="pf-kpi-icon">
-                  <CommandIcon size={14} />
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border border-[#E4E4E0] bg-[#FAF9F7] text-[#4A4F55]">
+                  <CommandIcon size={13} />
                 </span>
-                <span>
+                <span className="min-w-0">
                   <strong>{item.label}</strong>
-                  <small>{item.group ?? "Workspace"}</small>
+                  <small>{item.group}</small>
                 </span>
                 <ArrowUpRightIcon
                   size={14}
-                  className="ml-auto text-slate-400"
+                  className="ml-auto shrink-0 text-[#6E737A]"
                 />
               </Link>
             ))
           )}
         </div>
 
-        <div className="border-t border-slate-100 px-4 py-3 text-[10px] text-slate-400">
-          Use Ctrl K / ⌘ K to open search. Esc closes.
+        <div className="flex items-center justify-between border-t border-[#EFEFEA] bg-[#FAF9F7] px-4 py-2.5 text-[11px] text-[#6E737A]">
+          <span>↑↓ navigate · ↵ open</span>
+          <span className="pf-mono">⌘K / Ctrl+K</span>
         </div>
       </div>
     </div>
   );
 }
 
-export function AppShell({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export function AppShell({ children }: { children: React.ReactNode }) {
   const {
     user,
     loading,
@@ -418,25 +382,25 @@ export function AppShell({
   } = useAuth();
 
   const queryClient = useQueryClient();
-
   const pathname = usePathname();
   const router = useRouter();
 
-  const [mobileOpen, setMobileOpen] =
-    useState(false);
-  const [openPopover, setOpenPopover] =
-    useState<OpenPopover>(null);
-  const [searchOpen, setSearchOpen] =
-    useState(false);
-  const [search, setSearch] =
-    useState("");
-  const [demoBusy, setDemoBusy] =
-    useState<string | null>(null);
-  const [demoToast, setDemoToast] =
-    useState<{ text: string; tone: "ok" | "err" } | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [openPopover, setOpenPopover] = useState<OpenPopover>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [demoBusy, setDemoBusy] = useState<string | null>(null);
+  const [demoToast, setDemoToast] = useState<{
+    text: string;
+    tone: 'ok' | 'err';
+  } | null>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
 
-  const showDemoToast = (text: string, tone: "ok" | "err" = "ok", ms = 3000) => {
+  const showDemoToast = (
+    text: string,
+    tone: 'ok' | 'err' = 'ok',
+    ms = 3200,
+  ) => {
     setDemoToast({ text, tone });
     window.setTimeout(() => {
       setDemoToast((curr) => (curr?.text === text ? null : curr));
@@ -447,17 +411,17 @@ export function AppShell({
     if (!openPopover) return;
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target?.closest(".pf-popover-anchor, .pf-sidebar-footer")) {
+      if (target?.closest('.pf-popover-anchor, .pf-sidebar-footer')) {
         return;
       }
       setOpenPopover(null);
     };
-    document.addEventListener("mousedown", onPointerDown);
-    return () => document.removeEventListener("mousedown", onPointerDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
   }, [openPopover]);
 
   const demoStatus = useQuery({
-    queryKey: ["demo-status", user?.organizationId, user?.id, sessionEpoch],
+    queryKey: ['demo-status', user?.organizationId, user?.id, sessionEpoch],
     queryFn: api.demoStatus,
     enabled: !!user,
     staleTime: 60000,
@@ -466,44 +430,34 @@ export function AppShell({
   });
 
   const notifications = useQuery({
-    queryKey: ["notifications", user?.id, sessionEpoch],
+    queryKey: ['notifications', user?.id, sessionEpoch],
     queryFn: api.notifications,
     enabled: !!user,
     staleTime: 30000,
   });
 
   const organization = useQuery({
-    queryKey: ["organization", user?.organizationId, sessionEpoch],
+    queryKey: ['organization', user?.organizationId, sessionEpoch],
     queryFn: api.organization,
     enabled: !!user,
     staleTime: 60000,
   });
 
   const unread =
-    notifications.data?.filter(
-      (n: any) => !n.readAt,
-    ).length ?? 0;
+    notifications.data?.filter((n: any) => !n.readAt).length ?? 0;
 
   const markRead = useMutation({
-    mutationFn: (id: string) =>
-      api.readNotification(id),
+    mutationFn: (id: string) => api.readNotification(id),
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: ["notifications"],
-      }),
+      queryClient.invalidateQueries({ queryKey: ['notifications'] }),
   });
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/");
+      router.replace('/');
     }
-  }, [
-    loading,
-    user,
-    router,
-  ]);
+  }, [loading, user, router]);
 
-  // Route changes intentionally reset transient shell UI state.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMobileOpen(false);
@@ -512,116 +466,53 @@ export function AppShell({
   }, [pathname]);
 
   useEffect(() => {
-    if (
-      !loading &&
-      user &&
-      !canAccessPath(
-        user.role,
-        pathname,
-      )
-    ) {
-      router.replace("/dashboard");
+    if (!loading && user && !canAccessPath(user.role, pathname)) {
+      router.replace('/dashboard');
     }
-  }, [
-    loading,
-    user,
-    pathname,
-    router,
-  ]);
+  }, [loading, user, pathname, router]);
 
   useEffect(() => {
-    const onKey = (
-      e: KeyboardEvent,
-    ) => {
-      if (
-        (e.metaKey || e.ctrlKey) &&
-        e.key.toLowerCase() === "k"
-      ) {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-
         setOpenPopover(null);
-        setSearchOpen(
-          (value) => !value,
-        );
+        setSearchOpen((value) => !value);
       }
 
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         setSearchOpen(false);
         setOpenPopover(null);
         setMobileOpen(false);
       }
     };
 
-    window.addEventListener(
-      "keydown",
-      onKey,
-    );
-
-    return () => {
-      window.removeEventListener(
-        "keydown",
-        onKey,
-      );
-    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const links = useMemo(
-    () =>
-      nav.filter(
-        (item) =>
-          item.roles.includes(
-            user?.role ?? "",
-          ),
-      ),
+    () => nav.filter((item) => item.roles.includes(user?.role ?? '')),
     [user?.role],
   );
 
   const groups = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          links.map(
-            (link) => link.group,
-          ),
-        ),
-      ),
+    () => Array.from(new Set(links.map((link) => link.group))),
     [links],
   );
 
   const searchResults = useMemo(() => {
-    const query =
-      search
-        .trim()
-        .toLowerCase();
-
+    const query = search.trim().toLowerCase();
     return searchableRoutes
       .filter(
         (route) =>
-          route.roles.includes(
-            user?.role ?? "",
-          ) &&
-          route.label
-            .toLowerCase()
-            .includes(query),
+          route.roles.includes(user?.role ?? '') &&
+          route.label.toLowerCase().includes(query),
       )
       .slice(0, 8);
-  }, [
-    search,
-    user?.role,
-  ]);
+  }, [search, user?.role]);
 
-  const togglePopover = (
-    popover: Exclude<
-      OpenPopover,
-      null
-    >,
-  ) => {
-    setOpenPopover(
-      (current) =>
-        current === popover
-          ? null
-          : popover,
-    );
+  const togglePopover = (popover: Exclude<OpenPopover, null>) => {
+    setOpenPopover((current) => (current === popover ? null : popover));
   };
 
   const openSearch = () => {
@@ -633,55 +524,35 @@ export function AppShell({
     return (
       <div className="pf-loading-screen">
         <div className="pf-spinner" />
-
-        <span>
-          Loading workspace
-        </span>
+        <span>Loading workspace…</span>
       </div>
     );
   }
 
   if (!user) {
-    return (
-      <div className="pf-loading-screen">
-        Redirecting…
-      </div>
-    );
+    return <div className="pf-loading-screen">Redirecting…</div>;
   }
 
-  const current =
-    links.find(
-      (link) =>
-        pathname === link.href ||
-        pathname.startsWith(
-          `${link.href}/`,
-        ),
-    );
+  const current = links.find(
+    (link) => pathname === link.href || pathname.startsWith(`${link.href}/`),
+  );
 
   const initials = user.name
-    .split(" ")
+    .split(' ')
     .filter(Boolean)
-    .map(
-      (value) =>
-        value[0],
-    )
+    .map((value) => value[0])
     .slice(0, 2)
-    .join("")
+    .join('')
     .toUpperCase();
 
-  const orgName =
-    organization.data?.name ??
-    "Organization workspace";
-
+  const orgName = organization.data?.name ?? 'Organization workspace';
   const roleLabel =
-    ROLE_LABELS[
-      user.role as keyof typeof ROLE_LABELS
-    ] ?? user.role;
+    ROLE_LABELS[user.role as keyof typeof ROLE_LABELS] ?? user.role;
 
   const handleLogout = async () => {
     setOpenPopover(null);
     await logout();
-    router.replace("/");
+    router.replace('/');
   };
 
   const sidebar = (
@@ -691,30 +562,16 @@ export function AppShell({
           type="button"
           className="pf-sidebar-overlay"
           aria-label="Close navigation"
-          onClick={() =>
-            setMobileOpen(
-              false,
-            )
-          }
+          onClick={() => setMobileOpen(false)}
         />
       ) : null}
 
-      <aside
-        className={`pf-sidebar ${
-          mobileOpen
-            ? "is-open"
-            : ""
-        }`}
-      >
+      <aside className={`pf-sidebar ${mobileOpen ? 'is-open' : ''}`}>
         <div className="pf-sidebar-head">
           <Link
             href="/dashboard"
             className="pf-brand"
-            onClick={() =>
-              setMobileOpen(
-                false,
-              )
-            }
+            onClick={() => setMobileOpen(false)}
           >
             <span className="pf-sidebar-brand-logo">
               <BrandMark size={28} inverted />
@@ -722,193 +579,105 @@ export function AppShell({
 
             <span className="pf-sidebar-brand-copy">
               <strong className="pf-sidebar-brand-wordmark">
-                <span className="pf-brand-procure">
-                  Procure
-                </span>
-
-                <span className="pf-brand-flow">
-                  Flow
-                </span>
+                <span className="pf-brand-procure">Procure</span>
+                <span className="pf-brand-flow">Flow</span>
               </strong>
-
-              <small>
-                Procurement control
-              </small>
+              <small>Procurement control</small>
             </span>
           </Link>
 
           <button
             type="button"
             className="pf-mobile-close"
-            onClick={() =>
-              setMobileOpen(
-                false,
-              )
-            }
+            onClick={() => setMobileOpen(false)}
             aria-label="Close navigation"
           >
-            <MenuIcon
-              size={19}
-            />
+            <XIcon size={16} />
           </button>
         </div>
 
         <div className="pf-workspace-switcher">
           <div className="pf-workspace-icon">
-            <BuildingIcon
-              size={15}
-            />
+            <BuildingIcon size={14} />
           </div>
 
           <div className="min-w-0">
-            <div className="pf-workspace-label">
-              Workspace
-            </div>
-
+            <div className="pf-workspace-label">Workspace</div>
             <div className="pf-workspace-name" title={orgName}>
               {orgName}
             </div>
           </div>
 
-          <span
-            className="pf-workspace-status"
-            aria-hidden="true"
-          />
+          <span className="pf-workspace-status" aria-hidden="true" />
         </div>
 
-        <nav
-          className="pf-nav"
-          aria-label="Primary navigation"
-        >
-          {groups.map(
-            (group) => (
-              <div
-                key={group}
-                className="pf-nav-group"
-              >
-                <div className="pf-nav-caption">
-                  {group}
-                </div>
+        <nav className="pf-nav" aria-label="Primary navigation">
+          {groups.map((group) => (
+            <div key={group} className="pf-nav-group">
+              <div className="pf-nav-caption">{group}</div>
 
-                {links
-                  .filter(
-                    (item) =>
-                      item.group ===
-                      group,
-                  )
-                  .map(
-                    (link) => {
-                      const Icon =
-                        link.icon;
+              {links
+                .filter((item) => item.group === group)
+                .map((link) => {
+                  const Icon = link.icon;
+                  const active =
+                    pathname === link.href ||
+                    pathname.startsWith(`${link.href}/`);
 
-                      const active =
-                        pathname ===
-                          link.href ||
-                        pathname.startsWith(
-                          `${link.href}/`,
-                        );
-
-                      return (
-                        <Link
-                          key={
-                            link.href
-                          }
-                          href={
-                            link.href
-                          }
-                          aria-current={
-                            active
-                              ? "page"
-                              : undefined
-                          }
-                          className={`pf-nav-item ${
-                            active
-                              ? "is-active"
-                              : ""
-                          }`}
-                          onClick={() => {
-                            setOpenPopover(
-                              null,
-                            );
-                            setMobileOpen(
-                              false,
-                            );
-                          }}
-                        >
-                          <span className="pf-nav-icon">
-                            <Icon
-                              size={
-                                17
-                              }
-                            />
-                          </span>
-
-                          <span className="pf-nav-label">
-                            {
-                              link.label
-                            }
-                          </span>
-
-                          {active ? (
-                            <span
-                              className="pf-nav-active-mark"
-                              aria-hidden="true"
-                            />
-                          ) : null}
-                        </Link>
-                      );
-                    },
-                  )}
-              </div>
-            ),
-          )}
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      aria-current={active ? 'page' : undefined}
+                      className={`pf-nav-item ${active ? 'is-active' : ''}`}
+                      onClick={() => {
+                        setOpenPopover(null);
+                        setMobileOpen(false);
+                      }}
+                    >
+                      <span className="pf-nav-icon">
+                        <Icon size={16} />
+                      </span>
+                      <span className="pf-nav-label">{link.label}</span>
+                      {active ? (
+                        <span
+                          className="pf-nav-active-mark"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                    </Link>
+                  );
+                })}
+            </div>
+          ))}
         </nav>
 
         <div className="pf-sidebar-footer">
           <button
             type="button"
             className={`pf-user-card ${
-              openPopover ===
-              "sidebar-profile"
-                ? "is-open"
-                : ""
+              openPopover === 'sidebar-profile' ? 'is-open' : ''
             }`}
-            aria-expanded={
-              openPopover ===
-              "sidebar-profile"
-            }
-            onClick={() => {
-              togglePopover("sidebar-profile");
-            }}
+            aria-expanded={openPopover === 'sidebar-profile'}
+            onClick={() => togglePopover('sidebar-profile')}
           >
-            <span className="pf-avatar">
-              {initials}
-            </span>
+            <span className="pf-avatar">{initials}</span>
 
             <span className="min-w-0 text-left">
-              <strong>
-                {user.name}
-              </strong>
-
-              <small>
-                {roleLabel}
-              </small>
+              <strong>{user.name}</strong>
+              <small>{roleLabel}</small>
             </span>
 
             <ChevronDownIcon
-              size={16}
-              className={`ml-auto text-slate-500 transition ${
-                openPopover ===
-                "sidebar-profile"
-                  ? "rotate-180"
-                  : ""
+              size={15}
+              className={`ml-auto text-zinc-400 transition-transform ${
+                openPopover === 'sidebar-profile' ? 'rotate-180' : ''
               }`}
             />
           </button>
 
-          {openPopover === "sidebar-profile" ? (
+          {openPopover === 'sidebar-profile' ? (
             <ProfileMenu
-              sidebar
               initials={initials}
               userName={user.name}
               userEmail={user.email}
@@ -923,58 +692,31 @@ export function AppShell({
     </>
   );
 
-  const notificationButton = ({
-    mobile = false,
-  }: {
-    mobile?: boolean;
-  }) => {
-    const popover = mobile
-      ? "mobile-notifications"
-      : "desktop-notifications";
-
-    const active =
-      openPopover ===
-      popover;
+  const notificationButton = ({ mobile = false }: { mobile?: boolean }) => {
+    const popover = mobile ? 'mobile-notifications' : 'desktop-notifications';
+    const active = openPopover === popover;
 
     return (
       <div className="pf-popover-anchor">
         <button
           type="button"
-          className={`pf-icon-btn ${
-            active
-              ? "is-active"
-              : ""
-          }`}
-          aria-label={`Notifications${
-            unread
-              ? `, ${unread} unread`
-              : ""
-          }`}
+          className={`pf-icon-btn ${active ? 'is-active' : ''}`}
+          aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
           aria-expanded={active}
           onClick={() => {
-            togglePopover(
-              popover,
-            );
-
-            setSearchOpen(
-              false,
-            );
-
+            togglePopover(popover);
+            setSearchOpen(false);
             if (!mobile) {
-              setMobileOpen(
-                false,
-              );
+              setMobileOpen(false);
             }
           }}
         >
-          <BellIcon
-            size={18}
-          />
+          <BellIcon size={16} />
 
           {unread ? (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -right-[4px] -top-[4px] z-10 flex h-[16px] min-w-[16px] items-center justify-center rounded-full border-2 border-white bg-[#b54a4a] px-[3px] text-[8px] font-extrabold leading-none text-white shadow-[0_2px_5px_rgba(18,35,44,0.18)]"
+              className="pf-num pointer-events-none absolute -right-1 -top-1 z-10 flex h-4 min-w-[16px] items-center justify-center rounded-full border-2 border-white bg-[#B42318] px-1 text-[9px] font-bold leading-none text-white"
             >
               {unread}
             </span>
@@ -1001,48 +743,31 @@ export function AppShell({
         results={searchResults}
         onSearchChange={setSearch}
         onClose={() => setSearchOpen(false)}
+        onSelectHref={(href) => router.push(href)}
       />
 
-      <div className="pf-mobile-topbar">
+      <div className="pf-mobile-topbar print:hidden">
         <button
           type="button"
           className="pf-icon-btn"
           onClick={() => {
-            setMobileOpen(
-              true,
-            );
-            setOpenPopover(
-              null,
-            );
+            setMobileOpen(true);
+            setOpenPopover(null);
           }}
           aria-label="Open navigation"
         >
-          <MenuIcon
-            size={19}
-          />
+          <MenuIcon size={17} />
         </button>
 
         <Link
           href="/dashboard"
           className="pf-mobile-brand"
-          onClick={() =>
-            setOpenPopover(
-              null,
-            )
-          }
+          onClick={() => setOpenPopover(null)}
         >
-          <span className="pf-mobile-logo">
-            <BrandMark size={22} />
-          </span>
-
-          <span className="pf-mobile-wordmark">
-            <span className="pf-brand-procure">
-              Procure
-            </span>
-
-            <span className="pf-brand-flow">
-              Flow
-            </span>
+          <BrandMark size={24} />
+          <span>
+            <span className="text-[#111315]">Procure</span>
+            <span className="text-[#086646]">Flow</span>
           </span>
         </Link>
 
@@ -1053,14 +778,10 @@ export function AppShell({
             aria-label="Search"
             onClick={openSearch}
           >
-            <SearchIcon
-              size={17}
-            />
+            <SearchIcon size={16} />
           </button>
 
-          {notificationButton({
-            mobile: true,
-          })}
+          {notificationButton({ mobile: true })}
         </div>
       </div>
 
@@ -1071,16 +792,16 @@ export function AppShell({
           <div
             role="status"
             aria-live="polite"
-            className={`fixed bottom-5 right-5 z-[95] flex items-center gap-2 rounded-[10px] border px-3.5 py-2 text-[12px] font-medium text-white print:hidden ${
-              demoToast.tone === "err"
-                ? "border-red-900 bg-red-800"
-                : "border-slate-800 bg-slate-900"
+            className={`fixed bottom-5 right-5 z-[95] flex items-center gap-2 rounded-[8px] border px-3.5 py-2.5 text-[12.5px] font-medium text-white shadow-lg print:hidden ${
+              demoToast.tone === 'err'
+                ? 'border-[#912018] bg-[#B42318]'
+                : 'border-[#272A30] bg-[#141619]'
             }`}
           >
             <CheckIcon
               size={14}
               className={
-                demoToast.tone === "err" ? "text-red-200" : "text-emerald-400"
+                demoToast.tone === 'err' ? 'text-red-200' : 'text-[#34D399]'
               }
             />
             <span>{demoToast.text}</span>
@@ -1095,22 +816,26 @@ export function AppShell({
           >
             <div className="pf-demo-bar-left">
               <span className="pf-demo-pill">
-                <PlayBoltIcon size={11} />
+                <PlayBoltIcon size={10} />
                 <span>LIVE DEMO</span>
               </span>
               <span className="pf-demo-caption">
-                Isolated sandbox · Switch RBAC role instantly:
+                Isolated sandbox · Switch RBAC role:
               </span>
             </div>
 
-            <div className="pf-demo-roles" role="group" aria-label="Switch demo role">
+            <div
+              className="pf-demo-roles"
+              role="group"
+              aria-label="Switch demo role"
+            >
               {(
                 [
-                  ["ADMIN", "Admin"],
-                  ["FINANCE", "Finance Approver"],
-                  ["PROCUREMENT", "Procurement"],
-                  ["MANAGER", "Manager"],
-                  ["EMPLOYEE", "Requester"],
+                  ['ADMIN', 'Admin'],
+                  ['FINANCE', 'Finance Approver'],
+                  ['PROCUREMENT', 'Procurement'],
+                  ['MANAGER', 'Manager'],
+                  ['EMPLOYEE', 'Requester'],
                 ] as const
               ).map(([roleKey, shortLabel]) => {
                 const isCurrent = user.role === roleKey;
@@ -1126,15 +851,19 @@ export function AppShell({
                       try {
                         await switchDemoRole(roleKey);
                         if (!canAccessPath(roleKey, pathname)) {
-                          router.replace("/dashboard");
+                          router.replace('/dashboard');
                         }
-                        showDemoToast(`Switched active role to ${shortLabel}.`, "ok", 2800);
+                        showDemoToast(
+                          `Switched active role to ${shortLabel}.`,
+                          'ok',
+                          2800,
+                        );
                       } catch (err) {
                         showDemoToast(
                           err instanceof Error
                             ? err.message
-                            : "Unable to switch demo role.",
-                          "err",
+                            : 'Unable to switch demo role.',
+                          'err',
                           3600,
                         );
                       } finally {
@@ -1142,10 +871,10 @@ export function AppShell({
                       }
                     }}
                     className={`pf-demo-role-btn ${
-                      isCurrent ? "is-active" : ""
+                      isCurrent ? 'is-active' : ''
                     }`}
                   >
-                    {demoBusy === roleKey ? "Switching…" : shortLabel}
+                    {demoBusy === roleKey ? 'Switching…' : shortLabel}
                   </button>
                 );
               })}
@@ -1157,16 +886,20 @@ export function AppShell({
                 disabled={Boolean(demoBusy)}
                 onClick={async () => {
                   if (demoBusy) return;
-                  setDemoBusy("RESET");
+                  setDemoBusy('RESET');
                   try {
                     await resetDemoData();
-                    showDemoToast("Demo workspace reset to clean baseline data.", "ok", 3200);
+                    showDemoToast(
+                      'Demo workspace reset to clean baseline data.',
+                      'ok',
+                      3200,
+                    );
                   } catch (err) {
                     showDemoToast(
                       err instanceof Error
                         ? err.message
-                        : "Unable to reset demo workspace.",
-                      "err",
+                        : 'Unable to reset demo workspace.',
+                      'err',
                       3600,
                     );
                   } finally {
@@ -1177,133 +910,47 @@ export function AppShell({
               >
                 <RefreshCwIcon size={12} />
                 <span>
-                  {demoBusy === "RESET" ? "Resetting…" : "Reset Demo Data"}
+                  {demoBusy === 'RESET' ? 'Resetting…' : 'Reset Demo Data'}
                 </span>
               </button>
             </div>
           </div>
         ) : null}
 
-        <header className="pf-topbar">
+        <header className="pf-topbar print:hidden">
           <div className="flex min-w-0 items-center gap-3">
             <div className="pf-breadcrumb">
-              <span>
-                Workspace
-              </span>
-
-              <span>
-                /
-              </span>
-
-              <strong>
-                {current?.label ??
-                  "Overview"}
-              </strong>
+              <span className="truncate">{orgName}</span>
+              <span aria-hidden="true">/</span>
+              <strong>{current?.label ?? 'Overview'}</strong>
             </div>
+            <span className="rounded-[5px] border border-[#E4E4E0] bg-[#FAF9F7] px-2 py-0.5 text-[11px] font-medium text-[#4A4F55]">
+              {roleLabel}
+            </span>
           </div>
 
           <div className="pf-topbar-right">
             <button
               type="button"
               className="pf-search"
-              onClick={
-                openSearch
-              }
+              onClick={openSearch}
             >
               <span className="flex items-center gap-2">
-                <SearchIcon
-                  size={14}
-                  className="text-slate-400"
-                />
-
-                Search workspace
+                <SearchIcon size={13} className="text-[#6E737A]" />
+                <span>Search workspace…</span>
               </span>
-
-              <kbd>
-                ⌘ K
-              </kbd>
+              <kbd>⌘ K</kbd>
             </button>
 
-            {notificationButton({
-              mobile: false,
-            })}
-
-            <div className="pf-popover-anchor">
-              <button
-                type="button"
-                className={`pf-topbar-user ${
-                  openPopover ===
-                  "topbar-profile"
-                    ? "is-open"
-                    : ""
-                }`}
-                aria-expanded={
-                  openPopover ===
-                  "topbar-profile"
-                }
-                onClick={() => {
-                  togglePopover(
-                    "topbar-profile",
-                  );
-
-                  setMobileOpen(
-                    false,
-                  );
-
-                  setSearchOpen(
-                    false,
-                  );
-                }}
-              >
-                <span className="pf-avatar pf-avatar-sm">
-                  {
-                    initials
-                  }
-                </span>
-
-                <span className="hidden xl:block">
-                  <strong>
-                    {
-                      user.name
-                    }
-                  </strong>
-
-                  <small>
-                    {
-                      roleLabel
-                    }
-                  </small>
-                </span>
-
-                <ChevronDownIcon
-                  size={14}
-                  className={`text-slate-400 transition ${
-                    openPopover ===
-                    "topbar-profile"
-                      ? "rotate-180"
-                      : ""
-                  }`}
-                />
-              </button>
-
-              {openPopover === "topbar-profile" ? (
-                <ProfileMenu
-                  initials={initials}
-                  userName={user.name}
-                  userEmail={user.email}
-                  userRole={user.role}
-                  roleLabel={roleLabel}
-                  onClose={() => setOpenPopover(null)}
-                  onLogout={handleLogout}
-                />
-              ) : null}
-            </div>
+            {notificationButton({ mobile: false })}
           </div>
         </header>
 
         <main className="pf-content">
           {canAccessPath(user.role, pathname) ? (
-            <div key={`${user.organizationId}:${user.id}:${user.role}:${sessionEpoch}`}>
+            <div
+              key={`${user.organizationId}:${user.id}:${user.role}:${sessionEpoch}`}
+            >
               {children}
             </div>
           ) : (

@@ -1,26 +1,26 @@
-"use client";
+'use client';
 
-import { FormEvent, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { api } from "../../../../lib/api";
-import { useAuth } from "../../../../lib/auth";
-import { PageHeader } from "../../../../components/page-header";
-import { ErrorNotice } from "../../../../components/notice";
+import { FormEvent, useMemo, useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { api } from '../../../../lib/api';
+import { useAuth } from '../../../../lib/auth';
+import { PageHeader } from '../../../../components/page-header';
+import { ErrorNotice } from '../../../../components/notice';
 import {
   ArrowUpRightIcon,
   PlusIcon,
   XIcon,
-} from "../../../../components/icons";
-import { formatCurrency } from "../../../../lib/format";
+} from '../../../../components/icons';
+import { formatCurrency } from '../../../../lib/format';
 
 const emptyItem = {
-  description: "",
-  unit: "ea",
-  quantity: "1",
-  estimatedUnitPrice: "",
-  notes: "",
+  description: '',
+  unit: 'ea',
+  quantity: '1',
+  estimatedUnitPrice: '',
+  notes: '',
 };
 
 export default function NewRequestPage() {
@@ -28,22 +28,22 @@ export default function NewRequestPage() {
   const { user } = useAuth();
 
   const org = useQuery({
-    queryKey: ["organization"],
+    queryKey: ['organization'],
     queryFn: api.organization,
   });
 
   const budgets = useQuery({
-    queryKey: ["budgets"],
+    queryKey: ['budgets'],
     queryFn: api.budgets,
   });
 
-  const [title, setTitle] = useState("");
-  const [budgetId, setBudgetId] = useState("");
-  const [justification, setJustification] = useState("");
-  const [neededBy, setNeededBy] = useState("");
+  const [title, setTitle] = useState('');
+  const [budgetId, setBudgetId] = useState('');
+  const [justification, setJustification] = useState('');
+  const [neededBy, setNeededBy] = useState('');
   const [items, setItems] = useState([{ ...emptyItem }]);
 
-  const departmentId = user?.departmentId ?? "";
+  const departmentId = user?.departmentId ?? '';
 
   const create = useMutation({
     mutationFn: () =>
@@ -68,9 +68,7 @@ export default function NewRequestPage() {
     () =>
       items.reduce(
         (sum, i) =>
-          sum +
-          (Number(i.quantity) || 0) *
-            (Number(i.estimatedUnitPrice) || 0),
+          sum + (Number(i.quantity) || 0) * (Number(i.estimatedUnitPrice) || 0),
         0,
       ),
     [items],
@@ -82,9 +80,7 @@ export default function NewRequestPage() {
     value: string,
   ) =>
     setItems((xs) =>
-      xs.map((x, i) =>
-        i === index ? { ...x, [key]: value } : x,
-      ),
+      xs.map((x, i) => (i === index ? { ...x, [key]: value } : x)),
     );
 
   const ready = Boolean(
@@ -103,11 +99,11 @@ export default function NewRequestPage() {
   );
 
   return (
-    <div className="max-w-[1100px]">
+    <div className="max-w-[1040px]">
       <PageHeader
-        eyebrow="Purchase requests / New"
+        eyebrow="Purchase requests · New"
         title="Create a purchase request"
-        description="Start with the business need. The request becomes the traceable baseline for approval, sourcing and the eventual purchase order."
+        description="Define the business need and item baseline used for manager approval, supplier sourcing, and purchase order commitment."
         action={
           <Link href="/requests" className="pf-btn">
             Back to requests
@@ -117,34 +113,25 @@ export default function NewRequestPage() {
 
       {org.error || budgets.error ? (
         <div className="mb-4">
-          <ErrorNotice
-            message={(org.error || budgets.error)!.message}
-          />
+          <ErrorNotice message={(org.error || budgets.error)!.message} />
         </div>
       ) : null}
 
       <form
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
-
-          if (ready) {
-            create.mutate();
-          }
+          if (ready) create.mutate();
         }}
       >
         <section className="pf-panel p-5 md:p-6">
-          <div className="pf-section-head">
+          <div className="flex items-start justify-between gap-3 border-b border-[#EFEFEA] pb-4">
             <div>
-              <div className="pf-card-title">
-                Request context
-              </div>
-              <div className="pf-card-subtitle">
-                Department ownership, budget allocation and business
-                justification.
-              </div>
+              <h2 className="pf-card-title">Request context</h2>
+              <p className="pf-card-subtitle">
+                Department ownership, budget allocation, and business case.
+              </p>
             </div>
-
-            <span className="pf-step-dot">01</span>
+            <span className="pf-step-dot pf-mono">01</span>
           </div>
 
           <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -169,9 +156,7 @@ export default function NewRequestPage() {
                 onChange={() => undefined}
               >
                 {org.data?.departments
-                  ?.filter(
-                    (d: any) => d.id === user?.departmentId,
-                  )
+                  ?.filter((d: any) => d.id === user?.departmentId)
                   .map((d: any) => (
                     <option key={d.id} value={d.id}>
                       {d.name} · {d.code}
@@ -179,9 +164,7 @@ export default function NewRequestPage() {
                   ))}
 
                 {!user?.departmentId ? (
-                  <option value="">
-                    No department assigned
-                  </option>
+                  <option value="">No department assigned</option>
                 ) : null}
               </select>
             </label>
@@ -195,7 +178,6 @@ export default function NewRequestPage() {
                 disabled={budgets.isLoading}
               >
                 <option value="">No budget selected</option>
-
                 {budgets.data?.map((b: any) => (
                   <option key={b.id} value={b.id}>
                     {b.name} · FY {b.fiscalYear}
@@ -207,7 +189,7 @@ export default function NewRequestPage() {
             <label className="pf-field">
               <span>Needed by</span>
               <input
-                className="pf-input"
+                className="pf-input pf-num"
                 type="date"
                 min={new Date().toISOString().slice(0, 10)}
                 value={neededBy}
@@ -219,32 +201,27 @@ export default function NewRequestPage() {
               <span>Business justification</span>
               <textarea
                 required
-                className="pf-input min-h-[120px] resize-y"
+                className="pf-input min-h-[110px] resize-y"
                 value={justification}
-                onChange={(e) =>
-                  setJustification(e.target.value)
-                }
-                placeholder="Describe the outcome, urgency, operational requirement or business case."
+                onChange={(e) => setJustification(e.target.value)}
+                placeholder="Describe the operational requirement, urgency, or expected outcome."
               />
             </label>
           </div>
         </section>
 
         <section className="pf-panel mt-4 p-5 md:p-6">
-          <div className="pf-section-head">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EFEFEA] pb-4">
             <div>
-              <div className="pf-card-title">
-                Requested items
-              </div>
-              <div className="pf-card-subtitle">
-                Use the same units and quantity assumptions procurement will
-                compare against supplier quotations.
-              </div>
+              <h2 className="pf-card-title">Requested items</h2>
+              <p className="pf-card-subtitle">
+                Quantities and units used for supplier RFQ comparison.
+              </p>
             </div>
 
             <div className="text-right">
               <div className="pf-label">Estimated value</div>
-              <div className="pf-num mt-1 text-[20px] font-[760] tracking-[-.035em]">
+              <div className="pf-num mt-1 text-[20px] font-semibold tracking-[-0.03em] text-[#111315]">
                 {formatCurrency(total * 100)}
               </div>
             </div>
@@ -252,12 +229,15 @@ export default function NewRequestPage() {
 
           <div className="mt-5 space-y-3">
             {items.map((item, index) => (
-              <div key={index} className="pf-line-item">
-                <div className="pf-line-number">
-                  {String(index + 1).padStart(2, "0")}
+              <div
+                key={index}
+                className="flex flex-col gap-3 rounded-[9px] border border-[#E4E4E0] bg-[#FAF9F7] p-4 sm:flex-row sm:items-start"
+              >
+                <div className="pf-step-dot pf-mono">
+                  {String(index + 1).padStart(2, '0')}
                 </div>
 
-                <div className="grid flex-1 gap-3 md:grid-cols-[1.7fr_.5fr_.7fr] md:items-end">
+                <div className="grid flex-1 gap-3 md:grid-cols-[1.6fr_.5fr_.7fr]">
                   <label className="pf-field">
                     <span>Description</span>
                     <input
@@ -265,11 +245,7 @@ export default function NewRequestPage() {
                       className="pf-input"
                       value={item.description}
                       onChange={(e) =>
-                        updateItem(
-                          index,
-                          "description",
-                          e.target.value,
-                        )
+                        updateItem(index, 'description', e.target.value)
                       }
                       placeholder="Item or service"
                     />
@@ -282,11 +258,7 @@ export default function NewRequestPage() {
                       className="pf-input"
                       value={item.unit}
                       onChange={(e) =>
-                        updateItem(
-                          index,
-                          "unit",
-                          e.target.value,
-                        )
+                        updateItem(index, 'unit', e.target.value)
                       }
                       placeholder="ea"
                     />
@@ -302,19 +274,13 @@ export default function NewRequestPage() {
                       step="0.0001"
                       value={item.quantity}
                       onChange={(e) =>
-                        updateItem(
-                          index,
-                          "quantity",
-                          e.target.value,
-                        )
+                        updateItem(index, 'quantity', e.target.value)
                       }
                     />
                   </label>
 
-                  <label className="pf-field md:col-span-3">
-                    <span>
-                      Estimated unit price (IDR)
-                    </span>
+                  <label className="pf-field md:col-span-2">
+                    <span>Estimated unit price (IDR)</span>
                     <input
                       required
                       className="pf-input pf-num"
@@ -323,33 +289,24 @@ export default function NewRequestPage() {
                       step="1"
                       value={item.estimatedUnitPrice}
                       onChange={(e) =>
-                        updateItem(
-                          index,
-                          "estimatedUnitPrice",
-                          e.target.value,
-                        )
+                        updateItem(index, 'estimatedUnitPrice', e.target.value)
                       }
                       placeholder="0"
                     />
-                    <span className="mt-1 block text-[9px] font-normal normal-case tracking-normal text-slate-400">
-                      Enter the amount in whole rupiah; the API stores money
-                      in minor units.
+                    <span className="mt-0.5 text-[11px] font-normal text-[#6E737A]">
+                      Whole IDR unit price.
                     </span>
                   </label>
 
-                  <label className="pf-field md:col-span-3">
+                  <label className="pf-field">
                     <span>Item notes</span>
                     <input
                       className="pf-input"
                       value={item.notes}
                       onChange={(e) =>
-                        updateItem(
-                          index,
-                          "notes",
-                          e.target.value,
-                        )
+                        updateItem(index, 'notes', e.target.value)
                       }
-                      placeholder="Optional specifications, model, service scope…"
+                      placeholder="Optional specifications…"
                     />
                   </label>
                 </div>
@@ -357,15 +314,13 @@ export default function NewRequestPage() {
                 {items.length > 1 ? (
                   <button
                     type="button"
-                    className="pf-icon-btn"
+                    className="pf-icon-btn shrink-0"
                     onClick={() =>
-                      setItems((xs) =>
-                        xs.filter((_, i) => i !== index),
-                      )
+                      setItems((xs) => xs.filter((_, i) => i !== index))
                     }
                     aria-label="Remove item"
                   >
-                    <XIcon size={15} />
+                    <XIcon size={14} />
                   </button>
                 ) : null}
               </div>
@@ -375,15 +330,10 @@ export default function NewRequestPage() {
           <button
             type="button"
             className="pf-btn mt-4"
-            onClick={() =>
-              setItems((xs) => [
-                ...xs,
-                { ...emptyItem },
-              ])
-            }
+            onClick={() => setItems((xs) => [...xs, { ...emptyItem }])}
           >
-            <PlusIcon size={14} />
-            Add another item
+            <PlusIcon size={13} />
+            <span>Add another item</span>
           </button>
         </section>
 
@@ -394,8 +344,8 @@ export default function NewRequestPage() {
         ) : null}
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-[10px] text-slate-400">
-            You can add supporting documents after the request is created.
+          <div className="text-[12px] text-[#6E737A]">
+            Supporting documents can be attached after the request is created.
           </div>
 
           <div className="flex items-center gap-2">
@@ -404,14 +354,16 @@ export default function NewRequestPage() {
             </Link>
 
             <button
+              type="submit"
               className="pf-btn pf-btn-primary"
               disabled={!ready || create.isPending}
             >
               {create.isPending ? (
-                "Creating request…"
+                'Creating request…'
               ) : (
                 <>
-                  Create request <ArrowUpRightIcon size={14} />
+                  <span>Create request</span>
+                  <ArrowUpRightIcon size={13} />
                 </>
               )}
             </button>

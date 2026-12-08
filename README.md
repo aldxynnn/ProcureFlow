@@ -3,14 +3,14 @@
   <p><strong>Enterprise multi-tenant Source-to-Pay, Spend Governance, and Gemini 4 AI 3-Way Match &amp; Anomaly Audit platform.</strong></p>
 </div>
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-procureflow--hq.vercel.app-0B3B4E?style=flat-square&logo=vercel&logoColor=white)](https://procureflow-hq.vercel.app)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-procureflow--hq.vercel.app-141619?style=flat-square&logo=vercel&logoColor=white)](https://procureflow-hq.vercel.app)
 [![ProcureFlow CI](https://img.shields.io/github/actions/workflow/status/aldxynnn/ProcureFlow/ci.yml?branch=main&style=flat-square&label=CI%20Pipeline)](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/Release-v2.0.0-0B3B4E?style=flat-square)](https://github.com/aldxynnn/ProcureFlow)
-[![Gemini 4 AI](https://img.shields.io/badge/AI-Gemini%204%20Hydrogen-1d4ed8?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev)
-[![Next.js](https://img.shields.io/badge/Next.js-16.5-0f172a?style=flat-square&logo=next.js)](https://nextjs.org)
-[![NestJS](https://img.shields.io/badge/NestJS-11.2-0f172a?style=flat-square&logo=nestjs)](https://nestjs.org)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20Prisma-0B3B4E?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![License: MIT](https://img.shields.io/badge/License-MIT-0f766e?style=flat-square)](LICENSE)
+[![Release](https://img.shields.io/badge/Release-v2.0.0-141619?style=flat-square)](https://github.com/aldxynnn/ProcureFlow)
+[![Gemini 4 AI](https://img.shields.io/badge/AI-Gemini%204%20Hydrogen-086646?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev)
+[![Next.js](https://img.shields.io/badge/Next.js-16.5-141619?style=flat-square&logo=next.js)](https://nextjs.org)
+[![NestJS](https://img.shields.io/badge/NestJS-11.2-141619?style=flat-square&logo=nestjs)](https://nestjs.org)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20Prisma-141619?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-086646?style=flat-square)](LICENSE)
 
 > **Instant Evaluator Experience:** Open **[procureflow-hq.vercel.app](https://procureflow-hq.vercel.app)** and click **Try Live Demo (One-Click)** — zero signup, zero email verification, and zero credentials required. Test the full **AI OCR PDF upload → Instant 3-Way Match Preview**, **Interactive AI Audit Copilot**, **Async Batch Audit Queue**, and live **RBAC role switching** across **Admin**, **Finance Approver**, **Procurement**, **Manager**, and **Requester** in an isolated enterprise sandbox.
 
@@ -20,15 +20,15 @@
 
 | Executive Overview & Spend Control | AI 3-Way Match & Anomaly Audit |
 | --- | --- |
-| ![Executive Overview Dashboard](docs/screenshots/dashboard.png)<br />*Role-scoped executive overview with real-time KPIs, `tabular-nums` budget utilization, and live Demo Mode RBAC switcher.* | ![AI 3-Way Match and Anomaly Audit](docs/screenshots/ai-three-way-match.png)<br />*Side-by-side PO ↔ GRN ↔ Invoice line reconciliation, risk score gauge (`0–100`), anomaly flags, async batch queue, and one-click finance controls.* |
+| ![Executive Overview Dashboard](docs/screenshots/dashboard.png)<br />*Role-scoped executive ledger with unified KPI strip, dual-segment budget utilization bars (`Verified` + `Committed`), and dark RBAC sandbox switcher.* | ![AI 3-Way Match and Anomaly Audit](docs/screenshots/ai-three-way-match.png)<br />*High-density exception queue, side-by-side PO ↔ GRN ↔ Invoice line matrix, linear risk meter (`0–100`), anomaly flags, and one-click finance controls.* |
 
 | Multimodal Invoice OCR & AI Audit Copilot | Purchase Orders & Goods Receipt Execution |
 | --- | --- |
-| ![Multimodal Invoice OCR and Audit Copilot](docs/screenshots/ai-ocr-copilot.png)<br />*One-click sample anomaly PDF OCR extraction with per-field confidence scores, instant 3-way variance preview, and grounded Audit Copilot drawer.* | ![Procurement Workflow and Purchase Orders](docs/screenshots/procurement-workflow.png)<br />*End-to-end PO lifecycle with segregation-of-duties approval, status filters, budget commitment locks, and partial/full GRN capture.* |
+| ![Multimodal Invoice OCR and Audit Copilot](docs/screenshots/ai-ocr-copilot.png)<br />*One-click sample anomaly PDF OCR extraction via `gemini-4-hydrogen` with per-field confidence scores, instant 3-way variance preview, and editable line mapping.* | ![Procurement Workflow and Purchase Orders](docs/screenshots/procurement-workflow.png)<br />*Master-detail PO register and selected order workbench with segregation-of-duties approval, delivery tracking, and partial/full GRN capture.* |
 
 | One-Click Demo & Multi-Tenant Sign-In |
 | --- |
-| ![One-Click Demo Login](docs/screenshots/demo-login.png)<br />*Geometric brand identity with zero-friction One-Click Live Demo entry alongside isolated workspace onboarding.* |
+| ![One-Click Demo Login](docs/screenshots/demo-login.png)<br />*Carbon-and-alabaster split workspace entry featuring a live 3-way match verification preview alongside zero-friction One-Click Live Demo access.* |
 
 ---
 

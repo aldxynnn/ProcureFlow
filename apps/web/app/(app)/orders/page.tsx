@@ -11,14 +11,26 @@ import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
 import { ErrorNotice, EmptyNotice } from '../../../components/notice';
 import { AttachmentPanel } from '../../../components/attachment-panel';
-import { ArrowUpRightIcon, CheckIcon, ReceiptIcon, SearchIcon, ShoppingCartIcon } from '../../../components/icons';
+import {
+  ArrowUpRightIcon,
+  CheckIcon,
+  ReceiptIcon,
+  SearchIcon,
+  ShoppingCartIcon,
+} from '../../../components/icons';
 
 export default function OrdersPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const orders = useQuery({ queryKey: ['orders'], queryFn: api.orders });
-  const rfqs = useQuery({ queryKey: ['rfqs'], queryFn: api.rfqs, enabled: user?.role === 'PROCUREMENT' || user?.role === 'ADMIN' });
+  const rfqs = useQuery({
+    queryKey: ['rfqs'],
+    queryFn: api.rfqs,
+    enabled: user?.role === 'PROCUREMENT' || user?.role === 'ADMIN',
+  });
+
   const [createQuoteId, setCreateQuoteId] = useState('');
+  const [selectedPoId, setSelectedPoId] = useState('');
   const [receiptPoId, setReceiptPoId] = useState('');
   const [receiptNumber, setReceiptNumber] = useState('');
   const [receiptNote, setReceiptNote] = useState('');
@@ -38,27 +50,58 @@ export default function OrdersPage() {
 
   const create = useMutation({
     mutationFn: () => api.createOrder(createQuoteId),
-    onSuccess: async () => { setCreateQuoteId(''); await invalidate(); },
+    onSuccess: async (created: any) => {
+      setCreateQuoteId('');
+      if (created?.id) setSelectedPoId(created.id);
+      await invalidate();
+    },
   });
-  const approve = useMutation({ mutationFn: (id: string) => api.approveOrder(id), onSuccess: invalidate });
-  const issue = useMutation({ mutationFn: (id: string) => api.issueOrder(id), onSuccess: invalidate });
+
+  const approve = useMutation({
+    mutationFn: (id: string) => api.approveOrder(id),
+    onSuccess: invalidate,
+  });
+
+  const issue = useMutation({
+    mutationFn: (id: string) => api.issueOrder(id),
+    onSuccess: invalidate,
+  });
+
   const receipt = useMutation({
-    mutationFn: (id: string) => api.createReceipt(id, {
-      receiptNumber: receiptNumber.trim() || undefined,
-      note: receiptNote.trim() || undefined,
-      items: Object.entries(receiptItems)
-        .filter(([, value]) => Number(value) > 0)
-        .map(([purchaseOrderItemId, quantityReceived]) => ({ purchaseOrderItemId, quantityReceived: Number(quantityReceived) })),
-    }),
-    onSuccess: async () => { setReceiptPoId(''); setReceiptNumber(''); setReceiptNote(''); setReceiptItems({}); await invalidate(); },
+    mutationFn: (id: string) =>
+      api.createReceipt(id, {
+        receiptNumber: receiptNumber.trim() || undefined,
+        note: receiptNote.trim() || undefined,
+        items: Object.entries(receiptItems)
+          .filter(([, value]) => Number(value) > 0)
+          .map(([purchaseOrderItemId, quantityReceived]) => ({
+            purchaseOrderItemId,
+            quantityReceived: Number(quantityReceived),
+          })),
+      }),
+    onSuccess: async () => {
+      setReceiptPoId('');
+      setReceiptNumber('');
+      setReceiptNote('');
+      setReceiptItems({});
+      await invalidate();
+    },
   });
 
   const selectedQuotes = useMemo(() => {
-    const existing = new Set((orders.data ?? []).map((po: any) => po.sourceQuote?.id).filter(Boolean));
-    return (rfqs.data ?? []).flatMap((rfq: any) => (rfq.quotes ?? [])
-      .filter((quote: any) => quote.status === 'SELECTED' && !existing.has(quote.id))
-      .map((quote: any) => ({ rfq, quote })));
+    const existing = new Set(
+      (orders.data ?? []).map((po: any) => po.sourceQuote?.id).filter(Boolean),
+    );
+    return (rfqs.data ?? []).flatMap((rfq: any) =>
+      (rfq.quotes ?? [])
+        .filter(
+          (quote: any) =>
+            quote.status === 'SELECTED' && !existing.has(quote.id),
+        )
+        .map((quote: any) => ({ rfq, quote })),
+    );
   }, [rfqs.data, orders.data]);
+
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (orders.data ?? []).filter((po: any) => {
@@ -72,50 +115,536 @@ export default function OrdersPage() {
     });
   }, [orders.data, statusFilter, search]);
 
-  const allErrors = [orders.error, create.error, approve.error, issue.error, receipt.error].filter(Boolean) as Error[];
-  const canApprove = user?.role === 'MANAGER' || user?.role === 'FINANCE' || user?.role === 'ADMIN';
+  const activePo = useMemo(() => {
+    if (selectedPoId) {
+      const found = filteredOrders.find((po: any) => po.id === selectedPoId);
+      if (found) return found;
+    }
+    return filteredOrders[0] ?? null;
+  }, [filteredOrders, selectedPoId]);
+
+  const allErrors = [
+    orders.error,
+    create.error,
+    approve.error,
+    issue.error,
+    receipt.error,
+  ].filter(Boolean) as Error[];
+
+  const canApprove =
+    user?.role === 'MANAGER' ||
+    user?.role === 'FINANCE' ||
+    user?.role === 'ADMIN';
   const canIssue = user?.role === 'PROCUREMENT' || user?.role === 'ADMIN';
   const canReceive = user?.role === 'PROCUREMENT' || user?.role === 'ADMIN';
 
+  const activeOutstanding = activePo
+    ? activePo.items.reduce(
+        (sum: number, item: any) =>
+          sum +
+          Math.max(0, Number(item.quantityOrdered) - Number(item.quantityReceived)),
+        0,
+      )
+    : 0;
+  const activeReceiptReady = activePo ? receiptPoId === activePo.id : false;
+
   return (
-    <div className='max-w-[1380px]'>
-      <PageHeader eyebrow='Source & buy / Execution' title='Purchase orders' description='Control the commitment created from a selected supplier quote, route the PO for approval, issue it, then record delivery against the exact ordered lines.' action={user?.role === 'PROCUREMENT' || user?.role === 'ADMIN' ? <Link href='/rfqs' className='pf-btn'><ArrowUpRightIcon size={14} /> Sourcing workspace</Link> : user?.role === 'MANAGER' ? <Link href='/requests' className='pf-btn'><ArrowUpRightIcon size={14} /> Approval queue</Link> : <Link href='/invoices' className='pf-btn'><ArrowUpRightIcon size={14} /> Invoice control</Link>} />
-      {(user?.role === 'PROCUREMENT' || user?.role === 'ADMIN') && <section className='pf-panel mb-5 p-5'>
-        <div className='pf-section-head'><div><div className='pf-card-title'>Create purchase order</div><div className='pf-card-subtitle'>Only a selected quotation can become a PO. Creation starts the approval chain; it does not issue the order.</div></div><span className='pf-step-dot'><ShoppingCartIcon size={13} /></span></div>
-        <div className='mt-4 flex flex-col gap-3 lg:flex-row'><select className='pf-input flex-1' value={createQuoteId} onChange={e => setCreateQuoteId(e.target.value)}><option value=''>Select awarded quotation</option>{selectedQuotes.map(({ rfq, quote }: any) => <option key={quote.id} value={quote.id}>{rfq.number} · {quote.vendor.displayName} · {formatCurrency(quote.totalCents)}</option>)}</select><button className='pf-btn pf-btn-primary' disabled={!createQuoteId || create.isPending} onClick={() => create.mutate()}>{create.isPending ? 'Creating…' : 'Create PO'}</button></div>
-        {!selectedQuotes.length && !rfqs.isLoading ? <p className='mt-3 text-[10px] text-slate-500'>No selected quotations are ready. Complete sourcing and vendor selection first.</p> : null}
-      </section>}
-      {allErrors.map((error, index) => <div key={`${error.message}-${index}`} className='mb-3'><ErrorNotice message={error.message} /></div>)}
-      <section className='pf-panel overflow-hidden'>
-        <div className='flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between'>
-          <div><div className='pf-card-title'>Order register</div><div className='pf-card-subtitle'>Lifecycle: draft → approved → issued → received → closed.</div></div>
-          <div className='flex flex-wrap items-center gap-2'>
-            <select className='pf-select-inline' value={statusFilter} onChange={e => setStatusFilter(e.target.value)} aria-label='Filter purchase orders by status'>
-              <option value='ALL'>All statuses ({orders.data?.length ?? 0})</option>
-              <option value='DRAFT'>Draft</option>
-              <option value='ISSUED'>Issued</option>
-              <option value='PARTIALLY_RECEIVED'>Partially received</option>
-              <option value='FULLY_RECEIVED'>Fully received</option>
-              <option value='CLOSED'>Closed</option>
+    <div className="max-w-[1400px]">
+      <PageHeader
+        eyebrow="Source & Buy · Execution"
+        title="Purchase orders"
+        description="Convert awarded supplier quotations into approved purchase commitments, issue orders to vendors, and record goods receipts against ordered lines."
+        action={
+          user?.role === 'PROCUREMENT' || user?.role === 'ADMIN' ? (
+            <Link href="/rfqs" className="pf-btn">
+              <span>Sourcing workspace</span>
+              <ArrowUpRightIcon size={13} />
+            </Link>
+          ) : user?.role === 'MANAGER' ? (
+            <Link href="/requests" className="pf-btn">
+              <span>Approval queue</span>
+              <ArrowUpRightIcon size={13} />
+            </Link>
+          ) : (
+            <Link href="/invoices" className="pf-btn">
+              <span>Invoice control</span>
+              <ArrowUpRightIcon size={13} />
+            </Link>
+          )
+        }
+      />
+
+      {canIssue ? (
+        <section className="pf-panel mb-5 px-5 py-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <div className="pf-card-title">Create purchase order</div>
+              <div className="pf-card-subtitle">
+                Convert an awarded quotation into a draft PO for approval.
+                {!selectedQuotes.length && !rfqs.isLoading
+                  ? ' No awarded quotations are pending conversion.'
+                  : ''}
+              </div>
+            </div>
+
+            <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto lg:min-w-[440px]">
+              <select
+                className="pf-input flex-1"
+                value={createQuoteId}
+                onChange={(e) => setCreateQuoteId(e.target.value)}
+                aria-label="Select awarded quotation"
+              >
+                <option value="">Select awarded quotation…</option>
+                {selectedQuotes.map(({ rfq, quote }: any) => (
+                  <option key={quote.id} value={quote.id}>
+                    {rfq.number} · {quote.vendor.displayName} ·{' '}
+                    {formatCurrency(quote.totalCents)}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="pf-btn pf-btn-primary shrink-0"
+                disabled={!createQuoteId || create.isPending}
+                onClick={() => create.mutate()}
+              >
+                <ShoppingCartIcon size={13} />
+                <span>{create.isPending ? 'Creating…' : 'Create PO'}</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {allErrors.map((error, index) => (
+        <div key={`${error.message}-${index}`} className="mb-4">
+          <ErrorNotice message={error.message} />
+        </div>
+      ))}
+
+      {/* Order Register Table */}
+      <section className="pf-panel overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-[#EFEFEA] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="pf-card-title">Order register</h2>
+            <p className="pf-card-subtitle">
+              Select a purchase order to inspect line items, delivery balance,
+              or record a goods receipt.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              className="pf-select-inline"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filter purchase orders by status"
+            >
+              <option value="ALL">
+                All statuses ({orders.data?.length ?? 0})
+              </option>
+              <option value="DRAFT">Draft</option>
+              <option value="ISSUED">Issued</option>
+              <option value="PARTIALLY_RECEIVED">Partially received</option>
+              <option value="FULLY_RECEIVED">Fully received</option>
+              <option value="CLOSED">Closed</option>
             </select>
-            <label className='relative w-full sm:w-[210px]'>
-              <SearchIcon size={13} className='pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400' />
-              <input className='pf-input !py-1.5 pl-8 text-[11px]' value={search} onChange={e => setSearch(e.target.value)} placeholder='Search PO, vendor…' aria-label='Search purchase orders' />
+            <label className="relative w-full sm:w-[220px]">
+              <SearchIcon
+                size={13}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6E737A]"
+              />
+              <input
+                className="pf-input !py-1.5 pl-8 text-[12.5px]"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search PO, vendor, item…"
+                aria-label="Search purchase orders"
+              />
             </label>
           </div>
         </div>
-        {orders.isLoading ? <div className='space-y-3 p-5'><div className='pf-skeleton h-20 rounded' /><div className='pf-skeleton h-20 rounded' /></div> : !filteredOrders.length ? <div className='p-4'><EmptyNotice>{orders.data?.length ? 'No purchase orders match the current filter.' : 'No purchase orders have been created yet.'}</EmptyNotice></div> : <div className='divide-y divide-slate-100'>{filteredOrders.map((po: any) => {
-          const outstanding = po.items.reduce((sum: number, item: any) => sum + Math.max(0, Number(item.quantityOrdered) - Number(item.quantityReceived)), 0);
-          const receiptActive = receiptPoId === po.id;
-          return <article key={po.id} className='p-5 md:p-6'>
-            <div className='flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between'><div className='min-w-0'><div className='flex flex-wrap items-center gap-2'><span className='pf-label pf-num'>{po.number}</span><StatusBadge value={po.status} /></div><h2 className='mt-2 truncate text-[17px] font-bold tracking-[-.02em] text-slate-900'>{po.vendor.displayName}</h2><p className='pf-num mt-1 text-[10.5px] text-slate-500'>Created {formatDate(po.createdAt)} · Total <span className='font-semibold text-slate-800'>{formatCurrency(po.totalCents)}</span></p></div><div className='flex flex-wrap items-center gap-2'>{canApprove && po.status === 'DRAFT' && !po.approvedAt ? <button className='pf-btn pf-btn-primary' disabled={approve.isPending} onClick={() => approve.mutate(po.id)}><CheckIcon size={14} />{approve.isPending ? 'Approving…' : 'Approve PO'}</button> : null}{canIssue && po.status === 'DRAFT' && po.approvedAt ? <button className='pf-btn pf-btn-primary' disabled={issue.isPending} onClick={() => issue.mutate(po.id)}><ShoppingCartIcon size={14} />{issue.isPending ? 'Issuing…' : 'Issue PO'}</button> : null}<Link href={`/orders/${po.id}`} className='pf-btn'><ArrowUpRightIcon size={14} /> Open</Link></div></div>
-            <div className='mt-5 grid gap-3 sm:grid-cols-3'><div className='pf-panel-soft p-3'><div className='pf-label'>Approval</div><div className='mt-1 text-[10.5px] font-semibold'>{po.approvedBy?.name ?? 'Pending approval'}</div>{po.approvedAt ? <div className='pf-num mt-1 text-[9.5px] text-slate-500'>{formatDateTime(po.approvedAt)}</div> : null}</div><div className='pf-panel-soft p-3'><div className='pf-label'>Delivery balance</div><div className='pf-num mt-1 text-[10.5px] font-semibold'>{outstanding} units outstanding</div><div className='mt-1 text-[9.5px] text-slate-500'>Across all order lines</div></div><div className='pf-panel-soft p-3'><div className='pf-label'>Issued</div><div className='pf-num mt-1 text-[10.5px] font-semibold'>{formatDateTime(po.issuedAt)}</div></div></div>
-            <div className='mt-5 overflow-hidden rounded-[11px] border border-slate-200'><Table className='rounded-none border-0'><thead><tr><Th>Item</Th><Th className='text-right'>Ordered</Th><Th className='text-right'>Received</Th><Th className='text-right'>Unit price</Th><Th className='text-right'>Open qty</Th></tr></thead><tbody>{po.items.map((item: any) => <tr key={item.id}><Td className='font-semibold text-slate-800'>{item.description}<div className='mt-1 text-[9.5px] font-normal text-slate-500'>{item.unit}</div></Td><Td className='pf-num text-right'>{Number(item.quantityOrdered)}</Td><Td className='pf-num text-right'>{Number(item.quantityReceived)}</Td><Td className='pf-num whitespace-nowrap text-right'>{formatCurrency(item.unitPriceCents)}</Td><Td className='pf-num text-right font-semibold'>{Math.max(0, Number(item.quantityOrdered) - Number(item.quantityReceived))}</Td></tr>)}</tbody></Table></div>
-            {canReceive && (po.status === 'ISSUED' || po.status === 'PARTIALLY_RECEIVED') && outstanding > 0 ? <div className='mt-5 border-t border-slate-100 pt-5'><div className='flex items-start gap-3'><span className='pf-step-dot'><ReceiptIcon size={13} /></span><div><div className='pf-card-title'>Record goods receipt</div><div className='pf-card-subtitle'>Record only what physically arrived. Partial receipts are supported.</div></div></div><div className='mt-4 grid gap-3 md:grid-cols-[1fr_180px]'><input className='pf-input' value={receiptActive ? receiptNumber : ''} onChange={e => { if (receiptPoId !== po.id) { setReceiptPoId(po.id); setReceiptItems({}); setReceiptNote(''); } setReceiptNumber(e.target.value); }} placeholder='Receipt number (optional; system can generate one)' /><input className='pf-input' value={receiptActive ? receiptNote : ''} onChange={e => { if (receiptPoId !== po.id) { setReceiptPoId(po.id); setReceiptItems({}); setReceiptNumber(''); } setReceiptNote(e.target.value); }} placeholder='Receiving note' /></div><div className='mt-3 grid gap-2'>{po.items.filter((item: any) => Number(item.quantityOrdered) > Number(item.quantityReceived)).map((item: any) => { const remaining = Number(item.quantityOrdered) - Number(item.quantityReceived); return <label key={item.id} className='grid gap-2 rounded-[10px] border border-slate-200 p-3 sm:grid-cols-[1fr_150px] sm:items-center'><span><span className='block text-[10.5px] font-semibold text-slate-800'>{item.description}</span><span className='mt-1 block text-[9px] text-slate-400'>Remaining {remaining} {item.unit}</span></span><input className='pf-input' type='number' min='0' max={remaining} step='0.0001' value={receiptActive ? (receiptItems[item.id] ?? '') : ''} onChange={e => { if (receiptPoId !== po.id) { setReceiptPoId(po.id); setReceiptNumber(''); setReceiptNote(''); setReceiptItems({ [item.id]: e.target.value }); } else { setReceiptItems(current => ({ ...current, [item.id]: e.target.value })); } }} placeholder='Received qty' /></label>; })}</div><button className='pf-btn pf-btn-primary mt-3' disabled={receiptPoId !== po.id || receipt.isPending || !Object.values(receiptItems).some(v => Number(v) > 0)} onClick={() => receipt.mutate(po.id)}><ReceiptIcon size={14} />{receipt.isPending ? 'Recording…' : 'Record receipt'}</button>{receipt.error && receiptPoId === po.id ? <div className='mt-3'><ErrorNotice message={receipt.error.message} /></div> : null}</div> : null}
-            <div className='mt-5 grid gap-5 lg:grid-cols-[1fr_380px]'><div className='rounded-[11px] border border-slate-200 bg-slate-50 p-4'><div className='flex items-center gap-2'><ReceiptIcon size={14} className='text-slate-400' /><div className='pf-label'>Next control</div></div><p className='mt-2 text-[10px] leading-5 text-slate-500'>{po.status === 'DRAFT' && !po.approvedAt ? 'Approval is required before this PO can be issued.' : po.status === 'DRAFT' ? 'The PO is approved and ready for procurement to issue.' : outstanding > 0 ? 'Record remaining delivery as goods arrive.' : 'All ordered quantities have been received.'}</p></div><AttachmentPanel entityType='PurchaseOrder' entityId={po.id} canUpload={canIssue || user?.role === 'FINANCE'} /></div>
-          </article>
-        })}</div>}
+
+        {orders.isLoading ? (
+          <div className="space-y-3 p-5">
+            <div className="pf-skeleton h-12 rounded" />
+            <div className="pf-skeleton h-12 rounded" />
+            <div className="pf-skeleton h-12 rounded" />
+          </div>
+        ) : !filteredOrders.length ? (
+          <div className="p-5">
+            <EmptyNotice>
+              {orders.data?.length
+                ? 'No purchase orders match the current filter.'
+                : 'No purchase orders have been created yet.'}
+            </EmptyNotice>
+          </div>
+        ) : (
+          <Table className="rounded-none border-0">
+            <thead>
+              <tr>
+                <Th>PO number</Th>
+                <Th>Supplier</Th>
+                <Th>Status</Th>
+                <Th>Approver</Th>
+                <Th className="text-right">Delivery</Th>
+                <Th className="text-right">Total</Th>
+                <Th className="text-right">Action</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredOrders.map((po: any) => {
+                const ordered = po.items.reduce(
+                  (s: number, it: any) => s + Number(it.quantityOrdered),
+                  0,
+                );
+                const received = po.items.reduce(
+                  (s: number, it: any) => s + Number(it.quantityReceived),
+                  0,
+                );
+                const isSelected = activePo?.id === po.id;
+                return (
+                  <tr
+                    key={po.id}
+                    onClick={() => setSelectedPoId(po.id)}
+                    className={`cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'bg-[#F3F4F1] shadow-[inset_3px_0_0_#141619]'
+                        : ''
+                    }`}
+                  >
+                    <Td>
+                      <div className="pf-mono whitespace-nowrap text-[12.5px] font-semibold text-[#111315]">
+                        {po.number}
+                      </div>
+                      <div className="pf-num mt-0.5 whitespace-nowrap text-[11px] text-[#6E737A]">
+                        {formatDate(po.createdAt)}
+                      </div>
+                    </Td>
+                    <Td className="font-medium text-[#111315]">
+                      {po.vendor.displayName}
+                    </Td>
+                    <Td>
+                      <StatusBadge value={po.status} />
+                    </Td>
+                    <Td className="whitespace-nowrap text-[#4A4F55]">
+                      {po.approvedBy?.name ?? 'Pending'}
+                    </Td>
+                    <Td className="pf-num whitespace-nowrap text-right text-[#4A4F55]">
+                      {received} / {ordered} units
+                    </Td>
+                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#111315]">
+                      {formatCurrency(po.totalCents)}
+                    </Td>
+                    <Td className="text-right">
+                      <Link
+                        href={`/orders/${po.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="pf-btn pf-btn-sm"
+                      >
+                        <span>Open</span>
+                        <ArrowUpRightIcon size={12} />
+                      </Link>
+                    </Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        )}
       </section>
+
+      {/* Selected Purchase Order Workbench */}
+      {activePo ? (
+        <section className="pf-panel mt-5 overflow-hidden">
+          <div className="flex flex-col gap-4 border-b border-[#EFEFEA] px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="pf-mono text-[12px] font-semibold text-[#6E737A]">
+                  {activePo.number}
+                </span>
+                <StatusBadge value={activePo.status} />
+              </div>
+              <h2 className="mt-1 truncate text-[18px] font-semibold tracking-[-0.02em] text-[#111315]">
+                {activePo.vendor.displayName}
+              </h2>
+              <p className="pf-num mt-0.5 text-[12px] text-[#4A4F55]">
+                Created {formatDate(activePo.createdAt)} · Total{' '}
+                <strong className="text-[#111315]">
+                  {formatCurrency(activePo.totalCents)}
+                </strong>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {canApprove &&
+              activePo.status === 'DRAFT' &&
+              !activePo.approvedAt ? (
+                <button
+                  type="button"
+                  className="pf-btn pf-btn-primary"
+                  disabled={approve.isPending}
+                  onClick={() => approve.mutate(activePo.id)}
+                >
+                  <CheckIcon size={13} />
+                  <span>{approve.isPending ? 'Approving…' : 'Approve PO'}</span>
+                </button>
+              ) : null}
+
+              {canIssue &&
+              activePo.status === 'DRAFT' &&
+              activePo.approvedAt ? (
+                <button
+                  type="button"
+                  className="pf-btn pf-btn-primary"
+                  disabled={issue.isPending}
+                  onClick={() => issue.mutate(activePo.id)}
+                >
+                  <ShoppingCartIcon size={13} />
+                  <span>{issue.isPending ? 'Issuing…' : 'Issue PO'}</span>
+                </button>
+              ) : null}
+
+              <Link href={`/orders/${activePo.id}`} className="pf-btn">
+                <span>Full PO detail</span>
+                <ArrowUpRightIcon size={13} />
+              </Link>
+            </div>
+          </div>
+
+          {/* 3-Cell Control Metadata */}
+          <div className="grid border-b border-[#EFEFEA] bg-[#FAF9F7] sm:grid-cols-3">
+            <div className="border-b border-[#EFEFEA] px-5 py-3.5 sm:border-b-0 sm:border-r">
+              <div className="pf-label">Approval</div>
+              <div className="mt-1 text-[13px] font-semibold text-[#111315]">
+                {activePo.approvedBy?.name ?? 'Pending approval'}
+              </div>
+              {activePo.approvedAt ? (
+                <div className="pf-num mt-0.5 text-[11.5px] text-[#6E737A]">
+                  {formatDateTime(activePo.approvedAt)}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="border-b border-[#EFEFEA] px-5 py-3.5 sm:border-b-0 sm:border-r">
+              <div className="pf-label">Delivery balance</div>
+              <div className="pf-num mt-1 text-[13px] font-semibold text-[#111315]">
+                {activeOutstanding} units outstanding
+              </div>
+              <div className="mt-0.5 text-[11.5px] text-[#6E737A]">
+                Across {activePo.items.length} ordered line(s)
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5">
+              <div className="pf-label">Issued</div>
+              <div className="pf-num mt-1 text-[13px] font-semibold text-[#111315]">
+                {formatDateTime(activePo.issuedAt)}
+              </div>
+              <div className="mt-0.5 text-[11.5px] text-[#6E737A]">
+                {activePo.status === 'DRAFT' && !activePo.approvedAt
+                  ? 'Awaiting approval before issue'
+                  : activePo.status === 'DRAFT'
+                    ? 'Approved · Ready to issue'
+                    : activeOutstanding > 0
+                      ? 'Open for goods receipt'
+                      : 'All ordered units received'}
+              </div>
+            </div>
+          </div>
+
+          {/* Line Items */}
+          <Table className="rounded-none border-0 border-b border-[#EFEFEA]">
+            <thead>
+              <tr>
+                <Th>Item</Th>
+                <Th className="text-right">Ordered</Th>
+                <Th className="text-right">Received</Th>
+                <Th className="text-right">Unit price</Th>
+                <Th className="text-right">Open qty</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {activePo.items.map((item: any) => (
+                <tr key={item.id}>
+                  <Td>
+                    <div className="font-semibold text-[#111315]">
+                      {item.description}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-[#6E737A]">
+                      {item.unit}
+                    </div>
+                  </Td>
+                  <Td className="pf-num text-right">
+                    {Number(item.quantityOrdered)}
+                  </Td>
+                  <Td className="pf-num text-right">
+                    {Number(item.quantityReceived)}
+                  </Td>
+                  <Td className="pf-num whitespace-nowrap text-right">
+                    {formatCurrency(item.unitPriceCents)}
+                  </Td>
+                  <Td className="pf-num text-right font-semibold text-[#111315]">
+                    {Math.max(
+                      0,
+                      Number(item.quantityOrdered) -
+                        Number(item.quantityReceived),
+                    )}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+
+          <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+            <div>
+              {canReceive &&
+              (activePo.status === 'ISSUED' ||
+                activePo.status === 'PARTIALLY_RECEIVED') &&
+              activeOutstanding > 0 ? (
+                <div>
+                  <div className="flex items-center gap-2.5">
+                    <span className="pf-step-dot">
+                      <ReceiptIcon size={13} />
+                    </span>
+                    <div>
+                      <h3 className="pf-card-title">Record goods receipt</h3>
+                      <p className="pf-card-subtitle">
+                        Log verified physical deliveries. Partial receipts are
+                        supported.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <input
+                      className="pf-input pf-mono"
+                      value={activeReceiptReady ? receiptNumber : ''}
+                      onChange={(e) => {
+                        if (receiptPoId !== activePo.id) {
+                          setReceiptPoId(activePo.id);
+                          setReceiptItems({});
+                          setReceiptNote('');
+                        }
+                        setReceiptNumber(e.target.value);
+                      }}
+                      placeholder="Receipt number (optional)"
+                    />
+                    <input
+                      className="pf-input"
+                      value={activeReceiptReady ? receiptNote : ''}
+                      onChange={(e) => {
+                        if (receiptPoId !== activePo.id) {
+                          setReceiptPoId(activePo.id);
+                          setReceiptItems({});
+                          setReceiptNumber('');
+                        }
+                        setReceiptNote(e.target.value);
+                      }}
+                      placeholder="Receiving note"
+                    />
+                  </div>
+
+                  <div className="mt-3 space-y-2">
+                    {activePo.items
+                      .filter(
+                        (item: any) =>
+                          Number(item.quantityOrdered) >
+                          Number(item.quantityReceived),
+                      )
+                      .map((item: any) => {
+                        const remaining =
+                          Number(item.quantityOrdered) -
+                          Number(item.quantityReceived);
+                        return (
+                          <label
+                            key={item.id}
+                            className="grid gap-2 rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] px-3.5 py-2.5 sm:grid-cols-[1fr_140px] sm:items-center"
+                          >
+                            <span>
+                              <span className="block text-[12.5px] font-semibold text-[#111315]">
+                                {item.description}
+                              </span>
+                              <span className="pf-num mt-0.5 block text-[11px] text-[#6E737A]">
+                                Remaining {remaining} {item.unit}
+                              </span>
+                            </span>
+                            <input
+                              className="pf-input pf-num text-right"
+                              type="number"
+                              min="0"
+                              max={remaining}
+                              step="0.0001"
+                              value={
+                                activeReceiptReady
+                                  ? (receiptItems[item.id] ?? '')
+                                  : ''
+                              }
+                              onChange={(e) => {
+                                if (receiptPoId !== activePo.id) {
+                                  setReceiptPoId(activePo.id);
+                                  setReceiptNumber('');
+                                  setReceiptNote('');
+                                  setReceiptItems({ [item.id]: e.target.value });
+                                } else {
+                                  setReceiptItems((current) => ({
+                                    ...current,
+                                    [item.id]: e.target.value,
+                                  }));
+                                }
+                              }}
+                              placeholder="Received qty"
+                            />
+                          </label>
+                        );
+                      })}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="pf-btn pf-btn-primary mt-3"
+                    disabled={
+                      receiptPoId !== activePo.id ||
+                      receipt.isPending ||
+                      !Object.values(receiptItems).some((v) => Number(v) > 0)
+                    }
+                    onClick={() => receipt.mutate(activePo.id)}
+                  >
+                    <ReceiptIcon size={13} />
+                    <span>
+                      {receipt.isPending ? 'Recording…' : 'Record receipt'}
+                    </span>
+                  </button>
+
+                  {receipt.error && receiptPoId === activePo.id ? (
+                    <div className="mt-3">
+                      <ErrorNotice message={receipt.error.message} />
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] p-4">
+                  <div className="pf-label">Fulfillment status</div>
+                  <p className="mt-1.5 text-[12.5px] text-[#4A4F55]">
+                    {activePo.status === 'DRAFT' && !activePo.approvedAt
+                      ? 'Manager, Finance, or Administrator approval is required before this PO can be issued to the supplier.'
+                      : activePo.status === 'DRAFT'
+                        ? 'This PO is approved and ready for Procurement to issue.'
+                        : activeOutstanding === 0
+                          ? 'All ordered quantities have been verified via goods receipts.'
+                          : 'Goods receipt capture is restricted to Procurement and Administrator roles.'}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <AttachmentPanel
+              entityType="PurchaseOrder"
+              entityId={activePo.id}
+              canUpload={canIssue || user?.role === 'FINANCE'}
+            />
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

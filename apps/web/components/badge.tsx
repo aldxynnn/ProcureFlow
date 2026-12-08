@@ -59,7 +59,7 @@ export function StatusBadge({ value }: { value: string }) {
 
   return (
     <span className={toneClass}>
-      <span className="pf-badge-dot" />
+      <span className="pf-badge-dot" aria-hidden="true" />
       {label(upper)}
     </span>
   );
