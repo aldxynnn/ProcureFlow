@@ -68,10 +68,26 @@ function stripJsonFences(raw: string): string {
 @Injectable()
 export class GeminiClientService {
   private readonly logger = new Logger(GeminiClientService.name);
+  private readonly modelCooldownUntil = new Map<string, number>();
   private lastActiveEngine: string | null = null;
   private lastError: string | null = null;
 
   constructor(private readonly config: ConfigService) {}
+
+  private setCooldown(model: string, status?: number) {
+    const ttlMs = status === 404 ? 5 * 60_000 : 60_000;
+    this.modelCooldownUntil.set(model, Date.now() + ttlMs);
+  }
+
+  private isCoolingDown(model: string): boolean {
+    const until = this.modelCooldownUntil.get(model);
+    if (!until) return false;
+    if (Date.now() >= until) {
+      this.modelCooldownUntil.delete(model);
+      return false;
+    }
+    return true;
+  }
 
   getConfiguredModel(): string {
     return (
@@ -127,7 +143,10 @@ export class GeminiClientService {
       return null;
     }
 
-    const models = this.getModelChain();
+    const allModels = this.getModelChain();
+    const readyModels = allModels.filter((m) => !this.isCoolingDown(m));
+    const models = readyModels.length > 0 ? readyModels : allModels;
+    const primaryModel = allModels[0];
     const attemptedModels: string[] = [];
     const timeoutMs = options.timeoutMs ?? 12_000;
 
@@ -174,6 +193,13 @@ export class GeminiClientService {
           if (response.status === 401 || response.status === 403) {
             break;
           }
+          if (
+            response.status === 404 ||
+            response.status === 429 ||
+            response.status >= 500
+          ) {
+            this.setCooldown(model, response.status);
+          }
           continue;
         }
 
@@ -201,18 +227,20 @@ export class GeminiClientService {
           continue;
         }
 
+        this.modelCooldownUntil.delete(model);
         this.lastActiveEngine = model;
         this.lastError = null;
         return {
           data: validated.data,
           engine: model,
           attemptedModels,
-          fallbackUsed: idx > 0,
+          fallbackUsed: model !== primaryModel,
         };
       } catch (error) {
         const message =
           error instanceof Error ? error.name === 'TimeoutError' ? 'timeout' : error.message : 'unknown error';
         this.lastError = `${model}: ${message}`;
+        this.setCooldown(model);
         this.logger.warn(
           `Gemini model ${model} failed (${message}); attempting next engine in chain.`,
         );

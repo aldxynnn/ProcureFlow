@@ -208,4 +208,52 @@ describe('AiNarrativeService (Gemini 4 Fallback Chain & Deterministic Engine)', 
     expect(narrative.aiDisputeDraft).toContain('credit memo');
     expect(narrative.fallbackUsed).toBe(false);
   });
+
+  it('caches short cooldown on 429/404 models so consecutive batch calls go straight to healthy fallback', async () => {
+    const config: any = {
+      get: jest.fn((key: string) =>
+        key === 'GEMINI_API_KEY' ? 'test-gemini-key' : undefined,
+      ),
+    };
+    const okPayload = {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    executiveSummary: 'Fast fallback summary of +18% variance.',
+                    rootCauseAnalysis: '1. Unit price inflated above PO.',
+                    vendorDisputeNote: 'Dear Apex, please issue a credit memo.',
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    };
+    const fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce({ ok: false, status: 429 } as any)
+      .mockResolvedValueOnce({ ok: false, status: 404 } as any)
+      .mockResolvedValueOnce(okPayload as any)
+      .mockResolvedValueOnce(okPayload as any);
+
+    const service = new AiNarrativeService(config);
+    const first = await service.generateNarrative(sampleEval, ctx);
+    const second = await service.generateNarrative(sampleEval, ctx);
+
+    expect(first.aiSource).toBe('gemini-3.5-flash-lite');
+    expect(second.aiSource).toBe('gemini-3.5-flash-lite');
+    expect(second.fallbackUsed).toBe(true);
+    // 3 calls on first pass + only 1 direct call on second pass (skipped cooled-down models)
+    expect(fetchSpy).toHaveBeenCalledTimes(4);
+    expect(String(fetchSpy.mock.calls[3]?.[0])).toContain(
+      'gemini-3.5-flash-lite',
+    );
+  });
 });
