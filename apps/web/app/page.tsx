@@ -13,7 +13,6 @@ import {
   FileTextIcon,
   LayersMatchIcon,
   PlayBoltIcon,
-  ReceiptIcon,
   RepeatIcon,
   ShoppingCartIcon,
 } from "../components/icons";

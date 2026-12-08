@@ -377,6 +377,7 @@ export class MatchAuditService {
         splitPoWindowDays: 7,
         splitPoThresholdCents: 10_000_000_000,
       },
+      aiEngine: this.aiNarrative.getEngineStatus(),
       items,
     });
   }
@@ -527,6 +528,17 @@ export class MatchAuditService {
   }
 
   async runBatchAudit(user: AuthUser, config?: MatchEngineConfig) {
+    return this.runBatchAuditWithProgress(user, config);
+  }
+
+  async runBatchAuditWithProgress(
+    user: AuthUser,
+    config?: MatchEngineConfig,
+    onProgress?: (
+      processedCount: number,
+      totalCount: number,
+    ) => void | Promise<void>,
+  ) {
     if (!AUDIT_RUN_ROLES.includes(user.role)) {
       throw new ForbiddenException();
     }
@@ -534,7 +546,12 @@ export class MatchAuditService {
     const { invoices, peerInvoicesByVendor, peerPosByVendor } =
       await this.loadTenantContext(user.organizationId);
 
-    for (let idx = 0; idx < invoices.length; idx++) {
+    const total = invoices.length;
+    if (onProgress) {
+      await onProgress(0, total);
+    }
+
+    for (let idx = 0; idx < total; idx++) {
       const inv = invoices[idx]!;
       const evaluation = this.evaluateInvoiceRecord(
         inv,
@@ -549,6 +566,9 @@ export class MatchAuditService {
         evaluation,
         idx < 5,
       );
+      if (onProgress) {
+        await onProgress(idx + 1, total);
+      }
     }
 
     await this.audit.record({
@@ -558,7 +578,7 @@ export class MatchAuditService {
       entityType: 'Organization',
       entityId: user.organizationId,
       newValue: {
-        auditedCount: invoices.length,
+        auditedCount: total,
       },
     });
 

@@ -292,8 +292,9 @@ export default function BudgetsPage() {
       {q.error ? (
         <ErrorNotice message={q.error.message} />
       ) : q.isLoading ? (
-        <div className="p-2 text-[11px] text-slate-500">
-          Loading budgets…
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="pf-panel p-5"><div className="pf-skeleton h-32 rounded" /></div>
+          <div className="pf-panel p-5"><div className="pf-skeleton h-32 rounded" /></div>
         </div>
       ) : !rows.length ? (
         <EmptyNotice>

@@ -36,6 +36,39 @@ export type RegisterWorkspaceResponse = {
   starterAccounts?: StarterAccount[];
 };
 
+export type BatchAuditJobResponse = {
+  jobId: string;
+  status: 'queued' | 'processing' | 'completed' | 'failed';
+  mode: 'bullmq-redis' | 'in-process';
+  progress: number;
+  processedCount: number;
+  totalCount: number;
+  createdAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  error: string | null;
+  summary: {
+    auditedInvoiceCount: number;
+    matchedCount: number;
+    flaggedAnomalyCount: number;
+    preventedOverbillingCents: number;
+  } | null;
+};
+
+export type AuditCopilotResponse = {
+  invoiceId: string;
+  invoiceNumber: string;
+  answer: string;
+  keyFacts: string[];
+  suggestedNextAction: string;
+  citations: string[];
+  engine: string;
+  attemptedModels: string[];
+  fallbackUsed: boolean;
+  guarded: boolean;
+  generatedAt: string;
+};
+
 let accessToken: string | null = null;
 export const tokenStore = {
   get: () => accessToken,
@@ -43,6 +76,13 @@ export const tokenStore = {
     accessToken = token;
   },
 };
+
+function createRequestId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `pf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 function extractErrorMessage(body: any, fallback: string): string {
   if (!body) return fallback;
@@ -63,23 +103,69 @@ const SKIP_REFRESH_PATHS = new Set([
   '/api/demo/start',
 ]);
 
+async function refreshAccessToken(requestId: string): Promise<string | null> {
+  const refreshed = await fetch(`${API}/api/auth/refresh`, {
+    method: 'POST',
+    headers: { 'x-request-id': requestId },
+    credentials: 'include',
+  });
+  if (!refreshed.ok) return null;
+  const data = await refreshed.json();
+  tokenStore.set(data.accessToken);
+  return data.accessToken ?? null;
+}
+
 async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
+  const requestId = createRequestId();
   const headers = new Headers(init.headers);
   headers.set('Content-Type', 'application/json');
+  headers.set('x-request-id', requestId);
   const token = tokenStore.get();
   if (token) headers.set('Authorization', `Bearer ${token}`);
   const res = await fetch(`${API}${path}`, { ...init, headers, credentials: 'include' });
   if (res.status === 401 && !retried && !SKIP_REFRESH_PATHS.has(path)) {
-    const refreshed = await fetch(`${API}/api/auth/refresh`, { method: 'POST', credentials: 'include' });
-    if (refreshed.ok) {
-      const data = await refreshed.json();
-      tokenStore.set(data.accessToken);
+    const nextToken = await refreshAccessToken(requestId);
+    if (nextToken) {
       return request<T>(path, init, true);
     }
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(extractErrorMessage(body, `Request failed (${res.status})`));
+  }
+  return res.json();
+}
+
+async function uploadMultipart<T>(path: string, file: File): Promise<T> {
+  const requestId = createRequestId();
+  const form = new FormData();
+  form.append('file', file);
+  const makeHeaders = (token: string | null) => {
+    const headers = new Headers();
+    headers.set('x-request-id', requestId);
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    return headers;
+  };
+  let res = await fetch(`${API}${path}`, {
+    method: 'POST',
+    headers: makeHeaders(tokenStore.get()),
+    body: form,
+    credentials: 'include',
+  });
+  if (res.status === 401) {
+    const nextToken = await refreshAccessToken(requestId);
+    if (nextToken) {
+      res = await fetch(`${API}${path}`, {
+        method: 'POST',
+        headers: makeHeaders(nextToken),
+        body: form,
+        credentials: 'include',
+      });
+    }
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(extractErrorMessage(body, `Upload failed (${res.status})`));
   }
   return res.json();
 }
@@ -101,57 +187,35 @@ export const api = {
   setupStatus: () => request<{ initialized: boolean; registrationEnabled: boolean }>('/api/setup/status'),
   initializeSetup: (body: RegisterWorkspacePayload) =>
     request<any>('/api/setup/initialize', { method: 'POST', body: JSON.stringify(body) }),
+  readiness: () => request<any>('/health/ready'),
 
   organization: () => request<any>('/api/organization'),
   renameOrganization: (name: string) =>
     request<any>('/api/organization', { method: 'PATCH', body: JSON.stringify({ name }) }),
   attachments: (entityType: string, entityId: string) =>
     request<any[]>(`/api/attachments?${new URLSearchParams({ entityType, entityId })}`),
-  uploadAttachment: async (entityType: string, entityId: string, file: File) => {
-    const form = new FormData();
-    form.append('file', file);
-    const makeHeaders = (token: string | null) => {
-      const headers = new Headers();
-      if (token) headers.set('Authorization', `Bearer ${token}`);
-      return headers;
-    };
-    let res = await fetch(`${API}/api/attachments?${new URLSearchParams({ entityType, entityId })}`, {
-      method: 'POST',
-      headers: makeHeaders(tokenStore.get()),
-      body: form,
+  uploadAttachment: (entityType: string, entityId: string, file: File) =>
+    uploadMultipart<any>(
+      `/api/attachments?${new URLSearchParams({ entityType, entityId })}`,
+      file,
+    ),
+  downloadAttachment: async (id: string) => {
+    const requestId = createRequestId();
+    const headers = new Headers({ 'x-request-id': requestId });
+    const token = tokenStore.get();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    let res = await fetch(`${API}/api/attachments/${encodeURIComponent(id)}/download`, {
+      headers,
       credentials: 'include',
     });
     if (res.status === 401) {
-      const refreshed = await fetch(`${API}/api/auth/refresh`, { method: 'POST', credentials: 'include' });
-      if (refreshed.ok) {
-        const data = await refreshed.json();
-        tokenStore.set(data.accessToken);
-        res = await fetch(`${API}/api/attachments?${new URLSearchParams({ entityType, entityId })}`, {
-          method: 'POST',
-          headers: makeHeaders(data.accessToken),
-          body: form,
+      const nextToken = await refreshAccessToken(requestId);
+      if (nextToken) {
+        headers.set('Authorization', `Bearer ${nextToken}`);
+        res = await fetch(`${API}/api/attachments/${encodeURIComponent(id)}/download`, {
+          headers,
           credentials: 'include',
         });
-      }
-    }
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(extractErrorMessage(body, `Upload failed (${res.status})`));
-    }
-    return res.json();
-  },
-  downloadAttachment: async (id: string) => {
-    const headers = new Headers();
-    const token = tokenStore.get();
-    if (token) headers.set('Authorization', `Bearer ${token}`);
-    let res = await fetch(`${API}/api/attachments/${id}/download`, { headers, credentials: 'include' });
-    if (res.status === 401) {
-      const refreshed = await fetch(`${API}/api/auth/refresh`, { method: 'POST', credentials: 'include' });
-      if (refreshed.ok) {
-        const data = await refreshed.json();
-        tokenStore.set(data.accessToken);
-        headers.set('Authorization', `Bearer ${data.accessToken}`);
-        res = await fetch(`${API}/api/attachments/${id}/download`, { headers, credentials: 'include' });
       }
     }
     if (!res.ok) throw new Error(`Download failed (${res.status})`);
@@ -169,15 +233,18 @@ export const api = {
   dashboard: () => request<any>('/api/dashboard'),
   requests: (status?: string) =>
     request<any[]>(`/api/purchase-requests${status ? `?status=${encodeURIComponent(status)}` : ''}`),
-  request: (id: string) => request<any>(`/api/purchase-requests/${id}`),
+  request: (id: string) => request<any>(`/api/purchase-requests/${encodeURIComponent(id)}`),
   createRequest: (body: any) =>
     request<any>('/api/purchase-requests', { method: 'POST', body: JSON.stringify(body) }),
   submitRequest: (id: string) =>
-    request<any>(`/api/purchase-requests/${id}/submit`, { method: 'POST' }),
+    request<any>(`/api/purchase-requests/${encodeURIComponent(id)}/submit`, { method: 'POST' }),
   decideRequest: (id: string, body: any) =>
-    request<any>(`/api/purchase-requests/${id}/decision`, { method: 'POST', body: JSON.stringify(body) }),
+    request<any>(`/api/purchase-requests/${encodeURIComponent(id)}/decision`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   cancelRequest: (id: string) =>
-    request<any>(`/api/purchase-requests/${id}/cancel`, { method: 'POST' }),
+    request<any>(`/api/purchase-requests/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
   vendors: (q?: string) =>
     request<any[]>(`/api/vendors${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   createVendor: (body: any) =>
@@ -189,42 +256,51 @@ export const api = {
   createUser: (body: any) =>
     request<any>('/api/organization/users', { method: 'POST', body: JSON.stringify(body) }),
   updateUser: (id: string, body: any) =>
-    request<any>(`/api/organization/users/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    request<any>(`/api/organization/users/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
   rfqs: () => request<any[]>('/api/rfqs'),
   createRfq: (body: any) =>
     request<any>('/api/rfqs', { method: 'POST', body: JSON.stringify(body) }),
   inviteVendors: (rfqId: string, vendorIds: string[]) =>
-    request<any>(`/api/rfqs/${rfqId}/invitations`, {
+    request<any>(`/api/rfqs/${encodeURIComponent(rfqId)}/invitations`, {
       method: 'POST',
       body: JSON.stringify({ vendorIds }),
     }),
   createQuote: (rfqId: string, body: any) =>
-    request<any>(`/api/rfqs/${rfqId}/quotes`, { method: 'POST', body: JSON.stringify(body) }),
+    request<any>(`/api/rfqs/${encodeURIComponent(rfqId)}/quotes`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   selectQuote: (rfqId: string, quoteId: string, body: any = {}) =>
-    request<any>(`/api/rfqs/${rfqId}/select/${quoteId}`, {
+    request<any>(`/api/rfqs/${encodeURIComponent(rfqId)}/select/${encodeURIComponent(quoteId)}`, {
       method: 'POST',
       body: JSON.stringify(body),
     }),
   orders: () => request<any[]>('/api/purchase-orders'),
-  order: (id: string) => request<any>(`/api/purchase-orders/${id}`),
+  order: (id: string) => request<any>(`/api/purchase-orders/${encodeURIComponent(id)}`),
   createOrder: (quoteId: string) =>
-    request<any>(`/api/purchase-orders/from-quote/${quoteId}`, { method: 'POST' }),
+    request<any>(`/api/purchase-orders/from-quote/${encodeURIComponent(quoteId)}`, { method: 'POST' }),
   approveOrder: (id: string) =>
-    request<any>(`/api/purchase-orders/${id}/approve`, { method: 'POST' }),
+    request<any>(`/api/purchase-orders/${encodeURIComponent(id)}/approve`, { method: 'POST' }),
   issueOrder: (id: string) =>
-    request<any>(`/api/purchase-orders/${id}/issue`, { method: 'POST' }),
+    request<any>(`/api/purchase-orders/${encodeURIComponent(id)}/issue`, { method: 'POST' }),
   createReceipt: (poId: string, body: any) =>
-    request<any>(`/api/goods-receipts/${poId}`, { method: 'POST', body: JSON.stringify(body) }),
+    request<any>(`/api/goods-receipts/${encodeURIComponent(poId)}`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   invoices: () => request<any[]>('/api/invoices'),
-  invoice: (id: string) => request<any>(`/api/invoices/${id}`),
+  invoice: (id: string) => request<any>(`/api/invoices/${encodeURIComponent(id)}`),
   createInvoice: (body: any) =>
     request<any>('/api/invoices', { method: 'POST', body: JSON.stringify(body) }),
   verifyInvoice: (id: string) =>
-    request<any>(`/api/invoices/${id}/verify`, { method: 'POST' }),
+    request<any>(`/api/invoices/${encodeURIComponent(id)}/verify`, { method: 'POST' }),
   approveInvoice: (id: string) =>
-    request<any>(`/api/invoices/${id}/approve`, { method: 'POST' }),
+    request<any>(`/api/invoices/${encodeURIComponent(id)}/approve`, { method: 'POST' }),
   rejectInvoice: (id: string, reason: string) =>
-    request<any>(`/api/invoices/${id}/reject`, {
+    request<any>(`/api/invoices/${encodeURIComponent(id)}/reject`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }),
@@ -232,7 +308,7 @@ export const api = {
   users: () => request<any[]>('/api/users'),
   notifications: () => request<any[]>('/api/notifications'),
   readNotification: (id: string) =>
-    request<any>(`/api/notifications/${id}/read`, { method: 'PATCH' }),
+    request<any>(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' }),
   audit: (entityType?: string, entityId?: string) =>
     request<any[]>(
       `/api/audit?${new URLSearchParams({
@@ -240,6 +316,7 @@ export const api = {
         ...(entityId ? { entityId } : {}),
       })}`,
     ),
+  systemHealth: () => request<any>('/api/audit/system-health'),
   matchAudits: () => request<any>('/api/match-audit'),
   matchAuditDetail: (invoiceId: string) =>
     request<any>(`/api/match-audit/${encodeURIComponent(invoiceId)}`),
@@ -255,6 +332,28 @@ export const api = {
     body: { priceWarnTolerancePct?: number; priceCritTolerancePct?: number } = {},
   ) =>
     request<any>('/api/match-audit/run-batch', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  enqueueBatchMatchAudit: (
+    body: { priceWarnTolerancePct?: number; priceCritTolerancePct?: number } = {},
+  ) =>
+    request<BatchAuditJobResponse>('/api/match-audit/batch-jobs', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  batchMatchAuditStatus: (jobId: string) =>
+    request<BatchAuditJobResponse>(`/api/match-audit/batch-jobs/${encodeURIComponent(jobId)}`),
+  extractInvoice: (file: File) =>
+    uploadMultipart<any>('/api/match-audit/extract-invoice', file),
+  askAuditCopilot: (
+    invoiceId: string,
+    body: {
+      question: string;
+      history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+    },
+  ) =>
+    request<AuditCopilotResponse>(`/api/match-audit/${encodeURIComponent(invoiceId)}/copilot`, {
       method: 'POST',
       body: JSON.stringify(body),
     }),

@@ -244,7 +244,7 @@ export default function NewRequestPage() {
 
             <div className="text-right">
               <div className="pf-label">Estimated value</div>
-              <div className="mt-1 text-[20px] font-[760] tracking-[-.035em]">
+              <div className="pf-num mt-1 text-[20px] font-[760] tracking-[-.035em]">
                 {formatCurrency(total * 100)}
               </div>
             </div>
@@ -296,7 +296,7 @@ export default function NewRequestPage() {
                     <span>Quantity</span>
                     <input
                       required
-                      className="pf-input"
+                      className="pf-input pf-num"
                       type="number"
                       min="0.0001"
                       step="0.0001"
@@ -317,7 +317,7 @@ export default function NewRequestPage() {
                     </span>
                     <input
                       required
-                      className="pf-input"
+                      className="pf-input pf-num"
                       type="number"
                       min="0"
                       step="1"

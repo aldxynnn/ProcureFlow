@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../../lib/api';
 import { PageHeader } from '../../../components/page-header';
 import { EmptyNotice, ErrorNotice } from '../../../components/notice';
-import { BuildingIcon, ShieldIcon, PlusIcon, CheckIcon, UserIcon } from '../../../components/icons';
+import { ActivityIcon, BuildingIcon, ShieldIcon, PlusIcon, CheckIcon, UserIcon } from '../../../components/icons';
 import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
 
@@ -17,6 +17,7 @@ export default function SettingsPage(){
   const me=useQuery({queryKey:['me'],queryFn:api.me});
   const org=useQuery({queryKey:['organization'],queryFn:api.organization});
   const users=useQuery({queryKey:['users'],queryFn:api.users,enabled:me.data?.role==='ADMIN'});
+  const health=useQuery({queryKey:['system-health'],queryFn:api.systemHealth,enabled:me.data?.role==='ADMIN',staleTime:15000});
   const [orgName,setOrgName]=useState('');
   const [departmentName,setDepartmentName]=useState(''); const [departmentCode,setDepartmentCode]=useState('');
   const [name,setName]=useState(''); const [email,setEmail]=useState(''); const [password,setPassword]=useState(''); const [role,setRole]=useState('EMPLOYEE'); const [departmentId,setDepartmentId]=useState(''); const [managerId,setManagerId]=useState('');
@@ -43,13 +44,67 @@ export default function SettingsPage(){
     <div className="grid gap-5 xl:grid-cols-[1fr_.8fr]">
       <section className="pf-panel p-5 md:p-6"><div className="pf-section-head"><div><div className="pf-card-title">Organization profile</div><div className="pf-card-subtitle">Tenant identity used by authentication and organization-scoped data.</div></div><span className="pf-kpi-icon"><BuildingIcon size={15}/></span></div>
         {me.data ? <div className="mt-5 grid gap-5 sm:grid-cols-2"><div><div className="pf-label">Organization</div><div className="mt-1 text-[15px] font-bold">{me.data.organization.name}</div><div className="mt-1 text-[10px] text-slate-400">slug: {me.data.organization.slug}</div></div><div><div className="pf-label">Your role</div><div className="mt-1"><StatusBadge value={me.data.role}/></div></div><div><div className="pf-label">Department</div><div className="mt-1 text-[11px] font-semibold">{me.data.department?.name??'—'}</div></div><div><div className="pf-label">Workspace state</div><div className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#28715b]"><CheckIcon size={13}/>Active</div></div></div>:null}
-        {admin ? <form className="mt-6 flex flex-col gap-2 sm:flex-row" onSubmit={(e:FormEvent)=>{e.preventDefault();if(orgName.trim())rename.mutate()}}><input className="pf-input" value={orgName} onChange={e=>setOrgName(e.target.value)} placeholder="New organization name"/><button className="pf-btn pf-btn-primary" disabled={!orgName.trim()||rename.isPending}>{rename.isPending?'Saving…':'Rename organization'}</button></form> : null}
+        {admin ? <form className="mt-6 flex flex-col gap-2 sm:flex-row" onSubmit={(e:FormEvent)=>{e.preventDefault();if(orgName.trim())rename.mutate()}}><input className="pf-input" value={orgName} onChange={e=>setOrgName(e.target.value)} placeholder="New organization name"/><button className="pf-btn pf-btn-primary shrink-0 whitespace-nowrap" disabled={!orgName.trim()||rename.isPending}>{rename.isPending?'Saving…':'Rename organization'}</button></form> : null}
         {rename.error?<div className="mt-3"><ErrorNotice message={rename.error.message}/></div>:null}
       </section>
       <section className="pf-panel p-5 md:p-6"><div className="pf-section-head"><div><div className="pf-card-title">Role model</div><div className="pf-card-subtitle">Operational permissions are enforced by the API and mirrored in the workspace.</div></div><span className="pf-kpi-icon"><ShieldIcon size={15}/></span></div><div className="mt-5 grid gap-2 sm:grid-cols-2">{roles.map(r=><div key={r} className="rounded-[10px] border border-slate-200 bg-slate-50 px-3 py-3"><div className="text-[9px] font-bold uppercase tracking-[.1em] text-slate-500">Role</div><div className="mt-1 text-[10.5px] font-bold text-slate-800">{r}</div></div>)}</div></section>
     </div>
 
     {admin ? <>
+      <section className="pf-panel mt-5 p-5 md:p-6">
+        <div className="pf-section-head">
+          <div>
+            <div className="pf-card-title">System health &amp; observability</div>
+            <div className="pf-card-subtitle">Live readiness across PostgreSQL, Redis/BullMQ queue mode, Gemini 4 AI fallback chain, and tenant telemetry.</div>
+          </div>
+          <div className="flex items-center gap-2">
+            {health.data ? <StatusBadge value={health.data.status} /> : null}
+            <span className="pf-kpi-icon"><ActivityIcon size={15}/></span>
+          </div>
+        </div>
+        {health.isLoading ? (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="pf-skeleton h-16 rounded-[9px]" />
+            <div className="pf-skeleton h-16 rounded-[9px]" />
+            <div className="pf-skeleton h-16 rounded-[9px]" />
+            <div className="pf-skeleton h-16 rounded-[9px]" />
+          </div>
+        ) : health.error ? (
+          <div className="mt-4"><ErrorNotice message={health.error.message} /></div>
+        ) : health.data ? (
+          <div className="mt-4 space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="pf-panel-soft p-3.5">
+                <div className="pf-label">Database</div>
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <StatusBadge value={health.data.dependencies?.database?.status ?? 'UNKNOWN'} />
+                  <span className="pf-num font-mono text-[10.5px] text-slate-600">{health.data.dependencies?.database?.latencyMs ?? '—'} ms</span>
+                </div>
+              </div>
+              <div className="pf-panel-soft p-3.5">
+                <div className="pf-label">Async batch queue</div>
+                <div className="mt-1.5 font-mono text-[11px] font-semibold text-slate-800">{health.data.dependencies?.queueMode}</div>
+                <div className="mt-0.5 text-[10px] text-slate-500">Redis: {String(health.data.dependencies?.redis?.status ?? 'not_configured').replaceAll('_', ' ')}</div>
+              </div>
+              <div className="pf-panel-soft p-3.5">
+                <div className="pf-label">AI engine mode</div>
+                <div className="mt-1.5 font-mono text-[11px] font-semibold text-[#0b3b4e]">{health.data.aiEngine?.activeEngine}</div>
+                <div className="mt-0.5 text-[10px] text-slate-500">Mode: {health.data.aiEngine?.mode} · default {health.data.aiEngine?.defaultModel}</div>
+              </div>
+              <div className="pf-panel-soft p-3.5">
+                <div className="pf-label">Telemetry &amp; runtime</div>
+                <div className="pf-num mt-1.5 font-mono text-[11px] font-semibold text-slate-800">{health.data.runtime?.memoryRssMb} MB RSS · {health.data.runtime?.uptimeSeconds}s</div>
+                <div className="mt-0.5 text-[10px] text-slate-500">Sentry: {health.data.observability?.sentryEnabled ? 'enabled' : 'optional (unset)'} · x-request-id</div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[9px] border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-[10.5px] text-slate-600">
+              <span className="font-mono text-[10px]">Fallback chain: {(health.data.aiEngine?.fallbackChain ?? []).join(' → ')}</span>
+              <span className="pf-num font-medium text-slate-700">{health.data.tenantMetrics?.invoiceCount ?? 0} invoices · {health.data.tenantMetrics?.persistedAudits ?? 0} audits · {health.data.tenantMetrics?.ocrExtractions ?? 0} OCR · {health.data.tenantMetrics?.copilotQueries ?? 0} Copilot</span>
+            </div>
+          </div>
+        ) : null}
+      </section>
+
       <div className="mt-5 grid gap-5 xl:grid-cols-2">
         <section className="pf-panel p-5"><div className="pf-section-head"><div><div className="pf-card-title">Create department</div><div className="pf-card-subtitle">Departments scope users, requests and optional budget ownership.</div></div><span className="pf-step-dot"><PlusIcon size={13}/></span></div><form className="mt-5 grid gap-3 sm:grid-cols-[1fr_120px_auto]" onSubmit={e=>{e.preventDefault();createDepartment.mutate()}}><input required className="pf-input" value={departmentName} onChange={e=>setDepartmentName(e.target.value)} placeholder="Engineering"/><input required className="pf-input" maxLength={12} value={departmentCode} onChange={e=>setDepartmentCode(e.target.value)} placeholder="ENG"/><button className="pf-btn pf-btn-primary" disabled={!departmentName.trim()||!departmentCode.trim()||createDepartment.isPending}>{createDepartment.isPending?'Creating…':'Create'}</button></form>{createDepartment.error?<div className="mt-3"><ErrorNotice message={createDepartment.error.message}/></div>:null}<div className="mt-5 grid gap-2 sm:grid-cols-2">{departments.map((d:any)=><div key={d.id} className="pf-panel-soft px-3 py-3"><div className="text-[11px] font-semibold">{d.name}</div><div className="mt-1 text-[9px] text-slate-400">{d.code}</div></div>)}</div></section>
         <section className="pf-panel p-5"><div className="pf-section-head"><div><div className="pf-card-title">Create user</div><div className="pf-card-subtitle">Provision an identity with the correct role and workflow ownership from the beginning.</div></div><span className="pf-step-dot"><UserIcon size={13}/></span></div><form className="mt-5 grid gap-3 sm:grid-cols-2" onSubmit={e=>{e.preventDefault();createUser.mutate()}}><input required className="pf-input" value={name} onChange={e=>setName(e.target.value)} placeholder="Full name"/><input required type="email" className="pf-input" value={email} onChange={e=>setEmail(e.target.value)} placeholder="person@company.com"/><input required minLength={8} type="password" className="pf-input" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Temporary password (8+ chars)"/><select className="pf-input" value={role} onChange={e=>{const next=e.target.value;setRole(next);if(next!=='EMPLOYEE')setManagerId('');}}>{roles.map(r=><option key={r}>{r}</option>)}</select><select required={role==='EMPLOYEE'||role==='MANAGER'} className="pf-input" value={departmentId} onChange={e=>setDepartmentId(e.target.value)}><option value="">No department</option>{departments.map((d:any)=><option key={d.id} value={d.id}>{d.name} · {d.code}</option>)}</select><select required={role==='EMPLOYEE'} className="pf-input" value={managerId} onChange={e=>setManagerId(e.target.value)} disabled={role!=='EMPLOYEE'}><option value="">No manager</option>{managerOptions.map((u:any)=><option key={u.id} value={u.id}>{u.name} · {u.role}</option>)}</select><button className="pf-btn pf-btn-primary sm:col-span-2" disabled={!name.trim()||!email.trim()||password.length<8||((role==='EMPLOYEE'||role==='MANAGER')&&!departmentId)||(role==='EMPLOYEE'&&!managerId)||createUser.isPending}>{createUser.isPending?'Creating user…':'Create user'}</button></form>{createUser.error?<div className="mt-3"><ErrorNotice message={createUser.error.message}/></div>:null}</section>

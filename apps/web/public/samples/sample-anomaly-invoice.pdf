@@ -1,0 +1,78 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 3101 >>
+stream
+0.043 0.231 0.306 rg 0 742 595 100 re f
+1 1 1 rg BT /F2 20 Tf 42 798 Td (PT VANGUARD KEAMANAN SIBER) Tj ET
+0.76 0.89 0.92 rg BT /F1 9.5 Tf 42 780 Td (Vanguard Cybernetics | Pacific Century Place Fl. 24, SCBD, Jakarta) Tj ET
+0.76 0.89 0.92 rg BT /F1 9 Tf 42 766 Td (NPWP: 03.115.602.1-077.000 | invoicing@vanguardcyber.id | +62 21 5220 7780) Tj ET
+1 1 1 rg BT /F2 16 Tf 430 796 Td (TAX INVOICE) Tj ET
+0.76 0.89 0.92 rg BT /F1 9 Tf 430 778 Td (SAMPLE ANOMALY DOC) Tj ET
+0.97 0.98 0.99 rg 42 630 511 92 re f
+0.84 0.88 0.91 RG 0.75 w 42 630 511 92 re S
+0.06 0.09 0.16 rg BT /F2 10 Tf 56 702 Td (Invoice No: INV-2026-4109-OCR) Tj ET
+0.06 0.09 0.16 rg BT /F2 10 Tf 56 684 Td (PO Ref: PO-2026-1003) Tj ET
+0.20 0.25 0.33 rg BT /F1 9.5 Tf 56 666 Td (Issue Date: 2026-12-07) Tj ET
+0.20 0.25 0.33 rg BT /F1 9.5 Tf 56 648 Td (Payment Terms: Net 30 | Currency: IDR) Tj ET
+0.06 0.09 0.16 rg BT /F2 9.5 Tf 315 702 Td (Vendor: PT Vanguard Keamanan Siber) Tj ET
+0.20 0.25 0.33 rg BT /F1 9.5 Tf 315 684 Td (Bill To: Meridian Global Manufacturing) Tj ET
+0.20 0.25 0.33 rg BT /F1 9 Tf 315 666 Td (Accounts Payable Control Desk) Tj ET
+0.20 0.25 0.33 rg BT /F1 9 Tf 315 648 Td (Remittance: CIMB Niaga **** 1104) Tj ET
+0.93 0.96 0.97 rg 42 582 511 26 re f
+0.80 0.85 0.89 RG 0.75 w 42 582 511 26 re S
+0.043 0.231 0.306 rg BT /F2 9 Tf 54 592 Td (DESCRIPTION) Tj ET
+BT /F2 9 Tf 305 592 Td (QTY / UNIT) Tj ET
+BT /F2 9 Tf 378 592 Td (UNIT PRICE) Tj ET
+BT /F2 9 Tf 468 592 Td (LINE TOTAL) Tj ET
+1 1 1 rg 42 536 511 46 re f
+0.84 0.88 0.91 RG 0.75 w 42 536 511 46 re S
+0.06 0.09 0.16 rg BT /F2 10 Tf 54 562 Td (FIPS 140-3 Network HSM Appliance) Tj ET
+0.39 0.45 0.55 rg BT /F1 8.5 Tf 54 547 Td (Dedicated hardware cryptographic custody appliance \(Batch shipment\)) Tj ET
+0.06 0.09 0.16 rg BT /F1 10 Tf 305 558 Td (16 unit) Tj ET
+BT /F1 10 Tf 378 558 Td (Rp 10.640.000) Tj ET
+BT /F2 10 Tf 468 558 Td (Rp 170.240.000) Tj ET
+0.39 0.45 0.55 rg BT /F1 7.5 Tf 54 516 Td (LINE | FIPS 140-3 Network HSM Appliance | 16 | unit | Rp 10.640.000) Tj ET
+0.97 0.98 0.99 rg 320 412 233 88 re f
+0.84 0.88 0.91 RG 0.75 w 320 412 233 88 re S
+0.20 0.25 0.33 rg BT /F1 9.5 Tf 334 478 Td (Subtotal: Rp 170.240.000) Tj ET
+0.20 0.25 0.33 rg BT /F1 9.5 Tf 334 458 Td (Tax \(PPN 11%\): Rp 18.726.400) Tj ET
+0.80 0.85 0.89 RG 0.75 w 334 446 m 539 446 l S
+0.043 0.231 0.306 rg BT /F2 11.5 Tf 334 426 Td (Grand Total: Rp 188.966.400) Tj ET
+0.99 0.95 0.95 rg 42 322 511 66 re f
+0.90 0.72 0.72 RG 0.75 w 42 322 511 66 re S
+0.65 0.13 0.13 rg BT /F2 9 Tf 56 368 Td (PROCUREFLOW SANDBOX TEST INVOICE - INTENTIONAL 3-WAY VARIANCES) Tj ET
+0.35 0.16 0.16 rg BT /F1 8.5 Tf 56 352 Td (1. Quantity overbilling: 16 units billed vs 12 units received on GRN-2026-503 \(+4 unreceived units\).) Tj ET
+BT /F1 8.5 Tf 56 338 Td (2. Unit price inflation: Rp 10.640.000 vs Rp 9.500.000 contracted on PO-2026-1003 \(+12.0%\).) Tj ET
+BT /F1 8.5 Tf 56 325 Td (3. Uncontracted tax charge: 11% PPN \(Rp 18.726.400\) vs 0% tax basis on PO-2026-1003.) Tj ET
+0.45 0.52 0.59 rg BT /F1 8 Tf 42 42 Td (Generated for ProcureFlow v2.0 AI Multimodal OCR & 3-Way Match Sandbox Verification.) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+3549
+%%EOF

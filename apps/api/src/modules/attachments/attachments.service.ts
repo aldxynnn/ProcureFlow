@@ -16,8 +16,10 @@ import {
 } from 'node:fs/promises';
 import {
   join,
-  basename,
+  resolve,
+  sep,
 } from 'node:path';
+import { validateUploadedFile } from '../../common/utils/file-validation';
 import {
   S3Client,
   GetObjectCommand,
@@ -196,27 +198,11 @@ export class AttachmentsService {
     entityId: string,
     file: any,
   ) {
-    if (!file) {
-      throw new BadRequestException(
-        'File is required',
-      );
-    }
-
-    if (file.size > MAX_FILE_SIZE) {
-      throw new BadRequestException(
-        'Maximum file size is 10 MB',
-      );
-    }
-
-    if (
-      !(ALLOWED_FILE_TYPES as readonly string[]).includes(
-        file.mimetype,
-      )
-    ) {
-      throw new BadRequestException(
-        'Unsupported file type',
-      );
-    }
+    const validated = validateUploadedFile(file, {
+      allowedMimeTypes: ALLOWED_FILE_TYPES,
+      maxBytes: MAX_FILE_SIZE,
+      label: 'Attachment file',
+    });
 
     await this.assertEntity(
       user,
@@ -224,12 +210,7 @@ export class AttachmentsService {
       entityId,
     );
 
-    const safe = basename(
-      file.originalname,
-    ).replace(
-      /[^a-zA-Z0-9._-]/g,
-      '_',
-    );
+    const safe = validated.safeName;
 
     const objectKey = [
       user.organizationId,
@@ -248,19 +229,27 @@ export class AttachmentsService {
               'S3_BUCKET',
             ),
           Key: objectKey,
-          Body: file.buffer,
-          ContentType: file.mimetype,
+          Body: validated.buffer,
+          ContentType: validated.mimeType,
         }),
       );
     } else {
-      const root = join(
+      const baseDir = resolve(
         this.config.get(
           'STORAGE_LOCAL_DIR',
         ) ?? './tmp/uploads',
-        user.organizationId,
-        entityType,
-        entityId,
       );
+      const root = resolve(
+        join(
+          baseDir,
+          user.organizationId,
+          entityType,
+          entityId,
+        ),
+      );
+      if (root !== baseDir && !root.startsWith(`${baseDir}${sep}`)) {
+        throw new BadRequestException('Invalid storage path');
+      }
 
       await mkdir(root, {
         recursive: true,
@@ -268,10 +257,14 @@ export class AttachmentsService {
 
       const filename =
         objectKey.split('/').at(-1)!;
+      const targetPath = resolve(join(root, filename));
+      if (!targetPath.startsWith(`${root}${sep}`)) {
+        throw new BadRequestException('Invalid attachment filename');
+      }
 
       await writeFile(
-        join(root, filename),
-        file.buffer,
+        targetPath,
+        validated.buffer,
       );
     }
 
@@ -284,8 +277,8 @@ export class AttachmentsService {
           entityId,
           objectKey,
           originalName: safe,
-          contentType: file.mimetype,
-          sizeBytes: file.size,
+          contentType: validated.mimeType,
+          sizeBytes: validated.sizeBytes,
           createdById: user.id,
         },
       });
@@ -384,22 +377,27 @@ export class AttachmentsService {
         .split('/')
         .at(-1)!;
 
-    const base =
+    const base = resolve(
       this.config.get(
         'STORAGE_LOCAL_DIR',
-      ) ?? './tmp/uploads';
+      ) ?? './tmp/uploads',
+    );
+    const targetPath = resolve(
+      join(
+        base,
+        user.organizationId,
+        attachment.entityType,
+        attachment.entityId,
+        filename,
+      ),
+    );
+    if (!targetPath.startsWith(`${base}${sep}`)) {
+      throw new BadRequestException('Invalid attachment storage path');
+    }
 
     let buffer: Buffer;
     try {
-      buffer = await readFile(
-        join(
-          base,
-          user.organizationId,
-          attachment.entityType,
-          attachment.entityId,
-          filename,
-        ),
-      );
+      buffer = await readFile(targetPath);
     } catch (error) {
       if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') {
         throw new NotFoundException(

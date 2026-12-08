@@ -11,7 +11,7 @@ import { Role } from '@prisma/client';
 class CreateBudgetDto {
   @IsString() @MaxLength(160) name!: string;
   @IsNumber() @Min(2000) @Max(2200) fiscalYear!: number;
-  @IsNumber() @Min(0) allocatedAmount!: number;
+  @IsNumber() @Min(0) @Max(10_000_000_000_000) allocatedAmount!: number;
   @IsOptional() @IsString() @MaxLength(64) departmentId?: string;
 }
 

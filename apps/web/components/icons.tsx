@@ -34,3 +34,7 @@ export const RefreshCwIcon = (p: IconProps) => <Icon {...p}><path d="M21 12a9 9 
 export const SparklesAuditIcon = (p: IconProps) => <Icon {...p}><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></Icon>;
 export const PrinterIcon = (p: IconProps) => <Icon {...p}><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></Icon>;
 export const PlayBoltIcon = (p: IconProps) => <Icon {...p}><path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/></Icon>;
+export const UploadIcon = (p: IconProps) => <Icon {...p}><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></Icon>;
+export const SendIcon = (p: IconProps) => <Icon {...p}><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></Icon>;
+export const ActivityIcon = (p: IconProps) => <Icon {...p}><path d="M3 12h4l3-7 4 14 3-7h4"/></Icon>;
+export const MessageSquareIcon = (p: IconProps) => <Icon {...p}><path d="M21 14a3 3 0 0 1-3 3H8l-5 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z"/></Icon>;

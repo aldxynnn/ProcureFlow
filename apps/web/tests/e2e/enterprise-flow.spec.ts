@@ -1,12 +1,14 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('ProcureFlow Enterprise Demo & AI 3-Way Match Audit E2E', () => {
-  test('One-Click Demo Mode, Role Switcher, Core Navigation, AI 3-Way Match Audit, and Responsive Layout (0 console/page/5xx errors)', async ({
+test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini 4 AI OCR, Copilot & Async Queue E2E', () => {
+  test('Full Golden Release E2E: One-Click Demo, OCR PDF -> 3-Way Match, Copilot, Batch Queue, CSV Export, All 5 RBAC Roles, Reset, and Responsive 0-Error Check', async ({
     page,
+    request,
   }) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
-    const serverErrors: string[] = [];
+    const failedApiResponses: string[] = [];
+    const observedApiOrigins = new Set<string>();
 
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
@@ -19,12 +21,19 @@ test.describe('ProcureFlow Enterprise Demo & AI 3-Way Match Audit E2E', () => {
     page.on('response', (res) => {
       const status = res.status();
       const url = res.url();
+      if (url.includes('/api/')) {
+        try {
+          observedApiOrigins.add(new URL(url).origin);
+        } catch {
+          // ignore
+        }
+      }
       // Initial unauthenticated /api/auth/refresh on cold load returns 401 expectedly
       if (status === 401 && url.includes('/api/auth/refresh')) {
         return;
       }
       if (status >= 400 && url.includes('/api/')) {
-        serverErrors.push(`${status} ${res.request().method()} ${url}`);
+        failedApiResponses.push(`${status} ${res.request().method()} ${url}`);
       }
     });
 
@@ -38,20 +47,43 @@ test.describe('ProcureFlow Enterprise Demo & AI 3-Way Match Audit E2E', () => {
     });
     await expect(demoBtn).toBeVisible();
 
-    // Launch One-Click Demo Mode
+    // Launch One-Click Demo Mode (Admin)
     await demoBtn.click();
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 25_000 });
+    const demoBar = page.getByRole('region', {
+      name: /live demo mode controls/i,
+    });
+    await expect(demoBar).toBeVisible();
+
+    // Verify /health/ready on the live API origin used by the frontend
+    const apiOrigin =
+      process.env.PLAYWRIGHT_API_URL ||
+      Array.from(observedApiOrigins)[0] ||
+      'http://localhost:4000';
+    const readyRes = await request.get(`${apiOrigin}/health/ready`, {
+      headers: { 'x-request-id': 'pw-golden-ready-check' },
+    });
+    expect(readyRes.status()).toBe(200);
+    expect(readyRes.headers()['x-request-id']).toBe('pw-golden-ready-check');
+    const readyBody = await readyRes.json();
+    expect(readyBody.ready).toBe(true);
+    expect(readyBody.checks.database.status).toBe('connected');
+    expect(readyBody.checks.ai.defaultModel).toBe('gemini-4-hydrogen');
+
+    // Verify no horizontal overflow on desktop 1440x900 dashboard
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      ),
+    ).toBe(false);
+
+    // Ensure clean baseline before running OCR Save & Audit (idempotent across reruns)
+    await demoBar.getByRole('button', { name: 'Reset Demo Data' }).click();
     await expect(
-      page.getByRole('region', { name: /live demo mode controls/i }),
-    ).toBeVisible();
+      page.getByText(/Demo workspace reset to clean baseline data/i),
+    ).toBeVisible({ timeout: 25_000 });
 
-    // Verify no horizontal overflow on desktop 1440x900
-    const desktopOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth,
-    );
-    expect(desktopOverflow).toBe(false);
-
-    // Navigate across core enterprise modules
+    // Navigate across core enterprise modules (no console/API errors)
     await page.getByRole('link', { name: 'Purchase orders' }).click();
     await expect(page).toHaveURL(/\/orders/);
     await expect(
@@ -70,6 +102,23 @@ test.describe('ProcureFlow Enterprise Demo & AI 3-Way Match Audit E2E', () => {
       page.getByRole('heading', { name: 'Invoices' }),
     ).toBeVisible();
 
+    await page.getByRole('link', { name: 'Audit trail' }).click();
+    await expect(page).toHaveURL(/\/audit/);
+    await expect(
+      page.getByRole('heading', { name: 'Audit trail' }),
+    ).toBeVisible();
+
+    // Admin System Health & Telemetry panel on /settings
+    await page
+      .getByRole('navigation', { name: 'Primary navigation' })
+      .getByRole('link', { name: 'Administration' })
+      .click();
+    await expect(page).toHaveURL(/\/settings/);
+    await expect(page.getByText(/System health & observability/i)).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByText(/gemini-4-hydrogen/i).first()).toBeVisible();
+
     // Navigate to AI 3-Way Match & Anomaly Audit workspace
     await page
       .getByRole('link', { name: '3-Way Match Audit', exact: true })
@@ -81,15 +130,47 @@ test.describe('ProcureFlow Enterprise Demo & AI 3-Way Match Audit E2E', () => {
     await expect(page.getByText('Total audited spend')).toBeVisible();
     await expect(page.getByText('Prevented overbilling')).toBeVisible();
 
-    // Trigger batch AI 3-Way Match Audit
+    // Phase 1A: Sample Invoice PDF OCR -> Instant 3-Way Match Preview -> Save & Run Audit
+    await page
+      .getByRole('button', { name: /Upload Invoice \(AI OCR\)/i })
+      .click();
+    const ocrDialog = page.getByRole('dialog');
+    await expect(ocrDialog).toBeVisible();
+    await ocrDialog
+      .getByRole('button', { name: /Test with Sample Anomaly Invoice PDF/i })
+      .click();
+    await expect(
+      ocrDialog.getByText(/Instant 3-Way Match Risk Preview/i),
+    ).toBeVisible({ timeout: 25_000 });
+    await expect(ocrDialog.getByText('QTY_EXCEEDS_GRN')).toBeVisible();
+    await expect(ocrDialog.getByText('UNIT_PRICE_CRITICAL')).toBeVisible();
+    await ocrDialog.getByRole('button', { name: /Save & Run Audit/i }).click();
+    await expect(
+      page.getByText(/Extracted invoice INV-2026-4109-OCR saved & audited/i),
+    ).toBeVisible({ timeout: 25_000 });
+
+    // Phase 1B: Interactive AI Audit Copilot quick prompt + Copy to Clipboard
+    const copilotSection = page.getByRole('region', {
+      name: /Ask Audit Copilot/i,
+    });
+    await expect(copilotSection).toBeVisible();
+    await copilotSection
+      .getByRole('button', { name: 'Draft formal vendor dispute email' })
+      .click();
+    await expect(
+      copilotSection.getByRole('button', { name: /^Copy$/i }),
+    ).toBeVisible({ timeout: 25_000 });
+    await copilotSection.getByRole('button', { name: /^Copy$/i }).click();
+
+    // Phase 2: Async Batch AI Audit queue job progress + completion toast
     const runAuditBtn = page.getByRole('button', { name: 'Run AI Audit' });
     await expect(runAuditBtn).toBeVisible();
     await runAuditBtn.click();
     await expect(
       page.getByText(/AI 3-Way Match Audit completed/i),
-    ).toBeVisible({ timeout: 20_000 });
+    ).toBeVisible({ timeout: 30_000 });
 
-    // Verify Export CSV triggers a real file download
+    // Export CSV triggers a real download
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Export CSV' }).click(),
@@ -98,7 +179,7 @@ test.describe('ProcureFlow Enterprise Demo & AI 3-Way Match Audit E2E', () => {
       /^procureflow-3way-match-audit-.*\.csv$/,
     );
 
-    // Execute Finance Control Action: Flag & Generate Dispute Note on high-risk invoice
+    // Execute Finance Control Action: Flag & Generate Dispute Note
     const disputeBtn = page.getByRole('button', {
       name: /Flag & Generate Dispute Note/i,
     });
@@ -108,23 +189,34 @@ test.describe('ProcureFlow Enterprise Demo & AI 3-Way Match Audit E2E', () => {
       page.getByText(/Draft vendor dispute notice/i),
     ).toBeVisible({ timeout: 15_000 });
 
-    // Test Role Switcher -> Procurement (read-only finance decisions)
-    const demoBar = page.getByRole('region', {
-      name: /live demo mode controls/i,
-    });
+    // Check zero desktop overflow on /three-way-match
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      ),
+    ).toBe(false);
+
+    // Test all remaining RBAC roles in Demo Bar:
+    // 1. Procurement (read-only finance decisions)
     await demoBar.getByRole('button', { name: 'Procurement' }).click();
     await expect(
       page.getByText(/restricted to Finance and Administrator roles/i),
     ).toBeVisible({ timeout: 15_000 });
 
-    // Test Role Switcher -> Requester (auto-redirects out of restricted /three-way-match to /dashboard)
+    // 2. Manager (read-only on /three-way-match, approves PRs on /requests)
+    await demoBar.getByRole('button', { name: 'Manager' }).click();
+    await expect(
+      page.getByText(/Viewing as Manager/i),
+    ).toBeVisible({ timeout: 15_000 });
+
+    // 3. Requester (auto-redirects out of restricted /three-way-match to /dashboard)
     await demoBar.getByRole('button', { name: 'Requester' }).click();
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
     await expect(
       page.getByRole('heading', { name: 'My procurement requests' }),
     ).toBeVisible();
 
-    // Switch back to Finance Approver & Reset Demo Data
+    // 4. Finance Approver + Reset Demo Data back to clean baseline
     await demoBar.getByRole('button', { name: 'Finance Approver' }).click();
     await expect(
       page.getByRole('heading', { name: 'Finance workspace' }),
@@ -133,22 +225,23 @@ test.describe('ProcureFlow Enterprise Demo & AI 3-Way Match Audit E2E', () => {
     await demoBar.getByRole('button', { name: 'Reset Demo Data' }).click();
     await expect(
       page.getByText(/Demo workspace reset to clean baseline data/i),
-    ).toBeVisible({ timeout: 20_000 });
+    ).toBeVisible({ timeout: 25_000 });
 
-    // Mobile 390x844 responsive check with zero horizontal overflow
+    // Mobile 390x844 responsive check with zero horizontal overflow across key routes
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/three-way-match');
-    await expect(
-      page.getByRole('heading', { name: 'AI 3-Way Match & Anomaly Audit' }),
-    ).toBeVisible();
-
-    const mobileOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth,
-    );
-    expect(mobileOverflow).toBe(false);
+    for (const route of ['/dashboard', '/orders', '/three-way-match']) {
+      await page.goto(route);
+      await page.waitForLoadState('networkidle');
+      const mobileOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      );
+      expect(mobileOverflow, `Horizontal overflow on ${route} at 390x844`).toBe(
+        false,
+      );
+    }
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
-    expect(serverErrors).toEqual([]);
+    expect(failedApiResponses).toEqual([]);
   });
 });

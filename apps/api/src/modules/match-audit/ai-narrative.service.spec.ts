@@ -1,7 +1,11 @@
 import { AiNarrativeService } from './ai-narrative.service';
+import {
+  DEFAULT_GEMINI_MODEL,
+  DETERMINISTIC_ENGINE_ID,
+} from './gemini-client.service';
 import { evaluateThreeWayMatch } from './match-engine';
 
-describe('AiNarrativeService (Resilient Fallback & Gemini Integration)', () => {
+describe('AiNarrativeService (Gemini 4 Fallback Chain & Deterministic Engine)', () => {
   const sampleEval = evaluateThreeWayMatch({
     invoice: {
       id: 'inv-2',
@@ -90,31 +94,82 @@ describe('AiNarrativeService (Resilient Fallback & Gemini Integration)', () => {
     const service = new AiNarrativeService(config);
 
     const narrative = await service.generateNarrative(sampleEval, ctx);
-    expect(narrative.aiSource).toBe('deterministic-engine');
+    expect(narrative.aiSource).toBe(DETERMINISTIC_ENGINE_ID);
     expect(narrative.aiSummary).toContain('INV-2026-9002');
     expect(narrative.aiRootCause).toContain('UNIT_PRICE_CRITICAL');
     expect(narrative.aiDisputeDraft).toContain(
       'FORMAL INVOICE DISPUTE & CREDIT NOTE REQUEST',
     );
+    expect(service.getEngineStatus().defaultModel).toBe('gemini-4-hydrogen');
   });
 
-  it('gracefully falls back to deterministic narrative when Gemini API returns 429 or fails', async () => {
+  it('walks the full fallback chain on 429/timeout before falling back to deterministic-engine', async () => {
     const config: any = {
       get: jest.fn((key: string) =>
         key === 'GEMINI_API_KEY' ? 'test-gemini-key' : undefined,
       ),
     };
-    jest
+    const fetchSpy = jest
       .spyOn(global, 'fetch')
       .mockResolvedValue({ ok: false, status: 429 } as any);
 
     const service = new AiNarrativeService(config);
     const narrative = await service.generateNarrative(sampleEval, ctx);
-    expect(narrative.aiSource).toBe('deterministic-engine');
-    expect(narrative.aiSummary.length).toBeGreaterThan(40);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('gemini-4-hydrogen');
+    expect(String(fetchSpy.mock.calls[1]?.[0])).toContain('gemini-3.8-flash');
+    expect(String(fetchSpy.mock.calls[2]?.[0])).toContain('gemini-3.5-flash-lite');
+    expect(narrative.aiSource).toBe(DETERMINISTIC_ENGINE_ID);
+    expect(narrative.fallbackUsed).toBe(true);
   });
 
-  it('parses structured Gemini output when live API succeeds', async () => {
+  it('succeeds on fallback model when primary model returns 429 and sends key via header', async () => {
+    const config: any = {
+      get: jest.fn((key: string) =>
+        key === 'GEMINI_API_KEY' ? 'test-gemini-key' : undefined,
+      ),
+    };
+    const fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce({ ok: false, status: 429 } as any)
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      executiveSummary:
+                        'Fallback Gemini summary of +18% variance on INV-2026-9002.',
+                      rootCauseAnalysis:
+                        '1. Unit price inflated 18% above PO-2026-1002.',
+                      vendorDisputeNote:
+                        'Dear Apex Hardware, please issue a credit memo.',
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      } as any);
+
+    const service = new AiNarrativeService(config);
+    const narrative = await service.generateNarrative(sampleEval, ctx);
+
+    expect(narrative.aiSource).toBe('gemini-3.8-flash');
+    expect(narrative.fallbackUsed).toBe(true);
+    expect(String(fetchSpy.mock.calls[0]?.[0])).not.toContain('test-gemini-key');
+    expect(
+      (fetchSpy.mock.calls[0]?.[1] as any)?.headers?.['x-goog-api-key'],
+    ).toBe('test-gemini-key');
+  });
+
+  it('uses gemini-4-hydrogen by default when live API succeeds', async () => {
     const config: any = {
       get: jest.fn((key: string) =>
         key === 'GEMINI_API_KEY' ? 'test-gemini-key' : undefined,
@@ -130,9 +185,11 @@ describe('AiNarrativeService (Resilient Fallback & Gemini Integration)', () => {
               parts: [
                 {
                   text: JSON.stringify({
-                    executiveSummary: 'Gemini summary of +18% variance.',
+                    executiveSummary:
+                      'Gemini 4 Hydrogen summary of +18% variance.',
                     rootCauseAnalysis: '1. Unit price inflated above PO.',
-                    vendorDisputeNote: 'Dear Apex, please issue credit memo.',
+                    vendorDisputeNote:
+                      'Dear Apex, please issue a formal credit memo.',
                   }),
                 },
               ],
@@ -144,8 +201,11 @@ describe('AiNarrativeService (Resilient Fallback & Gemini Integration)', () => {
 
     const service = new AiNarrativeService(config);
     const narrative = await service.generateNarrative(sampleEval, ctx);
-    expect(narrative.aiSource).toBe('gemini');
-    expect(narrative.aiSummary).toBe('Gemini summary of +18% variance.');
+    expect(narrative.aiSource).toBe(DEFAULT_GEMINI_MODEL);
+    expect(narrative.aiSummary).toBe(
+      'Gemini 4 Hydrogen summary of +18% variance.',
+    );
     expect(narrative.aiDisputeDraft).toContain('credit memo');
+    expect(narrative.fallbackUsed).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { CurrentUser, Roles } from '../../common/auth/decorators';
 import { AuthUser } from '../../common/auth/types';
@@ -10,8 +10,8 @@ import { Role } from '@prisma/client';
 import { RfqsService } from './rfqs.service';
 class CreateRfqDto { @IsString() @MaxLength(64) purchaseRequestId!: string; @IsOptional() @IsString() @MaxLength(180) title?: string; @IsOptional() @IsDateString() responseDeadline?: string; }
 class InviteVendorsDto { @IsArray() @ArrayMinSize(1) @ArrayMaxSize(50) @IsString({ each: true }) @MaxLength(64, { each: true }) vendorIds!: string[]; }
-class QuoteItemDto { @IsString() @MaxLength(64) rfqItemId!: string; @IsNumber() @Min(0.0001) quantity!: number; @IsNumber() @Min(0) unitPrice!: number; }
-class QuoteDto { @IsString() @MaxLength(64) vendorId!: string; @IsOptional() @IsString() @MaxLength(120) referenceNumber?: string; @IsOptional() @IsNumber() @Min(0) leadTimeDays?: number; @IsOptional() @IsString() @MaxLength(120) paymentTerms?: string; @IsOptional() @IsDateString() validUntil?: string; @IsOptional() @IsNumber() @Min(0) tax?: number; @IsOptional() @IsString() @MaxLength(2000) notes?: string; @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100) @ValidateNested({ each: true }) @Type(() => QuoteItemDto) items!: QuoteItemDto[]; }
+class QuoteItemDto { @IsString() @MaxLength(64) rfqItemId!: string; @IsNumber() @Min(0.0001) @Max(1_000_000) quantity!: number; @IsNumber() @Min(0) @Max(1_000_000_000_000) unitPrice!: number; }
+class QuoteDto { @IsString() @MaxLength(64) vendorId!: string; @IsOptional() @IsString() @MaxLength(120) referenceNumber?: string; @IsOptional() @IsNumber() @Min(0) @Max(3650) leadTimeDays?: number; @IsOptional() @IsString() @MaxLength(120) paymentTerms?: string; @IsOptional() @IsDateString() validUntil?: string; @IsOptional() @IsNumber() @Min(0) @Max(1_000_000_000_000) tax?: number; @IsOptional() @IsString() @MaxLength(2000) notes?: string; @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100) @ValidateNested({ each: true }) @Type(() => QuoteItemDto) items!: QuoteItemDto[]; }
 class SelectQuoteDto { @IsOptional() @IsString() @MaxLength(2000) rationale?: string; }
 @ApiTags('rfqs') @ApiBearerAuth() @UseGuards(JwtGuard, RolesGuard) @Controller('api/rfqs')
 export class RfqsController {

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -11,7 +11,7 @@ import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
 import { EmptyNotice, ErrorNotice } from '../../../components/notice';
 import { AttachmentPanel } from '../../../components/attachment-panel';
-import { ArrowUpRightIcon, CheckIcon, LayersMatchIcon, ReceiptIcon, ShieldIcon, XIcon } from '../../../components/icons';
+import { ArrowUpRightIcon, CheckIcon, LayersMatchIcon, ReceiptIcon, SearchIcon, ShieldIcon, XIcon } from '../../../components/icons';
 
 export default function InvoicesPage() {
   const { user } = useAuth();
@@ -26,6 +26,33 @@ export default function InvoicesPage() {
   const [linePrices, setLinePrices] = useState<Record<string, string>>({});
   const [rejectId, setRejectId] = useState('');
   const [rejectReason, setRejectReason] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    if (!rejectId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setRejectId('');
+        setRejectReason('');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [rejectId]);
+
+  const filteredInvoices = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (invoices.data ?? []).filter((inv: any) => {
+      if (statusFilter !== 'ALL' && inv.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        inv.invoiceNumber.toLowerCase().includes(q) ||
+        inv.purchaseOrder.number.toLowerCase().includes(q) ||
+        inv.vendor.displayName.toLowerCase().includes(q)
+      );
+    });
+  }, [invoices.data, statusFilter, search]);
 
   const invalidate = async () => Promise.all([
     qc.invalidateQueries({ queryKey: ['invoices'] }),
@@ -68,14 +95,32 @@ export default function InvoicesPage() {
         <div className='mt-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end'><label className='pf-field'><span>Tax (IDR)</span><input className='pf-input w-[180px]' type='number' min='0' step='1' value={tax} onChange={e => setTax(e.target.value)} /></label><div className='text-right'><div className='pf-label'>Invoice total</div><div className='mt-1 text-[20px] font-bold tracking-[-.03em]'>{formatCurrency(Math.round(subtotal * 100) + Math.round(Number(tax || 0) * 100))}</div><button className='pf-btn pf-btn-primary mt-3' disabled={!invoiceNumber.trim() || !(selectedPo.items ?? []).some((i: any) => Number(lineQty[i.id]) > 0) || create.isPending} onClick={() => create.mutate()}><ReceiptIcon size={14} />{create.isPending ? 'Submitting…' : 'Submit invoice'}</button></div></div></> : <div className='mt-4 rounded-[11px] border border-dashed border-slate-200 p-5 text-center text-[10px] text-slate-500'>Choose a PO to map received quantities into the supplier invoice.</div>}
     </section> : null}
     {errors.map((error, index) => <div key={`${error.message}-${index}`} className='mb-3'><ErrorNotice message={error.message} /></div>)}
-    <section className='pf-panel overflow-hidden'><div className='flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5'><div><div className='pf-card-title'>Invoice register</div><div className='pf-card-subtitle'>Submission, match result, finance decision and supporting documents.</div></div><div className='pf-badge pf-badge-neutral'><span className='pf-badge-dot' />{invoices.data?.length ?? 0} invoices</div></div>
-      {invoices.isLoading ? <div className='p-7 text-[11px] text-slate-500'>Loading invoices…</div> : !invoices.data?.length ? <div className='p-4'><EmptyNotice>No supplier invoices have been recorded yet.</EmptyNotice></div> : <div className='divide-y divide-slate-100'>{invoices.data.map((invoice: any) => <article key={invoice.id} className='p-5 md:p-6'>
-        <div className='flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between'><div><div className='flex flex-wrap items-center gap-2'><span className='pf-label'>{invoice.invoiceNumber}</span><StatusBadge value={invoice.status} /><StatusBadge value={invoice.matchResult} /></div><h2 className='mt-2 text-[16px] font-bold tracking-[-.02em]'>{invoice.vendor.displayName}</h2><p className='mt-1 text-[10px] text-slate-500'>PO {invoice.purchaseOrder.number} · invoice date {formatDate(invoice.invoiceDate)} · total <span className='font-semibold text-slate-700'>{formatCurrency(invoice.totalCents)}</span></p></div><div className='flex flex-wrap gap-2'>{canVerify && invoice.status === 'SUBMITTED' ? <button className='pf-btn' disabled={verify.isPending} onClick={() => verify.mutate(invoice.id)}><ShieldIcon size={14} />{verify.isPending ? 'Verifying…' : 'Run three-way match'}</button> : null}{canVerify && invoice.status === 'VERIFIED' ? <button className='pf-btn pf-btn-primary' disabled={approve.isPending} onClick={() => approve.mutate(invoice.id)}><CheckIcon size={14} />{approve.isPending ? 'Approving…' : 'Approve invoice'}</button> : null}{canVerify && ['SUBMITTED','DISCREPANCY'].includes(invoice.status) ? <button className='pf-btn' onClick={() => { setRejectId(invoice.id); setRejectReason(invoice.rejectionReason ?? ''); }}><XIcon size={14} />Reject</button> : null}</div></div>
-        {invoice.matchingNotes ? <div className={`mt-4 rounded-[11px] border p-4 ${invoice.matchResult === 'DISCREPANCY' ? 'border-red-200 bg-red-50' : 'border-emerald-200 bg-emerald-50'}`}><div className='text-[10px] font-bold uppercase tracking-[.1em]'>Matching notes</div><pre className='mt-2 whitespace-pre-wrap font-sans text-[10px] leading-5 text-slate-700'>{invoice.matchingNotes}</pre></div> : null}
-        <div className='mt-4 grid gap-5 xl:grid-cols-[1fr_380px]'><Table><thead><tr><Th>Line</Th><Th>Qty</Th><Th>Unit price</Th><Th>Amount</Th></tr></thead><tbody>{invoice.items.map((item: any) => <tr key={item.id}><Td className='font-semibold'>{item.description}<div className='mt-1 text-[9px] font-normal text-slate-400'>{item.unit}</div></Td><Td>{Number(item.quantityInvoiced)}</Td><Td>{formatCurrency(item.unitPriceCents)}</Td><Td className='font-semibold'>{formatCurrency(Math.round(Number(item.quantityInvoiced) * Number(item.unitPriceCents)))}</Td></tr>)}</tbody></Table><div className='space-y-4'><div className='pf-panel-soft p-4'><div className='pf-label'>Control timeline</div><div className='mt-3 space-y-2 text-[10px]'><div className='flex justify-between gap-4'><span className='text-slate-500'>Submitted</span><span className='font-semibold'>{formatDateTime(invoice.submittedAt)}</span></div><div className='flex justify-between gap-4'><span className='text-slate-500'>Verified</span><span className='font-semibold'>{formatDateTime(invoice.verifiedAt)}</span></div><div className='flex justify-between gap-4'><span className='text-slate-500'>Approved</span><span className='font-semibold'>{formatDateTime(invoice.approvedAt)}</span></div>{invoice.rejectedAt ? <div className='flex justify-between gap-4'><span className='text-slate-500'>Rejected</span><span className='font-semibold'>{formatDateTime(invoice.rejectedAt)}</span></div> : null}</div></div><AttachmentPanel entityType='Invoice' entityId={invoice.id} canUpload={canCreate} /></div></div>
-        {invoice.rejectionReason ? <div className='mt-4 text-[10px] text-red-700'>Rejection reason: {invoice.rejectionReason}</div> : null}
+    <section className='pf-panel overflow-hidden'>
+      <div className='flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between'>
+        <div><div className='pf-card-title'>Invoice register</div><div className='pf-card-subtitle'>Submission, match result, finance decision and supporting documents.</div></div>
+        <div className='flex flex-wrap items-center gap-2'>
+          <select className='pf-select-inline' value={statusFilter} onChange={e => setStatusFilter(e.target.value)} aria-label='Filter invoices by status'>
+            <option value='ALL'>All statuses ({invoices.data?.length ?? 0})</option>
+            <option value='SUBMITTED'>Submitted</option>
+            <option value='MATCHING'>Held / Matching</option>
+            <option value='DISCREPANCY'>Discrepancy</option>
+            <option value='VERIFIED'>Verified</option>
+            <option value='APPROVED'>Approved</option>
+            <option value='REJECTED'>Rejected</option>
+          </select>
+          <label className='relative w-full sm:w-[210px]'>
+            <SearchIcon size={13} className='pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400' />
+            <input className='pf-input !py-1.5 pl-8 text-[11px]' value={search} onChange={e => setSearch(e.target.value)} placeholder='Search invoice, PO, vendor…' aria-label='Search invoices' />
+          </label>
+        </div>
+      </div>
+      {invoices.isLoading ? <div className='space-y-3 p-5'><div className='pf-skeleton h-20 rounded' /><div className='pf-skeleton h-20 rounded' /></div> : !filteredInvoices.length ? <div className='p-4'><EmptyNotice>{invoices.data?.length ? 'No invoices match the current filter.' : 'No supplier invoices have been recorded yet.'}</EmptyNotice></div> : <div className='divide-y divide-slate-100'>{filteredInvoices.map((invoice: any) => <article key={invoice.id} className='p-5 md:p-6'>
+        <div className='flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between'><div><div className='flex flex-wrap items-center gap-2'><span className='pf-label pf-num'>{invoice.invoiceNumber}</span><StatusBadge value={invoice.status} /><StatusBadge value={invoice.matchResult} /></div><h2 className='mt-2 text-[16px] font-bold tracking-[-.02em]'>{invoice.vendor.displayName}</h2><p className='pf-num mt-1 text-[10.5px] text-slate-500'>PO {invoice.purchaseOrder.number} · invoice date {formatDate(invoice.invoiceDate)} · total <span className='font-semibold text-slate-800'>{formatCurrency(invoice.totalCents)}</span></p></div><div className='flex flex-wrap gap-2'><Link href={`/three-way-match?invoice=${encodeURIComponent(invoice.id)}`} className='pf-btn'><LayersMatchIcon size={13} />Inspect audit</Link>{canVerify && invoice.status === 'SUBMITTED' ? <button className='pf-btn' disabled={verify.isPending} onClick={() => verify.mutate(invoice.id)}><ShieldIcon size={14} />{verify.isPending ? 'Verifying…' : 'Run three-way match'}</button> : null}{canVerify && invoice.status === 'VERIFIED' ? <button className='pf-btn pf-btn-primary' disabled={approve.isPending} onClick={() => approve.mutate(invoice.id)}><CheckIcon size={14} />{approve.isPending ? 'Approving…' : 'Approve invoice'}</button> : null}{canVerify && ['SUBMITTED','DISCREPANCY'].includes(invoice.status) ? <button className='pf-btn' onClick={() => { setRejectId(invoice.id); setRejectReason(invoice.rejectionReason ?? ''); }}><XIcon size={14} />Reject</button> : null}</div></div>
+        {invoice.matchingNotes ? <div className={`mt-4 rounded-[11px] border p-4 ${invoice.matchResult === 'DISCREPANCY' ? 'border-red-200 bg-red-50/70' : 'border-emerald-200 bg-emerald-50/70'}`}><div className='text-[10px] font-bold uppercase tracking-[.1em]'>Matching notes</div><pre className='mt-2 whitespace-pre-wrap font-sans text-[10.5px] leading-5 text-slate-700'>{invoice.matchingNotes}</pre></div> : null}
+        <div className='mt-4 grid gap-5 xl:grid-cols-[1fr_380px]'><Table><thead><tr><Th>Line</Th><Th className='text-right'>Qty</Th><Th className='text-right'>Unit price</Th><Th className='text-right'>Amount</Th></tr></thead><tbody>{invoice.items.map((item: any) => <tr key={item.id}><Td className='font-semibold'>{item.description}<div className='mt-1 text-[9.5px] font-normal text-slate-500'>{item.unit}</div></Td><Td className='pf-num text-right'>{Number(item.quantityInvoiced)}</Td><Td className='pf-num whitespace-nowrap text-right'>{formatCurrency(item.unitPriceCents)}</Td><Td className='pf-num whitespace-nowrap text-right font-semibold'>{formatCurrency(Math.round(Number(item.quantityInvoiced) * Number(item.unitPriceCents)))}</Td></tr>)}</tbody></Table><div className='space-y-4'><div className='pf-panel-soft p-4'><div className='pf-label'>Control timeline</div><div className='mt-3 space-y-2 text-[10.5px]'><div className='flex justify-between gap-4'><span className='text-slate-500'>Submitted</span><span className='pf-num font-semibold'>{formatDateTime(invoice.submittedAt)}</span></div><div className='flex justify-between gap-4'><span className='text-slate-500'>Verified</span><span className='pf-num font-semibold'>{formatDateTime(invoice.verifiedAt)}</span></div><div className='flex justify-between gap-4'><span className='text-slate-500'>Approved</span><span className='pf-num font-semibold'>{formatDateTime(invoice.approvedAt)}</span></div>{invoice.rejectedAt ? <div className='flex justify-between gap-4'><span className='text-slate-500'>Rejected</span><span className='pf-num font-semibold'>{formatDateTime(invoice.rejectedAt)}</span></div> : null}</div></div><AttachmentPanel entityType='Invoice' entityId={invoice.id} canUpload={canCreate} /></div></div>
+        {invoice.rejectionReason ? <div className='mt-4 text-[10.5px] text-red-700'>Rejection reason: {invoice.rejectionReason}</div> : null}
       </article>)}</div>}
     </section>
-    {rejectId ? <div className='fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/45 p-4' role='dialog' aria-modal='true'><div className='w-full max-w-[520px] rounded-[16px] bg-white p-6 shadow-2xl'><div className='text-[15px] font-bold text-slate-900'>Reject invoice</div><p className='mt-2 text-[11px] leading-5 text-slate-500'>A rejection reason is persisted in the invoice and audit trail.</p><textarea className='pf-input mt-4 min-h-[120px] resize-y' value={rejectReason} onChange={e => setRejectReason(e.target.value)} placeholder='Explain the discrepancy or required correction…' /><div className='mt-4 flex justify-end gap-2'><button className='pf-btn' onClick={() => { setRejectId(''); setRejectReason(''); }}>Cancel</button><button className='pf-btn pf-btn-danger' disabled={!rejectReason.trim() || reject.isPending} onClick={() => reject.mutate({ id: rejectId, reason: rejectReason.trim() })}>{reject.isPending ? 'Rejecting…' : 'Reject invoice'}</button></div></div></div> : null}
+    {rejectId ? <div className='fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/45 p-4' role='dialog' aria-modal='true' onMouseDown={e => { if (e.target === e.currentTarget) { setRejectId(''); setRejectReason(''); } }}><div className='w-full max-w-[520px] rounded-[12px] border border-slate-200 bg-white p-6'><div className='text-[15px] font-bold text-slate-900'>Reject invoice</div><p className='mt-2 text-[11.5px] leading-5 text-slate-500'>A rejection reason is persisted in the invoice and audit trail.</p><textarea className='pf-input mt-4 min-h-[120px] resize-y' value={rejectReason} onChange={e => setRejectReason(e.target.value)} placeholder='Explain the discrepancy or required correction…' /><div className='mt-4 flex justify-end gap-2'><button type='button' className='pf-btn' onClick={() => { setRejectId(''); setRejectReason(''); }}>Cancel</button><button type='button' className='pf-btn pf-btn-danger' disabled={!rejectReason.trim() || reject.isPending} onClick={() => reject.mutate({ id: rejectId, reason: rejectReason.trim() })}>{reject.isPending ? 'Rejecting…' : 'Reject invoice'}</button></div></div></div> : null}
   </div>;
 }

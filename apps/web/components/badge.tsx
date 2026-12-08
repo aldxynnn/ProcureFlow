@@ -1,40 +1,53 @@
 const label = (value: string) => value.replaceAll('_', ' ');
 
 export function StatusBadge({ value }: { value: string }) {
+  const upper = String(value ?? '').toUpperCase();
   const danger =
-    value.includes('REJECT') ||
-    value.includes('DISPUTE') ||
-    value === 'CANCELLED' ||
-    value === 'DISCREPANCY' ||
-    value === 'MISMATCH' ||
-    value === 'FLAGGED' ||
-    value === 'CRITICAL' ||
-    value === 'HIGH';
+    upper.includes('REJECT') ||
+    upper.includes('DISPUTE') ||
+    upper === 'CANCELLED' ||
+    upper === 'DISCREPANCY' ||
+    upper === 'MISMATCH' ||
+    upper === 'FLAGGED' ||
+    upper === 'CRITICAL' ||
+    upper === 'HIGH' ||
+    upper === 'FAILED' ||
+    upper === 'UNAVAILABLE' ||
+    upper === 'UNREACHABLE';
   const success =
-    value === 'APPROVED' ||
-    value === 'APPROVE' ||
-    value === 'VERIFIED' ||
-    value === 'MATCH' ||
-    value === 'MATCHED' ||
-    value === 'LOW' ||
-    value === 'ACTIVE' ||
-    value === 'FULLY_RECEIVED' ||
-    value === 'CLOSED' ||
-    value === 'SELECTED';
+    upper === 'APPROVED' ||
+    upper === 'APPROVE' ||
+    upper === 'VERIFIED' ||
+    upper === 'MATCH' ||
+    upper === 'MATCHED' ||
+    upper === 'LOW' ||
+    upper === 'ACTIVE' ||
+    upper === 'FULLY_RECEIVED' ||
+    upper === 'CLOSED' ||
+    upper === 'SELECTED' ||
+    upper === 'COMPLETED' ||
+    upper === 'HEALTHY' ||
+    upper === 'READY' ||
+    upper === 'CONNECTED' ||
+    upper === 'LIVE';
   const progress =
-    value === 'PENDING_APPROVAL' ||
-    value === 'SUBMITTED' ||
-    value === 'MATCHING' ||
-    value === 'PARTIAL_VARIANCE' ||
-    value === 'MINOR_VARIANCE' ||
-    value === 'HOLD_FOR_REVIEW' ||
-    value === 'HELD_FOR_REVIEW' ||
-    value === 'MEDIUM' ||
-    value === 'WARNING' ||
-    value === 'OPEN' ||
-    value === 'ISSUED' ||
-    value === 'PARTIALLY_RECEIVED' ||
-    value === 'DRAFT';
+    upper === 'PENDING_APPROVAL' ||
+    upper === 'SUBMITTED' ||
+    upper === 'MATCHING' ||
+    upper === 'PARTIAL_VARIANCE' ||
+    upper === 'MINOR_VARIANCE' ||
+    upper === 'REVIEW_NEEDED' ||
+    upper === 'HOLD_FOR_REVIEW' ||
+    upper === 'HELD_FOR_REVIEW' ||
+    upper === 'MEDIUM' ||
+    upper === 'WARNING' ||
+    upper === 'OPEN' ||
+    upper === 'ISSUED' ||
+    upper === 'PARTIALLY_RECEIVED' ||
+    upper === 'QUEUED' ||
+    upper === 'PROCESSING' ||
+    upper === 'DEGRADED' ||
+    upper === 'DRAFT';
 
   const toneClass = danger
     ? 'pf-badge pf-badge-danger'
@@ -47,7 +60,7 @@ export function StatusBadge({ value }: { value: string }) {
   return (
     <span className={toneClass}>
       <span className="pf-badge-dot" />
-      {label(value)}
+      {label(upper)}
     </span>
   );
 }

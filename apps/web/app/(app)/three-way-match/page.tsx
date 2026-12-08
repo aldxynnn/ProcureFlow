@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { api } from '../../../lib/api';
+import { api, type BatchAuditJobResponse } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import {
   canDecideMatchAudit,
@@ -20,6 +20,8 @@ import { PageHeader } from '../../../components/page-header';
 import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
 import { EmptyNotice, ErrorNotice } from '../../../components/notice';
+import { InvoiceOcrModal } from '../../../components/invoice-ocr-modal';
+import { AuditCopilotPanel } from '../../../components/audit-copilot-panel';
 import {
   AlertTriangleIcon,
   ArrowUpRightIcon,
@@ -32,6 +34,7 @@ import {
   SearchIcon,
   ShieldIcon,
   SparklesAuditIcon,
+  UploadIcon,
   WalletIcon,
 } from '../../../components/icons';
 
@@ -120,7 +123,11 @@ export default function ThreeWayMatchAuditPage() {
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>('');
   const [decisionNote, setDecisionNote] = useState('');
   const [showDisputeMemo, setShowDisputeMemo] = useState(false);
+  const [ocrOpen, setOcrOpen] = useState(false);
+  const [batchJob, setBatchJob] = useState<BatchAuditJobResponse | null>(null);
+  const [batchPollError, setBatchPollError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const initialQueryApplied = useRef(false);
 
   const overview = useQuery({
     queryKey: ['match-audits'],
@@ -132,9 +139,18 @@ export default function ThreeWayMatchAuditPage() {
     [overview.data?.items],
   );
 
-  // Auto-select highest-risk anomaly first so evaluators immediately inspect rich findings
+  // Auto-select invoice from ?invoice=<id> query param or highest-risk anomaly first
   useEffect(() => {
     if (!items.length) return;
+    if (!initialQueryApplied.current && typeof window !== 'undefined') {
+      initialQueryApplied.current = true;
+      const fromUrl = new URLSearchParams(window.location.search).get('invoice');
+      if (fromUrl && items.some((it) => it.invoiceId === fromUrl)) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setSelectedInvoiceId(fromUrl);
+        return;
+      }
+    }
     if (
       selectedInvoiceId &&
       items.some((it) => it.invoiceId === selectedInvoiceId)
@@ -149,7 +165,6 @@ export default function ThreeWayMatchAuditPage() {
         (a.audit?.preventedOverbillingCents ?? 0)
       );
     });
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedInvoiceId(sorted[0].invoiceId);
   }, [items, selectedInvoiceId]);
 
@@ -208,14 +223,14 @@ export default function ThreeWayMatchAuditPage() {
     [detail.data, items, activeId],
   );
 
-  function notifyToast(message: string) {
+  const notifyToast = useCallback((message: string) => {
     setToast(message);
     window.setTimeout(() => {
       setToast((prev) => (prev === message ? null : prev));
-    }, 3600);
-  }
+    }, 3800);
+  }, []);
 
-  const invalidateAll = async () => {
+  const invalidateAll = useCallback(async () => {
     await Promise.all([
       qc.invalidateQueries({ queryKey: ['match-audits'] }),
       qc.invalidateQueries({ queryKey: ['match-audit-detail'] }),
@@ -225,17 +240,56 @@ export default function ThreeWayMatchAuditPage() {
       qc.invalidateQueries({ queryKey: ['dashboard'] }),
       qc.invalidateQueries({ queryKey: ['audit'] }),
     ]);
-  };
+  }, [qc]);
 
   const runBatch = useMutation({
-    mutationFn: () => api.runBatchMatchAudit(),
-    onSuccess: async (res) => {
-      await invalidateAll();
-      notifyToast(
-        `AI 3-Way Match Audit completed across ${res?.kpis?.auditedInvoiceCount ?? items.length} invoices.`,
-      );
+    mutationFn: () => api.enqueueBatchMatchAudit(),
+    onSuccess: (job) => {
+      setBatchPollError(null);
+      setBatchJob(job);
+    },
+    onError: (err: Error) => {
+      setBatchPollError(err.message);
     },
   });
+
+  useEffect(() => {
+    if (!batchJob) return;
+    if (batchJob.status === 'completed' || batchJob.status === 'failed') {
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const next = await api.batchMatchAuditStatus(batchJob.jobId);
+        if (cancelled) return;
+        setBatchJob(next);
+        if (next.status === 'completed') {
+          await invalidateAll();
+          const count = next.summary?.auditedInvoiceCount ?? next.processedCount;
+          notifyToast(
+            `AI 3-Way Match Audit completed across ${count} invoice${count === 1 ? '' : 's'}.`,
+          );
+          window.setTimeout(() => {
+            setBatchJob((curr) => (curr?.jobId === next.jobId ? null : curr));
+          }, 5000);
+        } else if (next.status === 'failed') {
+          setBatchPollError(next.error || 'Batch AI audit job failed.');
+        }
+      } catch (err) {
+        if (cancelled) return;
+        setBatchPollError(
+          err instanceof Error ? err.message : 'Unable to check batch audit job status.',
+        );
+        setBatchJob(null);
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [batchJob, invalidateAll, notifyToast]);
 
   const runSingle = useMutation({
     mutationFn: (invoiceId: string) => api.runMatchAudit(invoiceId),
@@ -354,12 +408,19 @@ export default function ThreeWayMatchAuditPage() {
     highCriticalCount: 0,
   };
 
+  const batchActive =
+    runBatch.isPending ||
+    batchJob?.status === 'queued' ||
+    batchJob?.status === 'processing';
+  const activeAiEngine =
+    overview.data?.aiEngine?.activeEngine ?? 'deterministic-engine';
+
   const allErrors = [
     overview.error,
     detail.error,
-    runBatch.error,
     runSingle.error,
     executeDecision.error,
+    ...(batchPollError ? [new Error(batchPollError)] : []),
   ].filter(Boolean) as Error[];
 
   return (
@@ -368,12 +429,23 @@ export default function ThreeWayMatchAuditPage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-[90] flex items-center gap-2.5 rounded-[10px] border border-slate-800 bg-slate-900 px-4 py-2.5 text-[12px] font-medium text-white shadow-lg print:hidden"
+          className="fixed bottom-5 right-5 z-[90] flex items-center gap-2.5 rounded-[10px] border border-slate-800 bg-slate-900 px-4 py-2.5 text-[12px] font-medium text-white print:hidden"
         >
           <CheckIcon size={14} className="text-emerald-400" />
           <span>{toast}</span>
         </div>
       ) : null}
+
+      <InvoiceOcrModal
+        open={ocrOpen}
+        onClose={() => setOcrOpen(false)}
+        onSaved={async (invoiceId, invoiceNumber) => {
+          await invalidateAll();
+          setSelectedInvoiceId(invoiceId);
+          setShowDisputeMemo(false);
+          notifyToast(`Extracted invoice ${invoiceNumber} saved & audited.`);
+        }}
+      />
 
       <PageHeader
         eyebrow="Finance & Governance / Automated AP Control"
@@ -400,23 +472,65 @@ export default function ThreeWayMatchAuditPage() {
               <span>Print report</span>
             </button>
             {canRun ? (
-              <button
-                type="button"
-                onClick={() => runBatch.mutate()}
-                disabled={runBatch.isPending || !items.length}
-                className="pf-btn pf-btn-primary"
-              >
-                <SparklesAuditIcon size={14} />
-                <span>
-                  {runBatch.isPending
-                    ? 'Auditing invoices…'
-                    : 'Run AI Audit'}
-                </span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setOcrOpen(true)}
+                  className="pf-btn"
+                >
+                  <UploadIcon size={14} />
+                  <span>Upload Invoice (AI OCR)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runBatch.mutate()}
+                  disabled={batchActive || !items.length}
+                  className="pf-btn pf-btn-primary"
+                >
+                  <SparklesAuditIcon size={14} />
+                  <span>
+                    {batchActive ? 'Auditing queue…' : 'Run AI Audit'}
+                  </span>
+                </button>
+              </>
             ) : null}
           </div>
         }
       />
+
+      {batchJob ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pf-panel mb-4 px-4 py-3 print:hidden"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+            <div className="flex items-center gap-2">
+              <StatusBadge value={batchJob.status} />
+              <span className="font-semibold text-slate-800">
+                {batchJob.status === 'completed'
+                  ? `Batch audit finished (${batchJob.processedCount} invoices)`
+                  : batchJob.status === 'failed'
+                    ? 'Batch audit failed'
+                    : batchJob.totalCount > 0
+                      ? `Auditing ${batchJob.processedCount} of ${batchJob.totalCount} invoices…`
+                      : 'Queued batch AI audit job…'}
+              </span>
+              <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-slate-500">
+                {batchJob.mode === 'bullmq-redis'
+                  ? 'BullMQ · Redis'
+                  : 'Async Queue'}
+              </span>
+            </div>
+            <span className="pf-num text-[11px] font-bold text-[#0b3b4e]">
+              {batchJob.progress}%
+            </span>
+          </div>
+          <div className="pf-progress mt-2">
+            <span style={{ width: `${Math.max(4, batchJob.progress)}%` }} />
+          </div>
+        </div>
+      ) : null}
 
       {allErrors.map((err, idx) => (
         <div key={`${err.message}-${idx}`} className="mb-4">
@@ -489,8 +603,18 @@ export default function ThreeWayMatchAuditPage() {
       </section>
 
       {overview.isLoading ? (
-        <div className="pf-panel p-8 text-center text-[12px] text-slate-500">
-          Evaluating 3-way match ledger…
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="pf-panel space-y-3 p-5">
+            <div className="pf-skeleton h-8 w-64 rounded" />
+            <div className="pf-skeleton h-12 w-full rounded" />
+            <div className="pf-skeleton h-12 w-full rounded" />
+            <div className="pf-skeleton h-12 w-full rounded" />
+          </div>
+          <div className="pf-panel space-y-3 p-5">
+            <div className="pf-skeleton h-6 w-40 rounded" />
+            <div className="pf-skeleton h-20 w-full rounded" />
+            <div className="pf-skeleton h-28 w-full rounded" />
+          </div>
         </div>
       ) : !items.length ? (
         <div className="pf-panel p-6">
@@ -504,7 +628,7 @@ export default function ThreeWayMatchAuditPage() {
           </EmptyNotice>
         </div>
       ) : (
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
           {/* Left Column: Invoice Audit Register + Side-by-Side 3-Way Match Matrix */}
           <div className="min-w-0 space-y-5">
             {/* Filter & Register Card */}
@@ -535,9 +659,9 @@ export default function ThreeWayMatchAuditPage() {
                       role="tab"
                       aria-selected={filter === key}
                       onClick={() => setFilter(key)}
-                      className={`rounded-[7px] border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                      className={`pf-num rounded-[7px] border px-2.5 py-1.5 text-[11px] font-semibold transition ${
                         filter === key
-                          ? 'border-slate-900 bg-slate-900 text-white'
+                          ? 'border-[#0b3b4e] bg-[#0b3b4e] text-white'
                           : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
                       }`}
                     >
@@ -883,6 +1007,53 @@ export default function ThreeWayMatchAuditPage() {
                 </Table>
               </section>
             ) : null}
+
+            {/* Immutable Audit Trail (balanced under 3-Way Matrix) */}
+            {selected ? (
+              <section className="pf-panel p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-[12.5px] font-bold text-slate-900">
+                      Immutable audit trail
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      Append-only PO &amp; invoice ledger events for{' '}
+                      {selected.invoiceNumber}
+                    </div>
+                  </div>
+                  <ShieldIcon size={15} className="text-slate-400" />
+                </div>
+
+                {!detail.data?.auditTrail?.length ? (
+                  <p className="mt-3 text-[11px] text-slate-500">
+                    No ledger mutations recorded for this document pair yet.
+                  </p>
+                ) : (
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {detail.data.auditTrail.slice(0, 8).map((entry: any) => (
+                      <div
+                        key={entry.id}
+                        className="rounded-[8px] border border-slate-200/80 bg-slate-50/60 px-3 py-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate font-mono text-[10px] font-bold text-slate-800">
+                            {entry.action}
+                          </span>
+                          <span className="pf-num shrink-0 whitespace-nowrap text-[10px] text-slate-500">
+                            {formatDateTime(entry.createdAt)}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-[10.5px] text-slate-600">
+                          {entry.actor
+                            ? `${entry.actor.name} (${entry.actor.role})`
+                            : 'System control'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            ) : null}
           </div>
 
           {/* Right Column: AI Risk Breakdown Panel & Immutable Audit Trail */}
@@ -942,13 +1113,11 @@ export default function ThreeWayMatchAuditPage() {
                 {/* AI Executive Narrative */}
                 <div className="mt-4 rounded-[9px] border border-slate-200 bg-white p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#0d4f67]">
-                      Executive audit summary
+                    <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.08em] text-[#0d4f67]">
+                      Audit summary
                     </span>
-                    <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-600">
-                      {selected.audit.aiSource === 'gemini'
-                        ? 'Gemini AI'
-                        : 'Deterministic Engine'}
+                    <span className="shrink-0 whitespace-nowrap rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-slate-600">
+                      {selected.audit.aiSource || activeAiEngine}
                     </span>
                   </div>
                   <p className="mt-2 text-[12px] leading-[1.55] text-slate-700">
@@ -1143,49 +1312,14 @@ export default function ThreeWayMatchAuditPage() {
                 </div>
               </section>
 
-              {/* Immutable Audit Trail */}
-              <section className="pf-panel p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-[12.5px] font-bold text-slate-900">
-                      Immutable audit trail
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      Append-only PO &amp; invoice ledger events
-                    </div>
-                  </div>
-                  <ShieldIcon size={15} className="text-slate-400" />
-                </div>
-
-                {!detail.data?.auditTrail?.length ? (
-                  <p className="mt-3 text-[11px] text-slate-500">
-                    No ledger mutations recorded for this document pair yet.
-                  </p>
-                ) : (
-                  <div className="mt-3 space-y-2.5">
-                    {detail.data.auditTrail.slice(0, 8).map((entry: any) => (
-                      <div
-                        key={entry.id}
-                        className="rounded-[8px] border border-slate-200/80 bg-slate-50/60 px-3 py-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[10px] font-bold text-slate-800">
-                            {entry.action}
-                          </span>
-                          <span className="pf-num text-[10px] text-slate-500">
-                            {formatDateTime(entry.createdAt)}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 text-[10.5px] text-slate-600">
-                          {entry.actor
-                            ? `${entry.actor.name} (${entry.actor.role})`
-                            : 'System control'}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
+              {/* Interactive AI Audit Copilot */}
+              <AuditCopilotPanel
+                key={selected.invoiceId}
+                invoiceId={selected.invoiceId}
+                invoiceNumber={selected.invoiceNumber}
+                defaultEngine={selected.audit.aiSource || activeAiEngine}
+                onCopied={notifyToast}
+              />
             </aside>
           ) : null}
         </div>

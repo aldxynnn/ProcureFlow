@@ -108,9 +108,15 @@ export default function DashboardPage() {
 
   if (q.isLoading) {
     return (
-      <div className="pf-loading-screen">
-        <div className="pf-spinner" />
-        Loading dashboard
+      <div className="space-y-4">
+        <div className="pf-skeleton h-12 w-72 rounded-[9px]" />
+        <div className="pf-kpi-grid xl:grid-cols-4">
+          <div className="pf-panel p-5"><div className="pf-skeleton h-16 rounded" /></div>
+          <div className="pf-panel p-5"><div className="pf-skeleton h-16 rounded" /></div>
+          <div className="pf-panel p-5"><div className="pf-skeleton h-16 rounded" /></div>
+          <div className="pf-panel p-5"><div className="pf-skeleton h-16 rounded" /></div>
+        </div>
+        <div className="pf-panel p-5"><div className="pf-skeleton h-32 rounded" /></div>
       </div>
     );
   }
@@ -282,7 +288,7 @@ export default function DashboardPage() {
                 <Icon size={15} />
               </span>
             </div>
-            <div className="pf-kpi-value">{value}</div>
+            <div className="pf-kpi-value pf-num">{value}</div>
             <div className="pf-kpi-note">{note}</div>
           </div>
         ))}
@@ -463,7 +469,7 @@ export default function DashboardPage() {
                     <StatusBadge value={r.status} />
                   </Td>
 
-                  <Td className="whitespace-nowrap text-slate-500">
+                  <Td className="pf-num whitespace-nowrap text-slate-500">
                     {formatDate(r.createdAt)}
                   </Td>
                 </tr>

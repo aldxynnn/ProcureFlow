@@ -11,7 +11,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://procure-flow-ivory.vercel.app'),
+  metadataBase: new URL('https://procureflow-hq.vercel.app'),
   title: {
     default: 'ProcureFlow — Enterprise Procurement & AI 3-Way Match Control',
     template: '%s | ProcureFlow',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     title: 'ProcureFlow — Enterprise Procurement & AI 3-Way Match Control',
     description:
       'Traceable source-to-pay control plane with deterministic 3-Way Match & AI Anomaly Audit, transactional budget locks, and RBAC.',
-    url: 'https://procure-flow-ivory.vercel.app',
+    url: 'https://procureflow-hq.vercel.app',
     siteName: 'ProcureFlow',
     type: 'website',
   },

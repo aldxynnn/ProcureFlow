@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../lib/auth";
 import {
   useMutation,
@@ -10,6 +10,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api } from "../lib/api";
+import { formatDateTime } from "../lib/format";
 import {
   canAccessPath,
   ROLE_LABELS,
@@ -184,6 +185,224 @@ const searchableRoutes: Array<
   }),
 );
 
+function NotificationPanel({
+  mobile = false,
+  unread,
+  items,
+  onMarkRead,
+}: {
+  mobile?: boolean;
+  unread: number;
+  items: any[] | undefined;
+  onMarkRead: (id: string) => void;
+}) {
+  return (
+    <div
+      className={`pf-notif-panel ${
+        mobile ? "pf-notif-panel-mobile" : ""
+      }`}
+    >
+      <div className="pf-notif-head">
+        <div>
+          <strong>Notifications</strong>
+          <span className="pf-num">
+            {unread ? `${unread} unread` : "All caught up"}
+          </span>
+        </div>
+
+        {unread ? (
+          <span className="pf-notif-count pf-num">{unread}</span>
+        ) : null}
+      </div>
+
+      <div className="pf-notif-list">
+        {!items?.length ? (
+          <div className="pf-notif-empty">No activity yet.</div>
+        ) : (
+          items.slice(0, 8).map((n: any) => (
+            <button
+              key={n.id}
+              type="button"
+              className={`pf-notif-item ${!n.readAt ? "is-unread" : ""}`}
+              onClick={() => {
+                if (!n.readAt) onMarkRead(n.id);
+              }}
+            >
+              <span className="pf-notif-icon">
+                <BellIcon size={13} />
+              </span>
+
+              <span className="min-w-0 text-left">
+                <strong>{n.title}</strong>
+                <small>{n.body}</small>
+                <em className="pf-num">{formatDateTime(n.createdAt)}</em>
+              </span>
+
+              {!n.readAt ? (
+                <CheckIcon
+                  size={14}
+                  className="ml-auto shrink-0 text-slate-400"
+                />
+              ) : null}
+            </button>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ProfileMenu({
+  sidebar = false,
+  initials,
+  userName,
+  userEmail,
+  userRole,
+  roleLabel,
+  onClose,
+  onLogout,
+}: {
+  sidebar?: boolean;
+  initials: string;
+  userName: string;
+  userEmail: string;
+  userRole: string;
+  roleLabel: string;
+  onClose: () => void;
+  onLogout: () => Promise<void>;
+}) {
+  return (
+    <div
+      className={`pf-profile-menu ${
+        sidebar ? "pf-profile-menu-sidebar" : ""
+      }`}
+    >
+      <div className="pf-profile-head">
+        <span className="pf-avatar">{initials}</span>
+        <div className="min-w-0">
+          <strong>{userName}</strong>
+          <small>{userEmail}</small>
+        </div>
+      </div>
+
+      <div className="pf-profile-role">
+        <span>Current role</span>
+        <strong>{roleLabel}</strong>
+      </div>
+
+      <div className="pf-profile-actions">
+        {userRole === "ADMIN" ? (
+          <Link
+            href="/settings"
+            className="pf-profile-item"
+            onClick={onClose}
+          >
+            <ShieldIcon size={14} />
+            Administration
+          </Link>
+        ) : (
+          <Link
+            href="/dashboard"
+            className="pf-profile-item"
+            onClick={onClose}
+          >
+            <GridIcon size={14} />
+            Workspace overview
+          </Link>
+        )}
+
+        <button
+          type="button"
+          className="pf-profile-item pf-profile-item-danger"
+          onClick={onLogout}
+        >
+          <LogoutIcon size={14} />
+          Sign out
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SearchPalette({
+  open,
+  search,
+  results,
+  onSearchChange,
+  onClose,
+}: {
+  open: boolean;
+  search: string;
+  results: Array<Pick<NavItem, "label" | "href" | "roles" | "group">>;
+  onSearchChange: (value: string) => void;
+  onClose: () => void;
+}) {
+  if (!open) return null;
+  return (
+    <div
+      className="pf-command-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search workspace navigation"
+      onMouseDown={(event) => {
+        if (event.currentTarget === event.target) {
+          onClose();
+        }
+      }}
+    >
+      <div className="pf-command-panel">
+        <div className="flex items-center gap-3 border-b border-slate-100 p-4">
+          <SearchIcon size={17} className="text-slate-400" />
+          <input
+            autoFocus
+            className="w-full border-0 bg-transparent text-[13px] outline-none"
+            value={search}
+            onChange={(event) => onSearchChange(event.target.value)}
+            placeholder="Search workspace navigation…"
+          />
+          <kbd className="pf-command-kbd">ESC</kbd>
+        </div>
+
+        <div className="p-2">
+          {!results.length ? (
+            <div className="p-7 text-center text-[11px] text-slate-500">
+              No destinations match &ldquo;{search}&rdquo;.
+            </div>
+          ) : (
+            results.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => {
+                  onClose();
+                  onSearchChange("");
+                }}
+                className="pf-command-item"
+              >
+                <span className="pf-kpi-icon">
+                  <CommandIcon size={14} />
+                </span>
+                <span>
+                  <strong>{item.label}</strong>
+                  <small>{item.group ?? "Workspace"}</small>
+                </span>
+                <ArrowUpRightIcon
+                  size={14}
+                  className="ml-auto text-slate-400"
+                />
+              </Link>
+            ))
+          )}
+        </div>
+
+        <div className="border-t border-slate-100 px-4 py-3 text-[10px] text-slate-400">
+          Use Ctrl K / ⌘ K to open search. Esc closes.
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AppShell({
   children,
 }: {
@@ -214,7 +433,28 @@ export function AppShell({
   const [demoBusy, setDemoBusy] =
     useState<string | null>(null);
   const [demoToast, setDemoToast] =
-    useState<string | null>(null);
+    useState<{ text: string; tone: "ok" | "err" } | null>(null);
+  const shellRef = useRef<HTMLDivElement | null>(null);
+
+  const showDemoToast = (text: string, tone: "ok" | "err" = "ok", ms = 3000) => {
+    setDemoToast({ text, tone });
+    window.setTimeout(() => {
+      setDemoToast((curr) => (curr?.text === text ? null : curr));
+    }, ms);
+  };
+
+  useEffect(() => {
+    if (!openPopover) return;
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest(".pf-popover-anchor, .pf-sidebar-footer")) {
+        return;
+      }
+      setOpenPopover(null);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [openPopover]);
 
   const demoStatus = useQuery({
     queryKey: ["demo-status", user?.organizationId, user?.id, sessionEpoch],
@@ -438,307 +678,11 @@ export function AppShell({
       user.role as keyof typeof ROLE_LABELS
     ] ?? user.role;
 
-  const NotificationPanel = ({
-    mobile = false,
-  }: {
-    mobile?: boolean;
-  }) => (
-    <div
-      className={`pf-notif-panel ${
-        mobile
-          ? "pf-notif-panel-mobile"
-          : ""
-      }`}
-    >
-      <div className="pf-notif-head">
-        <div>
-          <strong>
-            Notifications
-          </strong>
-
-          <span>
-            {unread
-              ? `${unread} unread`
-              : "All caught up"}
-          </span>
-        </div>
-
-        {unread ? (
-          <span className="pf-notif-count">
-            {unread}
-          </span>
-        ) : null}
-      </div>
-
-      <div className="pf-notif-list">
-        {!notifications.data?.length ? (
-          <div className="pf-notif-empty">
-            No activity yet.
-          </div>
-        ) : (
-          notifications.data
-            .slice(0, 8)
-            .map(
-              (n: any) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  className={`pf-notif-item ${
-                    !n.readAt
-                      ? "is-unread"
-                      : ""
-                  }`}
-                  onClick={() => {
-                    if (
-                      !n.readAt
-                    ) {
-                      markRead.mutate(
-                        n.id,
-                      );
-                    }
-                  }}
-                >
-                  <span className="pf-notif-icon">
-                    <BellIcon
-                      size={13}
-                    />
-                  </span>
-
-                  <span className="min-w-0 text-left">
-                    <strong>
-                      {n.title}
-                    </strong>
-
-                    <small>
-                      {n.body}
-                    </small>
-
-                    <em>
-                      {new Date(
-                        n.createdAt,
-                      ).toLocaleString(
-                        [],
-                        {
-                          month:
-                            "short",
-                          day: "numeric",
-                          hour: "2-digit",
-                          minute:
-                            "2-digit",
-                        },
-                      )}
-                    </em>
-                  </span>
-
-                  {!n.readAt ? (
-                    <CheckIcon
-                      size={14}
-                      className="ml-auto shrink-0 text-slate-400"
-                    />
-                  ) : null}
-                </button>
-              ),
-            )
-        )}
-      </div>
-    </div>
-  );
-
-  const ProfileMenu = ({
-    sidebar = false,
-  }: {
-    sidebar?: boolean;
-  }) => (
-    <div
-      className={`pf-profile-menu ${
-        sidebar
-          ? "pf-profile-menu-sidebar"
-          : ""
-      }`}
-    >
-      <div className="pf-profile-head">
-        <span className="pf-avatar">
-          {initials}
-        </span>
-
-        <div className="min-w-0">
-          <strong>
-            {user.name}
-          </strong>
-
-          <small>
-            {user.email}
-          </small>
-        </div>
-      </div>
-
-      <div className="pf-profile-role">
-        <span>
-          Current role
-        </span>
-
-        <strong>
-          {roleLabel}
-        </strong>
-      </div>
-
-      <div className="pf-profile-actions">
-        {user.role === "ADMIN" ? (
-          <Link
-            href="/settings"
-            className="pf-profile-item"
-            onClick={() =>
-              setOpenPopover(null)
-            }
-          >
-            <ShieldIcon
-              size={14}
-            />
-
-            Administration
-          </Link>
-        ) : (
-          <Link
-            href="/dashboard"
-            className="pf-profile-item"
-            onClick={() =>
-              setOpenPopover(null)
-            }
-          >
-            <GridIcon
-              size={14}
-            />
-
-            Workspace overview
-          </Link>
-        )}
-
-        <button
-          type="button"
-          className="pf-profile-item pf-profile-item-danger"
-          onClick={async () => {
-            setOpenPopover(null);
-
-            await logout();
-
-            router.replace("/");
-          }}
-        >
-          <LogoutIcon
-            size={14}
-          />
-
-          Sign out
-        </button>
-      </div>
-    </div>
-  );
-
-  const SearchPalette = () =>
-    searchOpen ? (
-      <div
-        className="pf-command-overlay"
-        onMouseDown={(
-          event,
-        ) => {
-          if (
-            event.currentTarget ===
-            event.target
-          ) {
-            setSearchOpen(
-              false,
-            );
-          }
-        }}
-      >
-        <div className="pf-command-panel">
-          <div className="flex items-center gap-3 border-b border-slate-100 p-4">
-            <SearchIcon
-              size={17}
-              className="text-slate-400"
-            />
-
-            <input
-              autoFocus
-              className="w-full border-0 bg-transparent text-[13px] outline-none"
-              value={search}
-              onChange={(
-                event,
-              ) =>
-                setSearch(
-                  event.target
-                    .value,
-                )
-              }
-              placeholder="Search workspace navigation…"
-            />
-
-            <kbd className="pf-command-kbd">
-              ESC
-            </kbd>
-          </div>
-
-          <div className="p-2">
-            {!searchResults.length ? (
-              <div className="p-7 text-center text-[10px] text-slate-500">
-                No destinations
-                match “{search}”.
-              </div>
-            ) : (
-              searchResults.map(
-                (item) => (
-                  <Link
-                    key={
-                      item.href
-                    }
-                    href={
-                      item.href
-                    }
-                    onClick={() => {
-                      setSearchOpen(
-                        false,
-                      );
-                      setSearch("");
-                    }}
-                    className="pf-command-item"
-                  >
-                    <span className="pf-kpi-icon">
-                      <CommandIcon
-                        size={14}
-                      />
-                    </span>
-
-                    <span>
-                      <strong>
-                        {
-                          item.label
-                        }
-                      </strong>
-
-                      <small>
-                        {item.group ??
-                          "Workspace"}
-                      </small>
-                    </span>
-
-                    <ArrowUpRightIcon
-                      size={14}
-                      className="ml-auto text-slate-400"
-                    />
-                  </Link>
-                ),
-              )
-            )}
-          </div>
-
-          <div className="border-t border-slate-100 px-4 py-3 text-[9px] text-slate-400">
-            Use Ctrl K / ⌘ K
-            to open search.
-            Esc closes.
-          </div>
-        </div>
-      </div>
-    ) : null;
+  const handleLogout = async () => {
+    setOpenPopover(null);
+    await logout();
+    router.replace("/");
+  };
 
   const sidebar = (
     <>
@@ -821,7 +765,7 @@ export function AppShell({
               Workspace
             </div>
 
-            <div className="pf-workspace-name">
+            <div className="pf-workspace-name" title={orgName}>
               {orgName}
             </div>
           </div>
@@ -934,12 +878,7 @@ export function AppShell({
               "sidebar-profile"
             }
             onClick={() => {
-              togglePopover(
-                "sidebar-profile",
-              );
-              setMobileOpen(
-                true,
-              );
+              togglePopover("sidebar-profile");
             }}
           >
             <span className="pf-avatar">
@@ -967,11 +906,16 @@ export function AppShell({
             />
           </button>
 
-          {openPopover ===
-          "sidebar-profile" ? (
-            // eslint-disable-next-line react-hooks/static-components
+          {openPopover === "sidebar-profile" ? (
             <ProfileMenu
               sidebar
+              initials={initials}
+              userName={user.name}
+              userEmail={user.email}
+              userRole={user.role}
+              roleLabel={roleLabel}
+              onClose={() => setOpenPopover(null)}
+              onLogout={handleLogout}
             />
           ) : null}
         </div>
@@ -1040,6 +984,9 @@ export function AppShell({
         {active ? (
           <NotificationPanel
             mobile={mobile}
+            unread={unread}
+            items={notifications.data}
+            onMarkRead={(id) => markRead.mutate(id)}
           />
         ) : null}
       </div>
@@ -1047,9 +994,14 @@ export function AppShell({
   };
 
   return (
-    <div className="pf-app-shell">
-      {/* eslint-disable-next-line react-hooks/static-components */}
-      <SearchPalette />
+    <div className="pf-app-shell" ref={shellRef}>
+      <SearchPalette
+        open={searchOpen}
+        search={search}
+        results={searchResults}
+        onSearchChange={setSearch}
+        onClose={() => setSearchOpen(false)}
+      />
 
       <div className="pf-mobile-topbar">
         <button
@@ -1119,10 +1071,19 @@ export function AppShell({
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-5 right-5 z-[95] flex items-center gap-2 rounded-[10px] border border-slate-800 bg-slate-900 px-3.5 py-2 text-[12px] font-medium text-white shadow-lg print:hidden"
+            className={`fixed bottom-5 right-5 z-[95] flex items-center gap-2 rounded-[10px] border px-3.5 py-2 text-[12px] font-medium text-white print:hidden ${
+              demoToast.tone === "err"
+                ? "border-red-900 bg-red-800"
+                : "border-slate-800 bg-slate-900"
+            }`}
           >
-            <CheckIcon size={14} className="text-emerald-400" />
-            <span>{demoToast}</span>
+            <CheckIcon
+              size={14}
+              className={
+                demoToast.tone === "err" ? "text-red-200" : "text-emerald-400"
+              }
+            />
+            <span>{demoToast.text}</span>
           </div>
         ) : null}
 
@@ -1167,8 +1128,15 @@ export function AppShell({
                         if (!canAccessPath(roleKey, pathname)) {
                           router.replace("/dashboard");
                         }
-                        setDemoToast(`Switched active role to ${shortLabel}.`);
-                        window.setTimeout(() => setDemoToast(null), 2800);
+                        showDemoToast(`Switched active role to ${shortLabel}.`, "ok", 2800);
+                      } catch (err) {
+                        showDemoToast(
+                          err instanceof Error
+                            ? err.message
+                            : "Unable to switch demo role.",
+                          "err",
+                          3600,
+                        );
                       } finally {
                         setDemoBusy(null);
                       }
@@ -1192,8 +1160,15 @@ export function AppShell({
                   setDemoBusy("RESET");
                   try {
                     await resetDemoData();
-                    setDemoToast("Demo workspace reset to clean baseline data.");
-                    window.setTimeout(() => setDemoToast(null), 3200);
+                    showDemoToast("Demo workspace reset to clean baseline data.", "ok", 3200);
+                  } catch (err) {
+                    showDemoToast(
+                      err instanceof Error
+                        ? err.message
+                        : "Unable to reset demo workspace.",
+                      "err",
+                      3600,
+                    );
                   } finally {
                     setDemoBusy(null);
                   }
@@ -1311,10 +1286,16 @@ export function AppShell({
                 />
               </button>
 
-              {openPopover ===
-              "topbar-profile" ? (
-                // eslint-disable-next-line react-hooks/static-components
-                <ProfileMenu />
+              {openPopover === "topbar-profile" ? (
+                <ProfileMenu
+                  initials={initials}
+                  userName={user.name}
+                  userEmail={user.email}
+                  userRole={user.role}
+                  roleLabel={roleLabel}
+                  onClose={() => setOpenPopover(null)}
+                  onLogout={handleLogout}
+                />
               ) : null}
             </div>
           </div>

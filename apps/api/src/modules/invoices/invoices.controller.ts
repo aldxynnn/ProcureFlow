@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { CurrentUser, Roles } from '../../common/auth/decorators';
 import { AuthUser } from '../../common/auth/types';
@@ -8,8 +8,8 @@ import { JwtGuard } from '../../common/guards/jwt.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Role } from '@prisma/client';
 import { InvoicesService } from './invoices.service';
-class InvoiceItemDto { @IsString() @MaxLength(64) purchaseOrderItemId!: string; @IsNumber() @Min(0.0001) quantityInvoiced!: number; @IsNumber() @Min(0) unitPrice!: number; }
-class CreateInvoiceDto { @IsString() @MaxLength(64) purchaseOrderId!: string; @IsOptional() @IsString() @MaxLength(64) vendorId?: string; @IsOptional() @IsString() @MaxLength(64) budgetId?: string; @IsString() @MaxLength(120) invoiceNumber!: string; @IsDateString() invoiceDate!: string; @IsOptional() @IsNumber() @Min(0) tax?: number; @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100) @ValidateNested({ each: true }) @Type(() => InvoiceItemDto) items!: InvoiceItemDto[]; }
+class InvoiceItemDto { @IsString() @MaxLength(64) purchaseOrderItemId!: string; @IsNumber() @Min(0.0001) @Max(1_000_000) quantityInvoiced!: number; @IsNumber() @Min(0) @Max(1_000_000_000_000) unitPrice!: number; }
+class CreateInvoiceDto { @IsString() @MaxLength(64) purchaseOrderId!: string; @IsOptional() @IsString() @MaxLength(64) vendorId?: string; @IsOptional() @IsString() @MaxLength(64) budgetId?: string; @IsString() @MaxLength(120) invoiceNumber!: string; @IsDateString() invoiceDate!: string; @IsOptional() @IsNumber() @Min(0) @Max(1_000_000_000_000) tax?: number; @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100) @ValidateNested({ each: true }) @Type(() => InvoiceItemDto) items!: InvoiceItemDto[]; }
 class RejectInvoiceDto { @IsString() @MaxLength(2000) reason!: string; }
 @ApiTags('invoices') @ApiBearerAuth() @UseGuards(JwtGuard, RolesGuard) @Controller('api/invoices')
 export class InvoicesController {
