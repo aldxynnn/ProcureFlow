@@ -14,6 +14,7 @@ WORKDIR /workspace/apps/api
 ENV NODE_ENV=production
 COPY --from=build /workspace/apps/api/dist ./dist
 COPY --from=build /workspace/apps/api/prisma ./prisma
+COPY --from=build /workspace/apps/api/scripts ./scripts
 COPY --from=build /workspace/apps/api/node_modules ./node_modules
 COPY --from=build /workspace/apps/api/package.json ./package.json
 COPY apps/api/docker-entrypoint.sh ./docker-entrypoint.sh

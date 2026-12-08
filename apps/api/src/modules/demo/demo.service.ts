@@ -261,10 +261,11 @@ export class DemoService {
   private async seedOrResetOrganizationData(organizationId: string) {
     const passwordHash = await hash(
       `DemoVault-${randomBytes(16).toString('hex')}!`,
-      10,
+      8,
     );
 
-    const financeUserId = await this.prisma.$transaction(async (tx) => {
+    const financeUserId = await this.prisma.$transaction(
+      async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id = ${organizationId} AND "isDemo" = true FOR UPDATE`;
       const org = await tx.organization.findFirst({
         where: { id: organizationId, isDemo: true },
@@ -1453,7 +1454,9 @@ export class DemoService {
       });
 
       return finance.id;
-    });
+    },
+    { maxWait: 15_000, timeout: 45_000 },
+    );
 
     // Pre-compute and persist 3-Way Match Audits for all 6 demo invoices
     await this.matchAudit.seedAuditsForOrganization(

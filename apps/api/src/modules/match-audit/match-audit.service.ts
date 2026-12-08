@@ -572,20 +572,22 @@ export class MatchAuditService {
     const { invoices, peerInvoicesByVendor, peerPosByVendor } =
       await this.loadTenantContext(organizationId);
 
-    for (const inv of invoices) {
-      const evaluation = this.evaluateInvoiceRecord(
-        inv,
-        peerInvoicesByVendor,
-        peerPosByVendor,
-      );
-      await this.persistSingleEvaluation(
-        organizationId,
-        actorId,
-        inv,
-        evaluation,
-        false,
-      );
-    }
+    await Promise.all(
+      invoices.map((inv) => {
+        const evaluation = this.evaluateInvoiceRecord(
+          inv,
+          peerInvoicesByVendor,
+          peerPosByVendor,
+        );
+        return this.persistSingleEvaluation(
+          organizationId,
+          actorId,
+          inv,
+          evaluation,
+          false,
+        );
+      }),
+    );
   }
 
   async executeAction(
