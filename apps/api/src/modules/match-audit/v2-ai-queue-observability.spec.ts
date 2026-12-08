@@ -27,6 +27,7 @@ import {
   sanitizeUntrustedText,
 } from './gemini-client.service';
 import { InvoiceOcrService } from './invoice-ocr.service';
+import { MatchAuditService } from './match-audit.service';
 
 const makeUser = (role: Role, orgId = 'org-1') => ({
   id: `user-${role.toLowerCase()}`,
@@ -538,6 +539,56 @@ describe('ProcureFlow v2.0 — OCR, Audit Copilot, Batch Queue, Correlation IDs 
       // Clean up mock references without touching real Redis
       (queue as any).queueConnection = undefined;
       await queue.onModuleDestroy();
+    });
+
+    it('retries idempotent invoiceMatchAudit.upsert on transient P1017 server-closed-connection errors', async () => {
+      const closedErr = Object.assign(
+        new Error('Server has closed the connection.'),
+        { code: 'P1017' },
+      );
+      const upsert = jest
+        .fn()
+        .mockRejectedValueOnce(closedErr)
+        .mockResolvedValueOnce({
+          id: 'audit-4103',
+          riskScore: 100,
+          severity: 'CRITICAL',
+          matchStatus: 'MISMATCH',
+          recommendedAction: 'DISPUTE',
+          preventedOverbillingCents: 9_120_000_000n,
+          aiSource: 'deterministic-engine',
+        });
+      const prisma: any = {
+        $connect: jest.fn().mockResolvedValue(undefined),
+        invoice: { findMany: jest.fn().mockResolvedValue([sampleInvoiceRecord]) },
+        purchaseOrder: { findMany: jest.fn().mockResolvedValue([samplePoRecord]) },
+        invoiceMatchAudit: { upsert },
+      };
+      const aiNarrative: any = {
+        generateNarrative: jest.fn().mockResolvedValue({
+          aiSummary: 'Summary',
+          aiRootCause: 'Root cause',
+          aiDisputeDraft: 'Draft',
+          aiSource: 'deterministic-engine',
+        }),
+        getEngineStatus: jest.fn().mockReturnValue({
+          mode: 'deterministic',
+          activeEngine: 'deterministic-engine',
+        }),
+      };
+      const service = new MatchAuditService(
+        prisma,
+        { record: jest.fn().mockResolvedValue({}) } as any,
+        { notify: jest.fn() } as any,
+        aiNarrative,
+      );
+
+      const res = await service.runBatchAuditWithProgress(
+        makeUser(Role.ADMIN, 'org-1'),
+      );
+      expect(upsert).toHaveBeenCalledTimes(2);
+      expect(prisma.$connect).toHaveBeenCalledTimes(1);
+      expect(res.kpis.auditedInvoiceCount).toBe(1);
     });
   });
 

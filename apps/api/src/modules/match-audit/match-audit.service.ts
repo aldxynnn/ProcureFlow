@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -42,8 +43,12 @@ const AUDIT_RUN_ROLES: readonly Role[] = [
   Role.ADMIN,
 ];
 
+const DB_TRANSIENT_MAX_RETRIES = 2;
+
 @Injectable()
 export class MatchAuditService {
+  private readonly logger = new Logger(MatchAuditService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
@@ -51,47 +56,103 @@ export class MatchAuditService {
     private readonly aiNarrative: AiNarrativeService,
   ) {}
 
+  private isTransientDbDisconnect(error: unknown): boolean {
+    if (!error || typeof error !== 'object') return false;
+    const code =
+      'code' in error
+        ? String((error as { code?: unknown }).code ?? '')
+        : '';
+    if (
+      code === 'P1017' ||
+      code === 'P1001' ||
+      code === 'P1002' ||
+      code === 'P2024'
+    ) {
+      return true;
+    }
+    const message =
+      error instanceof Error
+        ? error.message
+        : String((error as { message?: unknown }).message ?? '');
+    return /server has closed the connection|connection reset|econnreset|broken pipe|can't reach database server|timed out fetching a new connection|socket hang up/i.test(
+      message,
+    );
+  }
+
+  private async withTransientDbRetry<T>(
+    operation: string,
+    fn: () => Promise<T>,
+  ): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await fn();
+      } catch (error) {
+        if (
+          attempt >= DB_TRANSIENT_MAX_RETRIES ||
+          !this.isTransientDbDisconnect(error)
+        ) {
+          throw error;
+        }
+        this.logger.warn(
+          `Transient database connection error during ${operation} (attempt ${attempt + 1}/${DB_TRANSIENT_MAX_RETRIES}); reconnecting and retrying.`,
+        );
+        await new Promise((resolve) =>
+          setTimeout(resolve, 250 * (attempt + 1)),
+        );
+        const maybeConnect = (this.prisma as { $connect?: () => Promise<void> })
+          .$connect;
+        if (typeof maybeConnect === 'function') {
+          await maybeConnect.call(this.prisma).catch(() => undefined);
+        }
+      }
+    }
+  }
+
   private async loadTenantContext(organizationId: string) {
-    const [invoices, purchaseOrders] = await Promise.all([
-      this.prisma.invoice.findMany({
-        where: { organizationId },
-        include: {
-          vendor: true,
-          items: true,
-          matchAudit: {
+    const [invoices, purchaseOrders] = await this.withTransientDbRetry(
+      'loadTenantContext',
+      () =>
+        Promise.all([
+          this.prisma.invoice.findMany({
+            where: { organizationId },
             include: {
-              auditedBy: { select: { id: true, name: true, role: true } },
-              decidedBy: { select: { id: true, name: true, role: true } },
-            },
-          },
-          purchaseOrder: {
-            include: {
+              vendor: true,
               items: true,
-              receipts: {
-                include: { items: true },
-                orderBy: { receivedAt: 'asc' },
+              matchAudit: {
+                include: {
+                  auditedBy: { select: { id: true, name: true, role: true } },
+                  decidedBy: { select: { id: true, name: true, role: true } },
+                },
               },
-              createdBy: { select: { id: true, name: true, role: true } },
-              approvedBy: { select: { id: true, name: true, role: true } },
+              purchaseOrder: {
+                include: {
+                  items: true,
+                  receipts: {
+                    include: { items: true },
+                    orderBy: { receivedAt: 'asc' },
+                  },
+                  createdBy: { select: { id: true, name: true, role: true } },
+                  approvedBy: { select: { id: true, name: true, role: true } },
+                },
+              },
             },
-          },
-        },
-        orderBy: { createdAt: 'desc' },
-        take: 150,
-      }),
-      this.prisma.purchaseOrder.findMany({
-        where: { organizationId },
-        select: {
-          id: true,
-          vendorId: true,
-          number: true,
-          totalCents: true,
-          createdAt: true,
-          issuedAt: true,
-          status: true,
-        },
-      }),
-    ]);
+            orderBy: { createdAt: 'desc' },
+            take: 150,
+          }),
+          this.prisma.purchaseOrder.findMany({
+            where: { organizationId },
+            select: {
+              id: true,
+              vendorId: true,
+              number: true,
+              totalCents: true,
+              createdAt: true,
+              issuedAt: true,
+              status: true,
+            },
+          }),
+        ]),
+    );
 
     const peerInvoicesByVendor = new Map<string, EnginePeerInvoiceInput[]>();
     for (const inv of invoices) {
@@ -469,14 +530,18 @@ export class MatchAuditService {
       auditedAt: new Date(),
     };
 
-    return this.prisma.invoiceMatchAudit.upsert({
-      where: { invoiceId: inv.id },
-      create: {
-        invoiceId: inv.id,
-        ...payload,
-      },
-      update: payload,
-    });
+    return this.withTransientDbRetry(
+      `invoiceMatchAudit.upsert(${inv.invoiceNumber})`,
+      () =>
+        this.prisma.invoiceMatchAudit.upsert({
+          where: { invoiceId: inv.id },
+          create: {
+            invoiceId: inv.id,
+            ...payload,
+          },
+          update: payload,
+        }),
+    );
   }
 
   async runSingleAudit(
