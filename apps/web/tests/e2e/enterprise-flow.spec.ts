@@ -9,6 +9,12 @@ test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini 4 AI OCR, Copilot & Asyn
     const pageErrors: string[] = [];
     const failedApiResponses: string[] = [];
     const observedApiOrigins = new Set<string>();
+    const isRemote = Boolean(
+      process.env.PLAYWRIGHT_BASE_URL &&
+        !/localhost|127\.0\.0\.1/i.test(process.env.PLAYWRIGHT_BASE_URL),
+    );
+    const aiTimeout = isRemote ? 60_000 : 25_000;
+    const remoteActionTimeout = isRemote ? 45_000 : 25_000;
 
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
@@ -49,7 +55,7 @@ test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini 4 AI OCR, Copilot & Asyn
 
     // Launch One-Click Demo Mode (Admin)
     await demoBtn.click();
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 25_000 });
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: remoteActionTimeout });
     const demoBar = page.getByRole('region', {
       name: /live demo mode controls/i,
     });
@@ -81,7 +87,7 @@ test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini 4 AI OCR, Copilot & Asyn
     await demoBar.getByRole('button', { name: 'Reset Demo Data' }).click();
     await expect(
       page.getByText(/Demo workspace reset to clean baseline data/i),
-    ).toBeVisible({ timeout: 25_000 });
+    ).toBeVisible({ timeout: remoteActionTimeout });
 
     // Navigate across core enterprise modules (no console/API errors)
     await page.getByRole('link', { name: 'Purchase orders' }).click();
@@ -141,13 +147,13 @@ test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini 4 AI OCR, Copilot & Asyn
       .click();
     await expect(
       ocrDialog.getByText(/Instant 3-Way Match Risk Preview/i),
-    ).toBeVisible({ timeout: 25_000 });
+    ).toBeVisible({ timeout: aiTimeout });
     await expect(ocrDialog.getByText('QTY_EXCEEDS_GRN')).toBeVisible();
     await expect(ocrDialog.getByText('UNIT_PRICE_CRITICAL')).toBeVisible();
     await ocrDialog.getByRole('button', { name: /Save & Run Audit/i }).click();
     await expect(
       page.getByText(/Extracted invoice INV-2026-4109-OCR saved & audited/i),
-    ).toBeVisible({ timeout: 25_000 });
+    ).toBeVisible({ timeout: aiTimeout });
 
     // Phase 1B: Interactive AI Audit Copilot quick prompt + Copy to Clipboard
     const copilotSection = page.getByRole('region', {
@@ -159,7 +165,7 @@ test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini 4 AI OCR, Copilot & Asyn
       .click();
     await expect(
       copilotSection.getByRole('button', { name: /^Copy$/i }),
-    ).toBeVisible({ timeout: 25_000 });
+    ).toBeVisible({ timeout: aiTimeout });
     await copilotSection.getByRole('button', { name: /^Copy$/i }).click();
 
     // Phase 2: Async Batch AI Audit queue job progress + completion toast
@@ -225,7 +231,7 @@ test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini 4 AI OCR, Copilot & Asyn
     await demoBar.getByRole('button', { name: 'Reset Demo Data' }).click();
     await expect(
       page.getByText(/Demo workspace reset to clean baseline data/i),
-    ).toBeVisible({ timeout: 25_000 });
+    ).toBeVisible({ timeout: remoteActionTimeout });
 
     // Mobile 390x844 responsive check with zero horizontal overflow across key routes
     await page.setViewportSize({ width: 390, height: 844 });
