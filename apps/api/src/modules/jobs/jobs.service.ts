@@ -16,9 +16,11 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(JobsService.name);
   private queue?: Queue;
   private worker?: Worker;
-  private connection?: IORedis;
+  private queueConnection?: IORedis;
+  private workerConnection?: IORedis;
   private redisConfigured = false;
-  private redisReady = false;
+  private queueRedisReady = false;
+  private workerRedisReady = false;
   private warnedOffline = false;
 
   constructor(
@@ -26,6 +28,38 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
   ) {}
+
+  private createRedisConnection(redisUrl: string): IORedis {
+    return new IORedis(redisUrl, {
+      maxRetriesPerRequest: null,
+      connectTimeout: 2500,
+      enableReadyCheck: true,
+      lazyConnect: true,
+      retryStrategy: (times) => {
+        if (times > 5) return Math.min(times * 5000, 30_000);
+        return Math.min(times * 500, 2500);
+      },
+    });
+  }
+
+  private isQueueRedisReady(): boolean {
+    return Boolean(
+      this.queueConnection &&
+        (this.queueRedisReady || this.queueConnection.status === 'ready'),
+    );
+  }
+
+  private warnOfflineOnce(message: string) {
+    if (!this.warnedOffline) {
+      this.warnedOffline = true;
+      this.logger.warn(message);
+    }
+  }
+
+  private async closeConnection(conn?: IORedis) {
+    if (!conn) return;
+    await conn.quit().catch(() => conn.disconnect());
+  }
 
   onModuleInit() {
     const redisUrl = this.config.get<string>('REDIS_URL')?.trim();
@@ -37,96 +71,113 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
     }
 
     this.redisConfigured = true;
-    this.connection = new IORedis(redisUrl, {
-      maxRetriesPerRequest: null,
-      connectTimeout: 2500,
-      enableReadyCheck: true,
-      lazyConnect: true,
-      retryStrategy: (times) => {
-        if (times > 5) return Math.min(times * 5000, 30_000);
-        return Math.min(times * 500, 2500);
-      },
-    });
+    // Dedicated non-blocking IORedis connection for Queue & ping health checks
+    this.queueConnection = this.createRedisConnection(redisUrl);
+    // Dedicated blocking IORedis connection for BullMQ Worker
+    this.workerConnection = this.createRedisConnection(redisUrl);
 
-    this.connection.on('ready', () => {
-      this.redisReady = true;
-      this.warnedOffline = false;
-    });
-    this.connection.on('close', () => {
-      this.redisReady = false;
-    });
-    this.connection.on('error', (err) => {
-      this.redisReady = false;
-      if (!this.warnedOffline) {
-        this.warnedOffline = true;
-        this.logger.warn(`Redis connection error: ${err.message}`);
+    this.queueConnection.on('ready', () => {
+      this.queueRedisReady = true;
+      if (this.workerRedisReady) {
+        this.warnedOffline = false;
       }
     });
+    this.queueConnection.on('close', () => {
+      this.queueRedisReady = false;
+    });
+    this.queueConnection.on('end', () => {
+      this.queueRedisReady = false;
+    });
+    this.queueConnection.on('error', (err) => {
+      this.queueRedisReady = this.queueConnection?.status === 'ready';
+      this.warnOfflineOnce(`Redis queue connection error: ${err.message}`);
+    });
 
-    const conn = this.connection as unknown as ConnectionOptions;
-    this.queue = new Queue('procureflow', { connection: conn });
+    this.workerConnection.on('ready', () => {
+      this.workerRedisReady = true;
+      if (this.queueRedisReady) {
+        this.warnedOffline = false;
+      }
+    });
+    this.workerConnection.on('close', () => {
+      this.workerRedisReady = false;
+    });
+    this.workerConnection.on('end', () => {
+      this.workerRedisReady = false;
+    });
+    this.workerConnection.on('error', (err) => {
+      this.workerRedisReady = this.workerConnection?.status === 'ready';
+      this.warnOfflineOnce(`Redis worker connection error: ${err.message}`);
+    });
+
+    this.queue = new Queue('procureflow', {
+      connection: this.queueConnection as unknown as ConnectionOptions,
+    });
     this.queue.on('error', (err) => {
-      this.redisReady = false;
-      if (!this.warnedOffline) {
-        this.warnedOffline = true;
-        this.logger.warn(`BullMQ queue error: ${err.message}`);
-      }
+      this.queueRedisReady = this.queueConnection?.status === 'ready';
+      this.warnOfflineOnce(`BullMQ queue error: ${err.message}`);
     });
 
     this.worker = new Worker(
       'procureflow',
       async (job: Job) => this.process(job),
-      { connection: conn, concurrency: 4 },
+      {
+        connection: this.workerConnection as unknown as ConnectionOptions,
+        concurrency: 4,
+      },
     );
     this.worker.on('error', (err) => {
-      this.redisReady = false;
-      if (!this.warnedOffline) {
-        this.warnedOffline = true;
-        this.logger.warn(`BullMQ worker error: ${err.message}`);
-      }
+      this.workerRedisReady = this.workerConnection?.status === 'ready';
+      this.warnOfflineOnce(`BullMQ worker error: ${err.message}`);
     });
     this.worker.on('failed', (job, err) =>
       this.logger.error(`Job ${job?.id} failed: ${err.message}`),
     );
 
-    void this.connection.connect().catch(() => {
-      this.redisReady = false;
+    void this.queueConnection.connect().catch(() => {
+      this.queueRedisReady = false;
+    });
+    void this.workerConnection.connect().catch(() => {
+      this.workerRedisReady = false;
     });
   }
 
   async onModuleDestroy() {
     await this.worker?.close().catch(() => undefined);
     await this.queue?.close().catch(() => undefined);
-    if (this.connection) {
-      await this.connection
-        .quit()
-        .catch(() => this.connection?.disconnect());
-    }
+    await Promise.all([
+      this.closeConnection(this.workerConnection),
+      this.closeConnection(this.queueConnection),
+    ]);
   }
 
   async pingRedis(): Promise<RedisHealthSnapshot> {
-    if (!this.redisConfigured || !this.connection) {
+    if (!this.redisConfigured || !this.queueConnection) {
       return { configured: false, status: 'not_configured', latencyMs: null };
     }
-    if (!this.redisReady) {
+    if (!this.isQueueRedisReady()) {
       return { configured: true, status: 'degraded', latencyMs: null };
     }
     const start = Date.now();
+    let timer: NodeJS.Timeout | undefined;
     try {
       await Promise.race([
-        this.connection.ping(),
-        new Promise<never>((_resolve, reject) =>
-          setTimeout(() => reject(new Error('Redis ping timeout')), 1000),
-        ),
+        this.queueConnection.ping(),
+        new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(() => reject(new Error('Redis ping timeout')), 1000);
+        }),
       ]);
+      this.queueRedisReady = true;
       return {
         configured: true,
         status: 'connected',
         latencyMs: Date.now() - start,
       };
     } catch {
-      this.redisReady = false;
+      this.queueRedisReady = this.queueConnection?.status === 'ready';
       return { configured: true, status: 'degraded', latencyMs: null };
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
 
@@ -134,7 +185,7 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
     data: { organizationId: string; requestId: string; userId: string },
     delay = 86400000,
   ) {
-    if (!this.queue || !this.redisReady) return null;
+    if (!this.queue || !this.isQueueRedisReady()) return null;
     try {
       return await this.queue.add('approval-reminder', data, {
         delay,
@@ -150,7 +201,7 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
     data: { organizationId: string; rfqId: string; userId: string },
     delay = 3600000,
   ) {
-    if (!this.queue || !this.redisReady) return null;
+    if (!this.queue || !this.isQueueRedisReady()) return null;
     try {
       return await this.queue.add('rfq-deadline-reminder', data, {
         delay,

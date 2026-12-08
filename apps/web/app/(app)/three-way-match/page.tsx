@@ -40,6 +40,9 @@ import {
 
 type FilterTab = 'ALL' | 'ANOMALIES' | 'HIGH_CRITICAL' | 'MATCHED';
 
+const BATCH_POLL_INTERVAL_MS = 400;
+const MAX_BATCH_POLL_RETRIES = 5;
+
 function RiskGauge({
   score,
   severity,
@@ -125,6 +128,7 @@ export default function ThreeWayMatchAuditPage() {
   const [showDisputeMemo, setShowDisputeMemo] = useState(false);
   const [ocrOpen, setOcrOpen] = useState(false);
   const [batchJob, setBatchJob] = useState<BatchAuditJobResponse | null>(null);
+  const [batchPollRetry, setBatchPollRetry] = useState(0);
   const [batchPollError, setBatchPollError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const initialQueryApplied = useRef(false);
@@ -246,6 +250,7 @@ export default function ThreeWayMatchAuditPage() {
     mutationFn: () => api.enqueueBatchMatchAudit(),
     onSuccess: (job) => {
       setBatchPollError(null);
+      setBatchPollRetry(0);
       setBatchJob(job);
     },
     onError: (err: Error) => {
@@ -259,10 +264,18 @@ export default function ThreeWayMatchAuditPage() {
       return;
     }
     let cancelled = false;
+    const delayMs =
+      batchPollRetry === 0
+        ? BATCH_POLL_INTERVAL_MS
+        : Math.min(2500, 500 * 2 ** (batchPollRetry - 1));
+
     const timer = window.setTimeout(async () => {
       try {
         const next = await api.batchMatchAuditStatus(batchJob.jobId);
         if (cancelled) return;
+        if (batchPollRetry !== 0) {
+          setBatchPollRetry(0);
+        }
         setBatchJob(next);
         if (next.status === 'completed') {
           await invalidateAll();
@@ -278,18 +291,26 @@ export default function ThreeWayMatchAuditPage() {
         }
       } catch (err) {
         if (cancelled) return;
-        setBatchPollError(
-          err instanceof Error ? err.message : 'Unable to check batch audit job status.',
-        );
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Unable to check batch audit job status.';
+        const isAuthError = /unauthorized|forbidden/i.test(message);
+        if (!isAuthError && batchPollRetry < MAX_BATCH_POLL_RETRIES) {
+          setBatchPollRetry((prev) => prev + 1);
+          return;
+        }
+        setBatchPollError(message);
+        setBatchPollRetry(0);
         setBatchJob(null);
       }
-    }, 350);
+    }, delayMs);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [batchJob, invalidateAll, notifyToast]);
+  }, [batchJob, batchPollRetry, invalidateAll, notifyToast]);
 
   const runSingle = useMutation({
     mutationFn: (invoiceId: string) => api.runMatchAudit(invoiceId),

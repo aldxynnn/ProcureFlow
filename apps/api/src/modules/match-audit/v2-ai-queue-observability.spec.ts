@@ -2,7 +2,9 @@ import {
   BadRequestException,
   ForbiddenException,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import { EventEmitter } from 'node:events';
 import { Role } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -446,6 +448,95 @@ describe('ProcureFlow v2.0 — OCR, Audit Copilot, Batch Queue, Correlation IDs 
       expect(done.progress).toBe(100);
       expect(done.processedCount).toBe(2);
       expect(done.summary?.flaggedAnomalyCount).toBe(1);
+      await queue.onModuleDestroy();
+    });
+
+    it('prevents false 404 for bull_* jobs during transient Redis reconnect while keeping tenant isolation', async () => {
+      const queue = new BatchAuditQueueService(
+        { get: () => '' } as any,
+        {} as any,
+      );
+      const emitter = new EventEmitter() as EventEmitter & { status: string };
+      emitter.status = 'reconnecting';
+
+      const mockBullQueue = {
+        getJob: jest.fn(),
+        close: jest.fn().mockResolvedValue(undefined),
+      };
+      (queue as any).queue = mockBullQueue;
+      (queue as any).queueConnection = emitter;
+      (queue as any).queueRedisReady = false;
+      (queue as any).upsertBullSnapshot('bull_42', 'org-1', {
+        status: 'processing',
+        progress: 57,
+        processedCount: 4,
+        totalCount: 7,
+      });
+
+      // Unknown bull_* job during reconnect returns 503 (never false 404)
+      jest
+        .spyOn(queue as any, 'waitForQueueReady')
+        .mockResolvedValueOnce(false)
+        .mockResolvedValueOnce(false)
+        .mockResolvedValueOnce(false);
+
+      await expect(
+        queue.getStatus(makeUser(Role.FINANCE, 'org-1'), 'bull_999'),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+
+      // Cross-tenant must NOT read org-1 snapshot during reconnect
+      await expect(
+        queue.getStatus(makeUser(Role.ADMIN, 'org-2'), 'bull_42'),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+
+      // Owning tenant receives its last known snapshot seamlessly (200)
+      const snap = await queue.getStatus(
+        makeUser(Role.FINANCE, 'org-1'),
+        'bull_42',
+      );
+      expect(snap.jobId).toBe('bull_42');
+      expect(snap.status).toBe('processing');
+      expect(snap.progress).toBe(57);
+      expect(snap.processedCount).toBe(4);
+      expect(snap.totalCount).toBe(7);
+
+      // Once Redis emits 'ready', waitForQueueReady resolves and fetches live BullMQ job
+      mockBullQueue.getJob.mockResolvedValueOnce({
+        id: '42',
+        timestamp: Date.parse('2026-12-08T04:44:29.463Z'),
+        processedOn: Date.parse('2026-12-08T04:44:29.614Z'),
+        finishedOn: Date.parse('2026-12-08T04:44:56.149Z'),
+        data: { organizationId: 'org-1' },
+        progress: { processedCount: 7, totalCount: 7, progress: 100 },
+        returnvalue: {
+          auditedInvoiceCount: 7,
+          matchedCount: 2,
+          flaggedAnomalyCount: 5,
+          preventedOverbillingCents: 27_256_640_000,
+        },
+        getState: jest.fn().mockResolvedValue('completed'),
+      });
+      setTimeout(() => {
+        emitter.status = 'ready';
+        emitter.emit('ready');
+      }, 25);
+
+      const completed = await queue.getStatus(
+        makeUser(Role.FINANCE, 'org-1'),
+        'bull_42',
+      );
+      expect(completed.status).toBe('completed');
+      expect(completed.progress).toBe(100);
+      expect(completed.processedCount).toBe(7);
+
+      // Genuine missing bull_* job when Redis IS ready still returns 404
+      mockBullQueue.getJob.mockResolvedValueOnce(null);
+      await expect(
+        queue.getStatus(makeUser(Role.FINANCE, 'org-1'), 'bull_missing'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      // Clean up mock references without touching real Redis
+      (queue as any).queueConnection = undefined;
       await queue.onModuleDestroy();
     });
   });

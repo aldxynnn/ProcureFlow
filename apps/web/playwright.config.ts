@@ -5,7 +5,7 @@ const isRemote = /^https?:\/\//i.test(baseURL) && !baseURL.includes('localhost')
 
 export default defineConfig({
   testDir: './tests/e2e',
-  timeout: isRemote ? 150_000 : 60_000,
+  timeout: isRemote ? 240_000 : 60_000,
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
