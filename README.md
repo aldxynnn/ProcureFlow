@@ -28,7 +28,7 @@
 
 | One-Click Demo & Multi-Tenant Sign-In |
 | --- |
-| ![One-Click Demo Login](docs/screenshots/demo-login.png)<br />*Luminous Cobalt-and-Slate workspace entry featuring a live 3-way match verification preview alongside zero-friction One-Click Live Demo access.* |
+| ![One-Click Demo Login](docs/screenshots/demo-login.png)<br />*Calm, single-viewport Cobalt-and-Slate workspace entry with one-click 5-role live sandbox access and collapsible tenant slug.* |
 
 ---
 
