@@ -616,24 +616,32 @@ export class MatchAuditService {
       await onProgress(0, total);
     }
 
-    for (let idx = 0; idx < total; idx++) {
-      const inv = invoices[idx]!;
-      const evaluation = this.evaluateInvoiceRecord(
-        inv,
-        peerInvoicesByVendor,
-        peerPosByVendor,
-        config,
+    let processedCount = 0;
+    const batchConcurrency = 3;
+    for (let start = 0; start < total; start += batchConcurrency) {
+      const slice = invoices.slice(start, start + batchConcurrency);
+      await Promise.all(
+        slice.map(async (inv, offset) => {
+          const idx = start + offset;
+          const evaluation = this.evaluateInvoiceRecord(
+            inv,
+            peerInvoicesByVendor,
+            peerPosByVendor,
+            config,
+          );
+          await this.persistSingleEvaluation(
+            user.organizationId,
+            user.id,
+            inv,
+            evaluation,
+            idx < 5,
+          );
+          processedCount += 1;
+          if (onProgress) {
+            await onProgress(processedCount, total);
+          }
+        }),
       );
-      await this.persistSingleEvaluation(
-        user.organizationId,
-        user.id,
-        inv,
-        evaluation,
-        idx < 5,
-      );
-      if (onProgress) {
-        await onProgress(idx + 1, total);
-      }
     }
 
     await this.audit.record({

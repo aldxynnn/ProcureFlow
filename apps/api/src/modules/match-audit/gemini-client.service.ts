@@ -145,7 +145,11 @@ export class GeminiClientService {
 
     const allModels = this.getModelChain();
     const readyModels = allModels.filter((m) => !this.isCoolingDown(m));
-    const models = readyModels.length > 0 ? readyModels : allModels;
+    if (readyModels.length === 0) {
+      this.lastActiveEngine = DETERMINISTIC_ENGINE_ID;
+      return null;
+    }
+    const models = readyModels;
     const primaryModel = allModels[0];
     const attemptedModels: string[] = [];
     const timeoutMs = options.timeoutMs ?? 12_000;

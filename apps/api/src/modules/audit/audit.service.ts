@@ -91,7 +91,13 @@ export class AuditService {
       await this.prisma.$queryRaw`SELECT 1`;
       dbLatencyMs = Date.now() - dbStart;
     } catch {
-      dbStatus = 'unreachable';
+      try {
+        await this.prisma.$connect();
+        await this.prisma.$queryRaw`SELECT 1`;
+        dbLatencyMs = Date.now() - dbStart;
+      } catch {
+        dbStatus = 'unreachable';
+      }
     }
 
     const [redis, activeUsers, invoiceCount, persistedAudits, auditEvents, recentOcrCount, recentCopilotCount] =

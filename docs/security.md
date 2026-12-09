@@ -1,32 +1,25 @@
 # Security Model & Threat Assumptions
 
-## Implemented baseline controls
+## Implemented Controls (v2.0.0)
 
-- password hashing with bcryptjs;
-- short-lived JWT access tokens;
-- rotating, revocable refresh tokens in HttpOnly cookies;
-- RBAC at API layer;
-- organization-scoped resource queries;
-- server-side validation;
-- CORS restriction to configured frontend origin;
-- Helmet security headers;
-- attachment content-type and size validation;
-- S3 tenant-prefixed object keys;
-- short-lived S3 signed URLs;
-- secrets supplied through environment variables;
-- audit logging for material state transitions.
+- **Password & Credential Storage**: Salted `bcryptjs` password hashing; secrets supplied exclusively through environment variables (`JWT_SECRET`, `JWT_REFRESH_SECRET`, `GEMINI_API_KEY`, S3 keys).
+- **Authentication & Token Lifecycle**: Short-lived signed JWT access tokens (`15m`) paired with rotating, revocable opaque refresh tokens stored as HMAC-SHA256 hashes in PostgreSQL and delivered via `HttpOnly` cookies.
+- **Multi-Tenant Isolation & RBAC**: Every domain query and async batch audit job lookup is strictly scoped to `organizationId` extracted from verified JWT claims; `JwtGuard` and `RolesGuard` enforce role boundaries across `EMPLOYEE`, `MANAGER`, `PROCUREMENT`, `FINANCE`, and `ADMIN`.
+- **Demo Sandbox Isolation**: `POST /api/demo/switch-role` and `POST /api/demo/reset` verify `Organization.isDemo === true` under PostgreSQL `FOR UPDATE` row locks, rejecting non-demo tenants with `403 Forbidden`.
+- **Input Validation & Payload Limits**: Global NestJS `ValidationPipe` (`whitelist: true`, `forbidNonWhitelisted: true`, `transform: true`), explicit DTO length/array/numeric bounds, `512kb` JSON/URL-encoded body caps, and parameterized Prisma queries.
+- **File Upload & Storage Defense**: Strict magic-byte signature verification (`%PDF-`, PNG, JPEG) + MIME allowlist + size caps (`5 MB` OCR, `10 MB` attachments) + filename sanitization + resolved path-traversal checks; tenant-prefixed S3 object keys with short-lived signed URLs.
+- **AI & Prompt-Injection Guardrails**: `GEMINI_API_KEY` is sent solely via the `x-goog-api-key` header (never query parameters or logs); strict Zod response schema validation, control-character sanitization, and prompt-injection detection on OCR and Audit Copilot endpoints.
+- **HTTP Security Headers & CORS**: Strict origin allowlist (`FRONTEND_ORIGIN` / `FRONTEND_URL`), Helmet + Next.js `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and disabled `X-Powered-By`.
+- **Rate Limiting & Telemetry Hygiene**: Sliding-window per-IP `RateLimitGuard` (`429 Too Many Requests` + `Retry-After`) covering auth, setup, demo, attachments, OCR, Copilot, single audit, and batch audit job endpoints; CRLF-sanitized `x-request-id` correlation headers and immutable `AuditLog` entries for material state transitions.
 
-## Threat assumptions
+## Threat Assumptions
 
-The MVP assumes a trusted infrastructure/operator boundary and does not provide a full enterprise identity platform.
+ProcureFlow assumes a trusted infrastructure/operator boundary (managed PostgreSQL, Redis, and reverse proxy/TLS termination) and is designed as a self-contained enterprise procurement control platform rather than an external identity provider.
 
-## Known limitations
+## Known Limitations & Production Scale-Out Recommendations
 
-- no SSO/OIDC/SCIM in MVP;
-- no per-user MFA;
-- no login/API rate limiting or managed bot/rate-limit service;
-- no malware scanning pipeline for uploaded files;
-- no formal penetration test or compliance certification;
-- authorization coverage must continue to be regression-tested as new resources are added.
-
-Deployments requiring compliance certifications or public high-traffic hardening should layer managed rate limiting, malware scanning, and centralized observability at the edge.
+- No native enterprise SSO/OIDC/SCIM or per-user MFA in the current release.
+- In-memory sliding-window `RateLimitGuard` is per-process; horizontally scaled multi-replica deployments should front the API with a Redis-backed or edge WAF rate limiter.
+- No external antivirus/malware scanning pipeline for uploaded attachments.
+- No formal third-party penetration test or SOC 2 / ISO 27001 certification.
+- Authorization boundaries must continue to be covered by automated unit and E2E regression tests as new modules are added.

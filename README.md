@@ -5,7 +5,8 @@
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-procureflow--hq.vercel.app-0F172A?style=flat-square&logo=vercel&logoColor=white)](https://procureflow-hq.vercel.app)
 [![ProcureFlow CI](https://img.shields.io/github/actions/workflow/status/aldxynnn/ProcureFlow/ci.yml?branch=main&style=flat-square&label=CI%20Pipeline)](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/Release-v2.0.0-0F172A?style=flat-square)](https://github.com/aldxynnn/ProcureFlow)
+[![Release](https://img.shields.io/badge/Release-v2.0.0-0F172A?style=flat-square)](https://github.com/aldxynnn/ProcureFlow/releases/tag/v2.0.0)
+[![Tests](https://img.shields.io/badge/Tests-46%20Unit%20%2B%20E2E-16A34A?style=flat-square)](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml)
 [![Gemini 4 AI](https://img.shields.io/badge/AI-Gemini%204%20Hydrogen-2563EB?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev)
 [![Next.js](https://img.shields.io/badge/Next.js-16.5-0F172A?style=flat-square&logo=next.js)](https://nextjs.org)
 [![NestJS](https://img.shields.io/badge/NestJS-11.2-0F172A?style=flat-square&logo=nestjs)](https://nestjs.org)
@@ -137,6 +138,8 @@ flowchart LR
 | **HTTP Security Headers** | Enforced on both Next.js (`next.config.ts`) and NestJS (`main.ts` + Helmet): `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and disabled `X-Powered-By`. |
 | **Rate Limiting & Telemetry** | Sliding-window per-IP rate limiting (`429` + `Retry-After`) across auth, setup, demo, attachments, OCR (`15/min`), Copilot (`25/min`), single audit (`30/min`), and batch jobs (`12/min`). Sanitized `x-request-id` prevents CRLF/log injection. |
 | **Dependency & Secrets Hygiene** | Zero hardcoded secrets, zero tracked `.env` files, and **`0` npm vulnerabilities** across root and all workspaces. |
+
+See [SECURITY.md](SECURITY.md), [docs/security.md](docs/security.md), and [docs/architecture.md](docs/architecture.md) for the vulnerability disclosure policy, threat model, and module architecture.
 
 ---
 

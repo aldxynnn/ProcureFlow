@@ -256,4 +256,24 @@ describe('AiNarrativeService (Gemini 4 Fallback Chain & Deterministic Engine)', 
       'gemini-3.5-flash-lite',
     );
   });
+
+  it('short-circuits immediately to deterministic-engine when all models are cooling down', async () => {
+    const config: any = {
+      get: jest.fn((key: string) =>
+        key === 'GEMINI_API_KEY' ? 'test-gemini-key' : undefined,
+      ),
+    };
+    const fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue({ ok: false, status: 429 } as any);
+
+    const service = new AiNarrativeService(config);
+    const first = await service.generateNarrative(sampleEval, ctx);
+    const second = await service.generateNarrative(sampleEval, ctx);
+
+    expect(first.aiSource).toBe(DETERMINISTIC_ENGINE_ID);
+    expect(second.aiSource).toBe(DETERMINISTIC_ENGINE_ID);
+    // First call probes all 3 models; second call skips them while cooling down
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+  });
 });

@@ -573,7 +573,7 @@ export default function ThreeWayMatchAuditPage() {
       </section>
 
       {overview.isLoading ? (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_364px]">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_344px]">
           <div className="pf-panel space-y-3 p-5">
             <div className="pf-skeleton h-8 w-64 rounded" />
             <div className="pf-skeleton h-12 w-full rounded" />
@@ -598,7 +598,7 @@ export default function ThreeWayMatchAuditPage() {
           </EmptyNotice>
         </div>
       ) : (
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_364px]">
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_344px]">
           {/* Left Column: Invoice Audit Queue + 3-Way Reconciliation Matrix + Audit Trail */}
           <div className="min-w-0 space-y-5">
             <section className="pf-panel overflow-hidden">
@@ -661,12 +661,12 @@ export default function ThreeWayMatchAuditPage() {
                 <Table className="rounded-none border-0">
                   <thead>
                     <tr>
-                      <Th className="!px-3.5">Invoice / PO</Th>
-                      <Th className="!px-3 min-w-[150px]">Supplier</Th>
-                      <Th className="!px-3 text-right">Invoiced</Th>
-                      <Th className="!px-3 text-right">Overbill Δ</Th>
-                      <Th className="!px-3">Status</Th>
-                      <Th className="!px-3.5 text-right">Risk</Th>
+                      <Th className="!px-3">Invoice / PO</Th>
+                      <Th className="!px-2.5 min-w-[120px]">Supplier</Th>
+                      <Th className="!px-2.5 text-right">Invoiced</Th>
+                      <Th className="!px-2.5 text-right">Overbill Δ</Th>
+                      <Th className="!px-2.5">Status</Th>
+                      <Th className="!px-3 text-right">Risk</Th>
                     </tr>
                   </thead>
                   <tbody>
@@ -688,7 +688,7 @@ export default function ThreeWayMatchAuditPage() {
                               : ''
                           }`}
                         >
-                          <Td className="!px-3.5 !py-2.5">
+                          <Td className="!px-3 !py-2.5">
                             <div className="pf-mono whitespace-nowrap text-[12px] font-semibold text-[#0F172A]">
                               {row.invoiceNumber}
                             </div>
@@ -697,7 +697,7 @@ export default function ThreeWayMatchAuditPage() {
                               {row.goodsReceipts?.length ?? 0} GRN
                             </div>
                           </Td>
-                          <Td className="!px-3 !py-2.5">
+                          <Td className="!px-2.5 !py-2.5">
                             <div className="text-[12.5px] font-medium text-[#0F172A]">
                               {row.vendor.displayName}
                             </div>
@@ -707,11 +707,11 @@ export default function ThreeWayMatchAuditPage() {
                                 : 'Tax ID unverified'}
                             </div>
                           </Td>
-                          <Td className="pf-num !px-3 !py-2.5 whitespace-nowrap text-right text-[12.5px] font-medium text-[#0F172A]">
+                          <Td className="pf-num !px-2.5 !py-2.5 whitespace-nowrap text-right text-[12px] font-medium text-[#0F172A]">
                             {formatCurrency(row.totalCents)}
                           </Td>
                           <Td
-                            className={`pf-num !px-3 !py-2.5 whitespace-nowrap text-right text-[12.5px] font-semibold ${
+                            className={`pf-num !px-2.5 !py-2.5 whitespace-nowrap text-right text-[12px] font-semibold ${
                               overbill > 0
                                 ? 'text-[#DC2626]'
                                 : 'text-[#64748B]'
@@ -721,10 +721,10 @@ export default function ThreeWayMatchAuditPage() {
                               ? `+${formatCurrency(overbill)}`
                               : 'Rp 0'}
                           </Td>
-                          <Td className="!px-3 !py-2.5">
+                          <Td className="!px-2.5 !py-2.5">
                             <StatusBadge value={row.audit.matchStatus} />
                           </Td>
-                          <Td className="pf-mono !px-3.5 !py-2.5 whitespace-nowrap text-right">
+                          <Td className="pf-mono !px-3 !py-2.5 whitespace-nowrap text-right">
                             <span
                               className={`inline-flex items-center rounded-[5px] border px-1.5 py-0.5 text-[11px] font-semibold ${
                                 risk >= 75

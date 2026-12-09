@@ -174,7 +174,7 @@ test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini 4 AI OCR, Copilot & Asyn
     await runAuditBtn.click();
     await expect(
       page.getByText(/AI 3-Way Match Audit completed/i),
-    ).toBeVisible({ timeout: 60_000 });
+    ).toBeVisible({ timeout: isRemote ? 90_000 : 60_000 });
 
     // Export CSV triggers a real download
     const [download] = await Promise.all([
