@@ -58,7 +58,20 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
 
   private async closeConnection(conn?: IORedis) {
     if (!conn) return;
-    await conn.quit().catch(() => conn.disconnect());
+    if (conn.status === 'ready') {
+      await conn.quit().catch(() => conn.disconnect());
+      return;
+    }
+    conn.disconnect();
+  }
+
+  private silenceBullInternalErrors(target: unknown) {
+    const internals = target as {
+      connection?: { on?: (event: string, fn: () => void) => void };
+      blockingConnection?: { on?: (event: string, fn: () => void) => void };
+    } | null;
+    internals?.connection?.on?.('error', () => undefined);
+    internals?.blockingConnection?.on?.('error', () => undefined);
   }
 
   onModuleInit() {
@@ -112,6 +125,7 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
 
     this.queue = new Queue('procureflow', {
       connection: this.queueConnection as unknown as ConnectionOptions,
+      skipVersionCheck: true,
     });
     this.queue.on('error', (err) => {
       this.queueRedisReady = this.queueConnection?.status === 'ready';
@@ -124,6 +138,7 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
       {
         connection: this.workerConnection as unknown as ConnectionOptions,
         concurrency: 4,
+        skipVersionCheck: true,
       },
     );
     this.worker.on('error', (err) => {
@@ -143,7 +158,9 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy() {
-    await this.worker?.close().catch(() => undefined);
+    this.silenceBullInternalErrors(this.worker);
+    this.silenceBullInternalErrors(this.queue);
+    await this.worker?.close(true).catch(() => undefined);
     await this.queue?.close().catch(() => undefined);
     await Promise.all([
       this.closeConnection(this.workerConnection),
