@@ -12,12 +12,16 @@ import { Table, Th, Td } from '../../../../components/table';
 import { ErrorNotice } from '../../../../components/notice';
 import { AttachmentPanel } from '../../../../components/attachment-panel';
 import {
-  ArrowUpRightIcon,
   CheckIcon,
+  ChevronRightIcon,
   ClockIcon,
   XIcon,
 } from '../../../../components/icons';
-import { formatCurrency, formatDate, formatDateTime } from '../../../../lib/format';
+import {
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+} from '../../../../lib/format';
 
 export default function RequestDetailPage() {
   const params = useParams<{ id: string }>();
@@ -105,7 +109,7 @@ export default function RequestDetailPage() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_380px]">
         <div className="min-w-0 space-y-5">
           <section className="pf-panel overflow-hidden">
-            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#EFEFEA] px-5 py-4">
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line-subtle px-5 py-4">
               <div>
                 <h2 className="pf-card-title">Requested items</h2>
                 <p className="pf-card-subtitle">
@@ -114,12 +118,12 @@ export default function RequestDetailPage() {
               </div>
               <div className="text-right">
                 <div className="pf-label">Estimated total</div>
-                <div className="pf-num mt-1 text-[20px] font-semibold text-[#111315]">
+                <div className="pf-num mt-1 text-lg font-semibold text-ink">
                   {formatCurrency(value)}
                 </div>
               </div>
             </div>
-            <Table className="rounded-none border-0">
+            <Table flat>
               <thead>
                 <tr>
                   <Th>Description</Th>
@@ -133,11 +137,11 @@ export default function RequestDetailPage() {
                 {r.items.map((i: any) => (
                   <tr key={i.id}>
                     <Td>
-                      <div className="font-semibold text-[#111315]">
+                      <div className="font-semibold text-ink">
                         {i.description}
                       </div>
                       {i.notes ? (
-                        <div className="mt-0.5 text-[11px] text-[#6E737A]">
+                        <div className="mt-0.5 text-xs text-ink-tertiary">
                           {i.notes}
                         </div>
                       ) : null}
@@ -147,7 +151,7 @@ export default function RequestDetailPage() {
                     <Td className="pf-num whitespace-nowrap text-right">
                       {formatCurrency(i.estimatedUnitPriceCents)}
                     </Td>
-                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#111315]">
+                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-ink">
                       {formatCurrency(
                         Number(i.quantity) * Number(i.estimatedUnitPriceCents),
                       )}
@@ -161,7 +165,7 @@ export default function RequestDetailPage() {
           <section className="pf-panel p-5">
             <h2 className="pf-card-title">Approval history</h2>
             <p className="pf-card-subtitle">
-              Immutable decision events attached to this request.
+              Recorded decision events attached to this request.
             </p>
             <div className="mt-4">
               {r.approvals?.length ? (
@@ -169,22 +173,22 @@ export default function RequestDetailPage() {
                   <div key={a.id} className="pf-timeline-item">
                     <span className="pf-timeline-icon">
                       {a.decision === 'APPROVED' ? (
-                        <CheckIcon size={13} className="text-[#086646]" />
+                        <CheckIcon size={14} className="text-success" />
                       ) : (
-                        <XIcon size={13} className="text-[#B42318]" />
+                        <XIcon size={14} className="text-danger" />
                       )}
                     </span>
                     <div className="min-w-0">
-                      <div className="text-[12.5px] font-semibold text-[#111315]">
+                      <div className="text-sm font-semibold text-ink">
                         {a.approver?.name ?? 'Approver'}{' '}
-                        <span className="font-normal text-[#6E737A]">
+                        <span className="font-normal text-ink-tertiary">
                           · {a.decision}
                         </span>
                       </div>
-                      <div className="mt-0.5 text-[12px] text-[#4A4F55]">
+                      <div className="mt-0.5 text-sm text-ink-secondary">
                         {a.comment || 'No comment provided.'}
                       </div>
-                      <div className="pf-num mt-0.5 text-[11px] text-[#6E737A]">
+                      <div className="pf-num mt-0.5 text-xs text-ink-tertiary">
                         {formatDateTime(a.decidedAt)}
                       </div>
                     </div>
@@ -193,13 +197,13 @@ export default function RequestDetailPage() {
               ) : (
                 <div className="pf-timeline-item">
                   <span className="pf-timeline-icon">
-                    <ClockIcon size={13} />
+                    <ClockIcon size={14} />
                   </span>
                   <div>
-                    <div className="text-[12.5px] font-semibold text-[#111315]">
+                    <div className="text-sm font-semibold text-ink">
                       Awaiting decision
                     </div>
-                    <div className="mt-0.5 text-[12px] text-[#6E737A]">
+                    <div className="mt-0.5 text-xs text-ink-tertiary">
                       No approval action has been recorded yet.
                     </div>
                   </div>
@@ -214,23 +218,23 @@ export default function RequestDetailPage() {
               <p className="pf-card-subtitle">
                 Approved requests converted into supplier RFQs.
               </p>
-              <div className="mt-4 space-y-2">
+              <div className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">
                 {r.rfqs.map((rfq: any) => {
                   const content = (
                     <>
                       <div className="min-w-0 flex-1">
-                        <strong className="pf-mono block text-[12.5px] text-[#111315]">
+                        <strong className="pf-mono block text-sm text-ink">
                           {rfq.number}
                         </strong>
-                        <small className="mt-0.5 block text-[11.5px] text-[#6E737A]">
+                        <small className="mt-0.5 block text-xs text-ink-tertiary">
                           {rfq.title}
                         </small>
                       </div>
                       <StatusBadge value={rfq.status} />
                       {canOpenSourcing ? (
-                        <ArrowUpRightIcon
-                          size={13}
-                          className="shrink-0 text-[#6E737A]"
+                        <ChevronRightIcon
+                          size={15}
+                          className="shrink-0 text-ink-tertiary"
                         />
                       ) : null}
                     </>
@@ -239,14 +243,14 @@ export default function RequestDetailPage() {
                     <Link
                       key={rfq.id}
                       href="/rfqs"
-                      className="flex items-center gap-3 rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] px-3.5 py-3 hover:border-[#CFCFC9]"
+                      className="flex items-center gap-3 py-3 transition-colors hover:bg-subtle"
                     >
                       {content}
                     </Link>
                   ) : (
                     <div
                       key={rfq.id}
-                      className="flex items-center gap-3 rounded-[8px] border border-[#E4E4E0] bg-[#FAF9F7] px-3.5 py-3"
+                      className="flex items-center gap-3 py-3"
                     >
                       {content}
                     </div>
@@ -260,38 +264,38 @@ export default function RequestDetailPage() {
         <aside className="min-w-0 space-y-5">
           <section className="pf-panel p-5">
             <h2 className="pf-card-title">Request details</h2>
-            <div className="mt-4 space-y-3.5 text-[12.5px]">
+            <div className="mt-4 space-y-3.5 text-sm">
               <div>
                 <div className="pf-label">Requester</div>
-                <div className="mt-1 font-semibold text-[#111315]">
+                <div className="mt-1 font-semibold text-ink">
                   {r.requester?.name}
                 </div>
-                <div className="text-[11.5px] text-[#6E737A]">
+                <div className="text-xs text-ink-tertiary">
                   {r.requester?.email}
                 </div>
               </div>
               <div>
                 <div className="pf-label">Department</div>
-                <div className="mt-1 font-semibold text-[#111315]">
+                <div className="mt-1 font-semibold text-ink">
                   {r.department?.name}
                 </div>
               </div>
               <div>
                 <div className="pf-label">Budget</div>
-                <div className="mt-1 font-semibold text-[#111315]">
+                <div className="mt-1 font-semibold text-ink">
                   {r.budget?.name ?? 'Not assigned'}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3 border-t border-[#EFEFEA] pt-3">
+              <div className="grid grid-cols-2 gap-3 border-t border-line-subtle pt-3">
                 <div>
                   <div className="pf-label">Needed by</div>
-                  <div className="pf-num mt-1 font-semibold text-[#111315]">
+                  <div className="pf-num mt-1 font-semibold text-ink">
                     {formatDate(r.neededBy)}
                   </div>
                 </div>
                 <div>
                   <div className="pf-label">Created</div>
-                  <div className="pf-num mt-1 font-semibold text-[#111315]">
+                  <div className="pf-num mt-1 font-semibold text-ink">
                     {formatDate(r.createdAt)}
                   </div>
                 </div>
@@ -305,12 +309,15 @@ export default function RequestDetailPage() {
               <p className="pf-card-subtitle">
                 Rejecting requires a documented reason.
               </p>
-              <textarea
-                className="pf-input mt-3 min-h-[96px] resize-y"
-                placeholder="Decision comment…"
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-              />
+              <label className="pf-field mt-3">
+                <span>Decision comment</span>
+                <textarea
+                  className="pf-input min-h-[96px] resize-y"
+                  placeholder="Optional for approval; required for rejection…"
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                />
+              </label>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -318,7 +325,7 @@ export default function RequestDetailPage() {
                   disabled={decide.isPending || !comment.trim()}
                   onClick={() => decide.mutate('REJECTED')}
                 >
-                  <XIcon size={13} />
+                  <XIcon size={14} />
                   <span>Reject</span>
                 </button>
                 <button
@@ -327,7 +334,7 @@ export default function RequestDetailPage() {
                   disabled={decide.isPending}
                   onClick={() => decide.mutate('APPROVED')}
                 >
-                  <CheckIcon size={13} />
+                  <CheckIcon size={14} />
                   <span>Approve</span>
                 </button>
               </div>
@@ -349,7 +356,6 @@ export default function RequestDetailPage() {
                       ? 'Submitting…'
                       : 'Submit for approval'}
                   </span>
-                  <ArrowUpRightIcon size={13} />
                 </button>
               ) : null}
               {canCancel ? (
@@ -367,14 +373,14 @@ export default function RequestDetailPage() {
                     }
                   }}
                 >
-                  <XIcon size={13} />
+                  <XIcon size={14} />
                   <span>
                     {cancel.isPending ? 'Cancelling…' : 'Cancel request'}
                   </span>
                 </button>
               ) : null}
               {!canSubmit && !canCancel && !canDecide ? (
-                <p className="text-[12px] text-[#6E737A]">
+                <p className="text-xs text-ink-tertiary">
                   No action is available at this workflow stage.
                 </p>
               ) : null}
@@ -382,7 +388,9 @@ export default function RequestDetailPage() {
             {submit.error || decide.error || cancel.error ? (
               <div className="mt-3">
                 <ErrorNotice
-                  message={(submit.error || decide.error || cancel.error)!.message}
+                  message={
+                    (submit.error || decide.error || cancel.error)!.message
+                  }
                 />
               </div>
             ) : null}

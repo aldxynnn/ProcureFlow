@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { EmptyNotice, ErrorNotice } from './notice';
-import { ArrowUpRightIcon, FileTextIcon, UploadIcon } from './icons';
+import { DownloadIcon, FileTextIcon, UploadIcon } from './icons';
 import { formatDateTime } from '../lib/format';
 
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.txt';
@@ -31,7 +31,7 @@ export function AttachmentPanel({
 
   return (
     <section className="pf-panel overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF2F6] px-4 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-4 py-3.5">
         <div className="min-w-0">
           <div className="pf-card-title">Documents</div>
           <div className="pf-card-subtitle">
@@ -40,7 +40,7 @@ export function AttachmentPanel({
         </div>
         {canUpload ? (
           <label className="pf-btn cursor-pointer">
-            <UploadIcon size={13} />
+            <UploadIcon size={14} />
             <span>{upload.isPending ? 'Uploading…' : 'Attach file'}</span>
             <input
               className="sr-only"
@@ -64,7 +64,7 @@ export function AttachmentPanel({
       ) : null}
 
       {query.isLoading ? (
-        <div className="p-4 text-[12.5px] text-[#64748B]">
+        <div className="p-4 text-sm text-ink-tertiary">
           Loading documents…
         </div>
       ) : query.error ? (
@@ -76,21 +76,21 @@ export function AttachmentPanel({
           <EmptyNotice>No supporting documents attached.</EmptyNotice>
         </div>
       ) : (
-        <div className="divide-y divide-[#EEF2F6]">
+        <div className="divide-y divide-line-subtle">
           {rows.map((a: any) => (
             <div
               key={a.id}
-              className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[#F8FAFC]"
+              className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-subtle"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
-                  <FileTextIcon size={14} />
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-line bg-subtle text-ink-secondary">
+                  <FileTextIcon size={15} />
                 </span>
                 <div className="min-w-0">
-                  <div className="truncate text-[13px] font-medium text-[#0F172A]">
+                  <div className="truncate text-sm font-medium text-ink">
                     {a.originalName}
                   </div>
-                  <div className="pf-mono mt-0.5 truncate text-[11px] text-[#64748B]">
+                  <div className="pf-mono mt-0.5 truncate text-xs text-ink-tertiary">
                     {Math.max(1, Math.round(Number(a.sizeBytes) / 1024))} KB ·{' '}
                     {formatDateTime(a.createdAt)}
                   </div>
@@ -98,11 +98,11 @@ export function AttachmentPanel({
               </div>
               <button
                 type="button"
-                className="pf-btn shrink-0"
+                className="pf-btn pf-btn-sm shrink-0"
                 onClick={() => api.downloadAttachment(a.id)}
               >
+                <DownloadIcon size={13} />
                 <span>Open</span>
-                <ArrowUpRightIcon size={12} />
               </button>
             </div>
           ))}

@@ -5,20 +5,24 @@ import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
-import { formatCurrency, formatDate, formatDateTime } from '../../../lib/format';
+import {
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+} from '../../../lib/format';
 import { PageHeader } from '../../../components/page-header';
 import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
 import { EmptyNotice, ErrorNotice } from '../../../components/notice';
 import { AttachmentPanel } from '../../../components/attachment-panel';
 import {
-  ArrowUpRightIcon,
   CheckIcon,
+  ChevronRightIcon,
   LayersMatchIcon,
+  PlusIcon,
   ReceiptIcon,
   SearchIcon,
   ShieldIcon,
-  UploadIcon,
   XIcon,
 } from '../../../components/icons';
 
@@ -28,6 +32,7 @@ export default function InvoicesPage() {
   const invoices = useQuery({ queryKey: ['invoices'], queryFn: api.invoices });
   const orders = useQuery({ queryKey: ['orders'], queryFn: api.orders });
 
+  const [showCreateForm, setShowCreateForm] = useState(false);
   const [poId, setPoId] = useState('');
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(
@@ -133,6 +138,7 @@ export default function InvoicesPage() {
       setTax('0');
       setLineQty({});
       setLinePrices({});
+      setShowCreateForm(false);
       if (created?.id) setSelectedInvoiceId(created.id);
       await invalidate();
     },
@@ -190,22 +196,31 @@ export default function InvoicesPage() {
         description="Record supplier invoices against received goods, verify 3-way match tolerances, and release approved payment commitments."
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/three-way-match" className="pf-btn">
-              <UploadIcon size={13} />
-              <span>AI OCR Intake</span>
-            </Link>
+            {canCreate ? (
+              <button
+                type="button"
+                className="pf-btn"
+                aria-expanded={showCreateForm}
+                onClick={() => setShowCreateForm((v) => !v)}
+              >
+                <PlusIcon size={14} />
+                <span>
+                  {showCreateForm ? 'Hide invoice form' : 'Record invoice'}
+                </span>
+              </button>
+            ) : null}
             <Link href="/three-way-match" className="pf-btn pf-btn-primary">
-              <LayersMatchIcon size={13} className="text-[#DBEAFE]" />
+              <LayersMatchIcon size={14} />
               <span>AI 3-Way Match Audit</span>
-              <ArrowUpRightIcon size={13} />
+              <ChevronRightIcon size={14} />
             </Link>
           </div>
         }
       />
 
-      {canCreate ? (
+      {canCreate && showCreateForm ? (
         <section className="pf-panel mb-5 p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line-subtle pb-4">
             <div>
               <h2 className="pf-card-title">Record supplier invoice</h2>
               <p className="pf-card-subtitle">
@@ -213,58 +228,73 @@ export default function InvoicesPage() {
                 prices.
               </p>
             </div>
-            <span className="pf-step-dot">
-              <ReceiptIcon size={13} />
-            </span>
+            <button
+              type="button"
+              className="pf-icon-btn"
+              aria-label="Close record invoice panel"
+              onClick={() => setShowCreateForm(false)}
+            >
+              <XIcon size={15} />
+            </button>
           </div>
 
           <div className="mt-4 grid gap-3 md:grid-cols-4">
-            <select
-              className="pf-input md:col-span-2"
-              value={poId}
-              onChange={(e) => choosePo(e.target.value)}
-              aria-label="Choose an issued or received PO"
-            >
-              <option value="">Choose an issued / received PO…</option>
-              {eligibleOrders.map((po: any) => (
-                <option key={po.id} value={po.id}>
-                  {po.number} · {po.vendor.displayName} ·{' '}
-                  {formatCurrency(po.totalCents)}
-                </option>
-              ))}
-            </select>
-            <input
-              className="pf-input pf-mono"
-              value={invoiceNumber}
-              onChange={(e) => setInvoiceNumber(e.target.value)}
-              placeholder="Supplier invoice number"
-            />
-            <input
-              className="pf-input pf-num"
-              type="date"
-              value={invoiceDate}
-              onChange={(e) => setInvoiceDate(e.target.value)}
-            />
+            <label className="pf-field md:col-span-2">
+              <span>Purchase order</span>
+              <select
+                className="pf-input"
+                value={poId}
+                onChange={(e) => choosePo(e.target.value)}
+              >
+                <option value="">Choose an issued / received PO…</option>
+                {eligibleOrders.map((po: any) => (
+                  <option key={po.id} value={po.id}>
+                    {po.number} · {po.vendor.displayName} ·{' '}
+                    {formatCurrency(po.totalCents)}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="pf-field">
+              <span>Supplier invoice number</span>
+              <input
+                className="pf-input pf-mono"
+                value={invoiceNumber}
+                onChange={(e) => setInvoiceNumber(e.target.value)}
+                placeholder="INV-2026-..."
+              />
+            </label>
+
+            <label className="pf-field">
+              <span>Invoice date</span>
+              <input
+                className="pf-input pf-num"
+                type="date"
+                value={invoiceDate}
+                onChange={(e) => setInvoiceDate(e.target.value)}
+              />
+            </label>
           </div>
 
           {selectedPo ? (
             <>
-              <div className="mt-4 grid gap-3 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 sm:grid-cols-3">
+              <div className="mt-4 grid gap-3 border-y border-line-subtle bg-subtle px-4 py-3 sm:grid-cols-3">
                 <div>
                   <div className="pf-label">Supplier</div>
-                  <div className="mt-1 text-[13px] font-semibold text-[#0F172A]">
+                  <div className="mt-1 text-sm font-semibold text-ink">
                     {selectedPo.vendor.displayName}
                   </div>
                 </div>
                 <div>
                   <div className="pf-label">PO value</div>
-                  <div className="pf-num mt-1 text-[13px] font-semibold text-[#0F172A]">
+                  <div className="pf-num mt-1 text-sm font-semibold text-ink">
                     {formatCurrency(selectedPo.totalCents)}
                   </div>
                 </div>
                 <div>
                   <div className="pf-label">Goods received</div>
-                  <div className="pf-num mt-1 text-[13px] font-semibold text-[#0F172A]">
+                  <div className="pf-num mt-1 text-sm font-semibold text-ink">
                     {selectedPo.items.reduce(
                       (s: number, i: any) => s + Number(i.quantityReceived),
                       0,
@@ -274,8 +304,8 @@ export default function InvoicesPage() {
                 </div>
               </div>
 
-              <div className="mt-4 overflow-hidden rounded-[8px] border border-[#E2E8F0]">
-                <Table className="rounded-none border-0">
+              <div className="mt-4 border-b border-line-subtle">
+                <Table flat>
                   <thead>
                     <tr>
                       <Th>PO line</Th>
@@ -292,10 +322,10 @@ export default function InvoicesPage() {
                       return (
                         <tr key={item.id}>
                           <Td>
-                            <div className="font-semibold text-[#0F172A]">
+                            <div className="font-semibold text-ink">
                               {item.description}
                             </div>
-                            <div className="mt-0.5 text-[11px] text-[#64748B]">
+                            <div className="mt-0.5 text-xs text-ink-tertiary">
                               {item.unit}
                             </div>
                           </Td>
@@ -304,6 +334,7 @@ export default function InvoicesPage() {
                           </Td>
                           <Td>
                             <input
+                              aria-label={`Invoice quantity for ${item.description}`}
                               className="pf-input pf-num max-w-[140px]"
                               type="number"
                               min="0"
@@ -320,6 +351,7 @@ export default function InvoicesPage() {
                           </Td>
                           <Td>
                             <input
+                              aria-label={`Invoice unit price for ${item.description}`}
                               className="pf-input pf-num max-w-[170px]"
                               type="number"
                               min="0"
@@ -333,7 +365,7 @@ export default function InvoicesPage() {
                               }
                             />
                           </Td>
-                          <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#0F172A]">
+                          <Td className="pf-num whitespace-nowrap text-right font-semibold text-ink">
                             {formatCurrency(Math.round(qty * unit * 100))}
                           </Td>
                         </tr>
@@ -358,7 +390,7 @@ export default function InvoicesPage() {
 
                 <div className="text-right">
                   <div className="pf-label">Invoice total</div>
-                  <div className="pf-num mt-1 text-[20px] font-semibold tracking-[-0.025em] text-[#0F172A]">
+                  <div className="pf-num mt-1 text-lg font-semibold tracking-[-0.025em] text-ink">
                     {formatCurrency(
                       Math.round(subtotal * 100) +
                         Math.round(Number(tax || 0) * 100),
@@ -376,7 +408,7 @@ export default function InvoicesPage() {
                     }
                     onClick={() => create.mutate()}
                   >
-                    <ReceiptIcon size={13} />
+                    <ReceiptIcon size={14} />
                     <span>
                       {create.isPending ? 'Submitting…' : 'Submit invoice'}
                     </span>
@@ -396,7 +428,7 @@ export default function InvoicesPage() {
 
       {/* Invoice Register Table */}
       <section className="pf-panel overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-[#EEF2F6] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-line-subtle px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="pf-card-title">Invoice register</h2>
             <p className="pf-card-subtitle">
@@ -423,11 +455,11 @@ export default function InvoicesPage() {
             </select>
             <label className="relative w-full sm:w-[220px]">
               <SearchIcon
-                size={13}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]"
+                size={14}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-tertiary"
               />
               <input
-                className="pf-input !py-1.5 pl-8 text-[12.5px]"
+                className="pf-input pl-8 text-sm"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search invoice, PO, vendor…"
@@ -439,9 +471,9 @@ export default function InvoicesPage() {
 
         {invoices.isLoading ? (
           <div className="space-y-3 p-5">
-            <div className="pf-skeleton h-12 rounded" />
-            <div className="pf-skeleton h-12 rounded" />
-            <div className="pf-skeleton h-12 rounded" />
+            <div className="pf-skeleton h-12" />
+            <div className="pf-skeleton h-12" />
+            <div className="pf-skeleton h-12" />
           </div>
         ) : !filteredInvoices.length ? (
           <div className="p-5">
@@ -452,7 +484,7 @@ export default function InvoicesPage() {
             </EmptyNotice>
           </div>
         ) : (
-          <Table className="rounded-none border-0">
+          <Table flat>
             <thead>
               <tr>
                 <Th>Invoice #</Th>
@@ -470,23 +502,27 @@ export default function InvoicesPage() {
                 return (
                   <tr
                     key={invoice.id}
+                    tabIndex={0}
+                    aria-selected={isSelected}
                     onClick={() => setSelectedInvoiceId(invoice.id)}
-                    className={`cursor-pointer transition-colors ${
-                      isSelected
-                        ? 'bg-[#EFF6FF]/65 shadow-[inset_3px_0_0_#2563EB]'
-                        : ''
-                    }`}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedInvoiceId(invoice.id);
+                      }
+                    }}
+                    className={`is-selectable ${isSelected ? 'is-selected' : ''}`}
                   >
-                    <Td className="pf-mono whitespace-nowrap font-semibold text-[#0F172A]">
+                    <Td className="pf-mono whitespace-nowrap font-semibold text-ink">
                       {invoice.invoiceNumber}
                     </Td>
-                    <Td className="pf-mono whitespace-nowrap text-[#475569]">
+                    <Td className="pf-mono whitespace-nowrap text-ink-secondary">
                       {invoice.purchaseOrder.number}
                     </Td>
-                    <Td className="font-medium text-[#0F172A]">
+                    <Td className="font-medium text-ink">
                       {invoice.vendor.displayName}
                     </Td>
-                    <Td className="pf-num whitespace-nowrap text-[#64748B]">
+                    <Td className="pf-num whitespace-nowrap text-ink-tertiary">
                       {formatDate(invoice.invoiceDate)}
                     </Td>
                     <Td>
@@ -495,7 +531,7 @@ export default function InvoicesPage() {
                     <Td>
                       <StatusBadge value={invoice.matchResult} />
                     </Td>
-                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#0F172A]">
+                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-ink">
                       {formatCurrency(invoice.totalCents)}
                     </Td>
                   </tr>
@@ -509,22 +545,25 @@ export default function InvoicesPage() {
       {/* Selected Invoice Inspector */}
       {activeInvoice ? (
         <section className="pf-panel mt-5 overflow-hidden">
-          <div className="flex flex-col gap-4 border-b border-[#EEF2F6] px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-4 border-b border-line-subtle px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="pf-mono text-[12px] font-semibold text-[#64748B]">
+                <span className="pf-mono text-xs font-semibold text-ink-tertiary">
                   {activeInvoice.invoiceNumber}
                 </span>
                 <StatusBadge value={activeInvoice.status} />
                 <StatusBadge value={activeInvoice.matchResult} />
               </div>
-              <h2 className="mt-1 truncate text-[18px] font-semibold tracking-[-0.02em] text-[#0F172A]">
+              <h2 className="mt-1 truncate text-lg font-semibold tracking-[-0.02em] text-ink">
                 {activeInvoice.vendor.displayName}
               </h2>
-              <p className="pf-num mt-0.5 text-[12px] text-[#475569]">
-                PO <span className="pf-mono">{activeInvoice.purchaseOrder.number}</span>{' '}
+              <p className="pf-num mt-0.5 text-sm text-ink-secondary">
+                PO{' '}
+                <span className="pf-mono">
+                  {activeInvoice.purchaseOrder.number}
+                </span>{' '}
                 · dated {formatDate(activeInvoice.invoiceDate)} · total{' '}
-                <strong className="text-[#0F172A]">
+                <strong className="text-ink">
                   {formatCurrency(activeInvoice.totalCents)}
                 </strong>
               </p>
@@ -535,7 +574,7 @@ export default function InvoicesPage() {
                 href={`/three-way-match?invoice=${encodeURIComponent(activeInvoice.id)}`}
                 className="pf-btn"
               >
-                <LayersMatchIcon size={13} />
+                <LayersMatchIcon size={14} />
                 <span>Inspect audit</span>
               </Link>
               {canVerify && activeInvoice.status === 'SUBMITTED' ? (
@@ -545,7 +584,7 @@ export default function InvoicesPage() {
                   disabled={verify.isPending}
                   onClick={() => verify.mutate(activeInvoice.id)}
                 >
-                  <ShieldIcon size={13} />
+                  <ShieldIcon size={14} />
                   <span>
                     {verify.isPending ? 'Verifying…' : 'Run three-way match'}
                   </span>
@@ -558,7 +597,7 @@ export default function InvoicesPage() {
                   disabled={approve.isPending}
                   onClick={() => approve.mutate(activeInvoice.id)}
                 >
-                  <CheckIcon size={13} />
+                  <CheckIcon size={14} />
                   <span>
                     {approve.isPending ? 'Approving…' : 'Approve invoice'}
                   </span>
@@ -574,7 +613,7 @@ export default function InvoicesPage() {
                     setRejectReason(activeInvoice.rejectionReason ?? '');
                   }}
                 >
-                  <XIcon size={13} />
+                  <XIcon size={14} />
                   <span>Reject</span>
                 </button>
               ) : null}
@@ -584,21 +623,21 @@ export default function InvoicesPage() {
           <div className="space-y-4 p-5">
             {activeInvoice.matchingNotes ? (
               <div
-                className={`rounded-[8px] border p-3.5 ${
+                className={`rounded-sm border p-3.5 ${
                   activeInvoice.matchResult === 'DISCREPANCY'
-                    ? 'border-[#FECACA] bg-[#FEF2F2]'
-                    : 'border-[#BBF7D0] bg-[#F0FDF4]'
+                    ? 'border-danger-border bg-danger-soft'
+                    : 'border-success-border bg-success-soft'
                 }`}
               >
-                <div className="pf-label text-[#0F172A]">Matching notes</div>
-                <pre className="mt-1.5 whitespace-pre-wrap font-sans text-[12px] leading-[1.5] text-[#26292E]">
+                <div className="pf-label text-ink">Matching notes</div>
+                <pre className="mt-1.5 whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink-secondary">
                   {activeInvoice.matchingNotes}
                 </pre>
               </div>
             ) : null}
 
             {activeInvoice.rejectionReason ? (
-              <div className="rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[12.5px] text-[#DC2626]">
+              <div className="rounded-sm border border-danger-border bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
                 <strong>Rejection reason:</strong>{' '}
                 {activeInvoice.rejectionReason}
               </div>
@@ -618,10 +657,10 @@ export default function InvoicesPage() {
                   {activeInvoice.items.map((item: any) => (
                     <tr key={item.id}>
                       <Td>
-                        <div className="font-semibold text-[#0F172A]">
+                        <div className="font-semibold text-ink">
                           {item.description}
                         </div>
-                        <div className="mt-0.5 text-[11px] text-[#64748B]">
+                        <div className="mt-0.5 text-xs text-ink-tertiary">
                           {item.unit}
                         </div>
                       </Td>
@@ -631,7 +670,7 @@ export default function InvoicesPage() {
                       <Td className="pf-num whitespace-nowrap text-right">
                         {formatCurrency(item.unitPriceCents)}
                       </Td>
-                      <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#0F172A]">
+                      <Td className="pf-num whitespace-nowrap text-right font-semibold text-ink">
                         {formatCurrency(
                           Math.round(
                             Number(item.quantityInvoiced) *
@@ -647,29 +686,29 @@ export default function InvoicesPage() {
               <div className="min-w-0 space-y-4">
                 <div className="pf-panel-soft p-4">
                   <div className="pf-label">Control timeline</div>
-                  <div className="mt-3 space-y-2 text-[12px]">
+                  <div className="mt-3 space-y-2 text-sm">
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#64748B]">Submitted</span>
-                      <span className="pf-num font-semibold text-[#0F172A]">
+                      <span className="text-ink-tertiary">Submitted</span>
+                      <span className="pf-num font-semibold text-ink">
                         {formatDateTime(activeInvoice.submittedAt)}
                       </span>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#64748B]">Verified</span>
-                      <span className="pf-num font-semibold text-[#0F172A]">
+                      <span className="text-ink-tertiary">Verified</span>
+                      <span className="pf-num font-semibold text-ink">
                         {formatDateTime(activeInvoice.verifiedAt)}
                       </span>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#64748B]">Approved</span>
-                      <span className="pf-num font-semibold text-[#0F172A]">
+                      <span className="text-ink-tertiary">Approved</span>
+                      <span className="pf-num font-semibold text-ink">
                         {formatDateTime(activeInvoice.approvedAt)}
                       </span>
                     </div>
                     {activeInvoice.rejectedAt ? (
                       <div className="flex justify-between gap-4">
-                        <span className="text-[#64748B]">Rejected</span>
-                        <span className="pf-num font-semibold text-[#DC2626]">
+                        <span className="text-ink-tertiary">Rejected</span>
+                        <span className="pf-num font-semibold text-danger">
                           {formatDateTime(activeInvoice.rejectedAt)}
                         </span>
                       </div>
@@ -690,9 +729,10 @@ export default function InvoicesPage() {
 
       {rejectId ? (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0F172A]/35 p-4 backdrop-blur-[3px]"
+          className="pf-modal-overlay"
           role="dialog"
           aria-modal="true"
+          aria-labelledby="reject-invoice-title"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) {
               setRejectId('');
@@ -700,19 +740,25 @@ export default function InvoicesPage() {
             }
           }}
         >
-          <div className="w-full max-w-[500px] rounded-[12px] border border-[#E2E8F0] bg-white p-6 shadow-2xl">
-            <h3 className="text-[16px] font-semibold text-[#0F172A]">
+          <div className="pf-modal-panel w-full max-w-[480px] p-6">
+            <h3
+              id="reject-invoice-title"
+              className="text-md font-semibold text-ink"
+            >
               Reject invoice
             </h3>
-            <p className="mt-1.5 text-[12.5px] leading-[1.5] text-[#475569]">
+            <p className="mt-1.5 text-sm text-ink-secondary">
               A rejection reason is recorded in the invoice and audit trail.
             </p>
-            <textarea
-              className="pf-input mt-4 min-h-[110px] resize-y"
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="Explain the discrepancy or required correction…"
-            />
+            <label className="pf-field mt-4">
+              <span>Rejection reason</span>
+              <textarea
+                className="pf-input min-h-[110px] resize-y"
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="Explain the discrepancy or required correction…"
+              />
+            </label>
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"

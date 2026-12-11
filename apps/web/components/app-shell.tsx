@@ -2,35 +2,42 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { KeyboardEvent as ReactKeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useAuth } from '../lib/auth';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { formatDateTime } from '../lib/format';
 import { canAccessPath, ROLE_LABELS } from '../lib/permissions';
 import {
-  ArrowUpRightIcon,
   BellIcon,
   BuildingIcon,
   CheckIcon,
   ChevronDownIcon,
+  ChevronRightIcon,
   CommandIcon,
   FileTextIcon,
   GridIcon,
+  HistoryIcon,
   LayersMatchIcon,
   LogoutIcon,
   MenuIcon,
-  PlayBoltIcon,
   ReceiptIcon,
   RefreshCwIcon,
   RepeatIcon,
   SearchIcon,
-  ShieldIcon,
   ShoppingCartIcon,
+  SlidersIcon,
   WalletIcon,
   XIcon,
 } from './icons';
 import { BrandMark } from './brand-logo';
+import { ThemeToggle } from './theme-toggle';
 
 type NavItem = {
   label: string;
@@ -107,14 +114,14 @@ const nav: NavItem[] = [
     label: 'Audit trail',
     href: '/audit',
     roles: ['MANAGER', 'PROCUREMENT', 'FINANCE', 'ADMIN'],
-    icon: ShieldIcon,
+    icon: HistoryIcon,
     group: 'Governance',
   },
   {
     label: 'Administration',
     href: '/settings',
     roles: ['ADMIN'],
-    icon: ShieldIcon,
+    icon: SlidersIcon,
     group: 'Governance',
   },
 ];
@@ -168,7 +175,7 @@ function NotificationPanel({
               }}
             >
               <span className="pf-notif-icon">
-                <BellIcon size={13} />
+                <BellIcon size={14} />
               </span>
 
               <span className="min-w-0 flex-1 text-left">
@@ -179,8 +186,8 @@ function NotificationPanel({
 
               {!n.readAt ? (
                 <CheckIcon
-                  size={13}
-                  className="ml-auto shrink-0 text-[#2563EB]"
+                  size={14}
+                  className="ml-auto shrink-0 text-accent"
                 />
               ) : null}
             </button>
@@ -230,7 +237,7 @@ function ProfileMenu({
             className="pf-profile-item"
             onClick={onClose}
           >
-            <ShieldIcon size={14} />
+            <SlidersIcon size={15} />
             Administration
           </Link>
         ) : (
@@ -239,7 +246,7 @@ function ProfileMenu({
             className="pf-profile-item"
             onClick={onClose}
           >
-            <GridIcon size={14} />
+            <GridIcon size={15} />
             Workspace overview
           </Link>
         )}
@@ -249,7 +256,7 @@ function ProfileMenu({
           className="pf-profile-item pf-profile-item-danger"
           onClick={onLogout}
         >
-          <LogoutIcon size={14} />
+          <LogoutIcon size={15} />
           Sign out
         </button>
       </div>
@@ -311,25 +318,26 @@ function SearchPalette({
       }}
     >
       <div className="pf-command-panel">
-        <div className="flex items-center gap-3 border-b border-[#EEF2F6] px-4 py-3.5">
-          <SearchIcon size={16} className="shrink-0 text-[#64748B]" />
+        <div className="flex items-center gap-3 border-b border-line-subtle px-4 py-3.5">
+          <SearchIcon size={16} className="shrink-0 text-ink-tertiary" />
           <input
             autoFocus
-            className="w-full border-0 bg-transparent text-[13px] text-[#0F172A] outline-none placeholder:text-[#94A3B8]"
+            aria-label="Search workspace modules"
+            className="pf-command-input"
             value={search}
             onChange={(event) => {
               onSearchChange(event.target.value);
               setSelectedIndex(0);
             }}
             onKeyDown={onInputKeyDown}
-            placeholder="Jump to module or control view…"
+            placeholder="Jump to module or ledger view…"
           />
           <kbd className="pf-command-kbd">ESC</kbd>
         </div>
 
         <div className="max-h-[340px] overflow-y-auto p-2">
           {!results.length ? (
-            <div className="px-4 py-8 text-center text-[12.5px] text-[#64748B]">
+            <div className="px-4 py-8 text-center text-sm text-ink-tertiary">
               No destinations match &ldquo;{search}&rdquo;.
             </div>
           ) : (
@@ -346,23 +354,23 @@ function SearchPalette({
                   idx === clampedIndex ? 'is-selected' : ''
                 }`}
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
-                  <CommandIcon size={13} />
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-line bg-subtle text-ink-secondary">
+                  <CommandIcon size={14} />
                 </span>
                 <span className="min-w-0">
                   <strong>{item.label}</strong>
                   <small>{item.group}</small>
                 </span>
-                <ArrowUpRightIcon
-                  size={14}
-                  className="ml-auto shrink-0 text-[#64748B]"
+                <ChevronRightIcon
+                  size={15}
+                  className="ml-auto shrink-0 text-ink-tertiary"
                 />
               </Link>
             ))
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#EEF2F6] bg-[#F8FAFC] px-4 py-2.5 text-[11px] text-[#64748B]">
+        <div className="flex items-center justify-between border-t border-line-subtle bg-subtle px-4 py-2.5 text-xs text-ink-tertiary">
           <span>↑↓ navigate · ↵ open</span>
           <span className="pf-mono">⌘K / Ctrl+K</span>
         </div>
@@ -598,7 +606,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="pf-workspace-switcher">
           <div className="pf-workspace-icon">
-            <BuildingIcon size={14} />
+            <BuildingIcon size={15} />
           </div>
 
           <div className="min-w-0">
@@ -670,7 +678,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <ChevronDownIcon
               size={15}
-              className={`ml-auto text-[#64748B] transition-transform ${
+              className={`ml-auto text-ink-tertiary transition-transform ${
                 openPopover === 'sidebar-profile' ? 'rotate-180' : ''
               }`}
             />
@@ -714,10 +722,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <BellIcon size={16} />
 
           {unread ? (
-            <span
-              aria-hidden="true"
-              className="pf-num pointer-events-none absolute -right-1 -top-1 z-10 flex h-4 min-w-[16px] items-center justify-center rounded-full border-2 border-white bg-[#DC2626] px-1 text-[9px] font-bold leading-none text-white"
-            >
+            <span aria-hidden="true" className="pf-notif-badge pf-num">
               {unread}
             </span>
           ) : null}
@@ -756,7 +761,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           }}
           aria-label="Open navigation"
         >
-          <MenuIcon size={17} />
+          <MenuIcon size={18} />
         </button>
 
         <Link
@@ -766,8 +771,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <BrandMark size={24} />
           <span>
-            <span className="text-[#0F172A]">Procure</span>
-            <span className="text-[#2563EB]">Flow</span>
+            <span className="pf-brand-procure text-ink">Procure</span>
+            <span className="pf-brand-flow text-ink-secondary">Flow</span>
           </span>
         </Link>
 
@@ -781,6 +786,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <SearchIcon size={16} />
           </button>
 
+          <ThemeToggle />
+
           {notificationButton({ mobile: true })}
         </div>
       </div>
@@ -792,16 +799,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div
             role="status"
             aria-live="polite"
-            className={`fixed bottom-5 right-5 z-[95] flex items-center gap-2 rounded-[10px] border px-4 py-2.5 text-[12.5px] font-medium shadow-lg print:hidden ${
-              demoToast.tone === 'err'
-                ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
-                : 'border-[#E2E8F0] bg-white text-[#0F172A]'
+            className={`pf-toast fixed bottom-5 right-5 z-[95] flex items-center gap-2 px-4 py-2.5 text-sm font-medium print:hidden ${
+              demoToast.tone === 'err' ? 'pf-toast-error' : ''
             }`}
           >
             <CheckIcon
-              size={14}
+              size={15}
               className={
-                demoToast.tone === 'err' ? 'text-[#DC2626]' : 'text-[#2563EB]'
+                demoToast.tone === 'err' ? 'text-danger' : 'text-accent'
               }
             />
             <span>{demoToast.text}</span>
@@ -815,12 +820,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-label="Live Demo Mode Controls"
           >
             <div className="pf-demo-bar-left">
-              <span className="pf-demo-pill">
-                <PlayBoltIcon size={10} />
-                <span>LIVE DEMO</span>
-              </span>
+              <span className="pf-demo-pill">SANDBOX</span>
               <span className="pf-demo-caption">
-                Isolated sandbox · Switch RBAC role:
+                Isolated demo workspace · Switch role:
               </span>
             </div>
 
@@ -908,7 +910,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 }}
                 className="pf-demo-reset-btn"
               >
-                <RefreshCwIcon size={12} />
+                <RefreshCwIcon size={13} />
                 <span>
                   {demoBusy === 'RESET' ? 'Resetting…' : 'Reset Demo Data'}
                 </span>
@@ -924,7 +926,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span aria-hidden="true">/</span>
               <strong>{current?.label ?? 'Overview'}</strong>
             </div>
-            <span className="rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#475569]">
+            <span className="pf-mono rounded-sm border border-line bg-subtle px-2 py-0.5 text-xs font-medium text-ink-secondary">
               {roleLabel}
             </span>
           </div>
@@ -936,11 +938,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={openSearch}
             >
               <span className="flex items-center gap-2">
-                <SearchIcon size={13} className="text-[#64748B]" />
+                <SearchIcon size={14} className="text-ink-tertiary" />
                 <span>Search workspace…</span>
               </span>
               <kbd>⌘ K</kbd>
             </button>
+
+            <ThemeToggle />
 
             {notificationButton({ mobile: false })}
           </div>

@@ -108,9 +108,9 @@ export default function AuditPage() {
   return (
     <div className="min-w-0 max-w-[1400px]">
       <PageHeader
-        eyebrow="Governance · Immutable Ledger"
+        eyebrow="Governance · Ledger History"
         title="Audit trail"
-        description="Append-only chronological record of every workspace mutation, actor role, and before/after state."
+        description="Chronological record of workspace changes, actor roles, and before/after values."
         action={
           <button
             type="button"
@@ -118,7 +118,7 @@ export default function AuditPage() {
             disabled={!filtered.length}
             onClick={exportCsv}
           >
-            <DownloadIcon size={13} />
+            <DownloadIcon size={14} />
             <span>Export CSV</span>
           </button>
         }
@@ -150,15 +150,15 @@ export default function AuditPage() {
         <ErrorNotice message={q.error.message} />
       ) : q.isLoading ? (
         <div className="pf-panel space-y-3 p-5">
-          <div className="pf-skeleton h-10 rounded" />
-          <div className="pf-skeleton h-10 rounded" />
-          <div className="pf-skeleton h-10 rounded" />
+          <div className="pf-skeleton h-10" />
+          <div className="pf-skeleton h-10" />
+          <div className="pf-skeleton h-10" />
         </div>
       ) : !rows.length ? (
         <EmptyNotice>No audit events yet.</EmptyNotice>
       ) : (
         <section className="pf-panel min-w-0 overflow-hidden">
-          <div className="flex flex-col gap-3 border-b border-[#EEF2F6] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-b border-line-subtle px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="pf-card-title">Event ledger</h2>
               <p className="pf-card-subtitle">
@@ -181,11 +181,11 @@ export default function AuditPage() {
               </select>
               <label className="relative w-full sm:w-[220px]">
                 <SearchIcon
-                  size={13}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]"
+                  size={14}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-tertiary"
                 />
                 <input
-                  className="pf-input !py-1.5 pl-8 text-[12.5px]"
+                  className="pf-input pl-8 text-sm"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search action, actor, ID…"
@@ -197,10 +197,12 @@ export default function AuditPage() {
 
           {!filtered.length ? (
             <div className="p-5">
-              <EmptyNotice>No audit events match the current filter.</EmptyNotice>
+              <EmptyNotice>
+                No audit events match the current filter.
+              </EmptyNotice>
             </div>
           ) : (
-            <Table className="rounded-none border-0">
+            <Table flat>
               <thead>
                 <tr>
                   <Th>Timestamp</Th>
@@ -219,53 +221,53 @@ export default function AuditPage() {
 
                   return (
                     <tr key={a.id}>
-                      <Td className="pf-num align-top whitespace-nowrap text-[12px] text-[#475569]">
+                      <Td className="pf-num align-top whitespace-nowrap text-xs text-ink-secondary">
                         {formatDateTime(a.createdAt)}
                       </Td>
 
                       <Td className="align-top">
-                        <div className="max-w-[150px] break-words font-medium text-[#0F172A]">
+                        <div className="max-w-[150px] break-words font-medium text-ink">
                           {a.actor?.name ?? 'System'}
                         </div>
                         {a.actor?.role ? (
-                          <div className="pf-mono mt-0.5 text-[10.5px] text-[#64748B]">
+                          <div className="pf-mono mt-0.5 text-xs text-ink-tertiary">
                             {a.actor.role}
                           </div>
                         ) : null}
                       </Td>
 
                       <Td className="align-top">
-                        <span className="pf-mono inline-block max-w-[190px] break-words rounded-[4px] border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 text-[11px] font-semibold text-[#0F172A]">
+                        <span className="pf-mono inline-block max-w-[190px] break-words rounded-sm border border-line bg-subtle px-1.5 py-0.5 text-xs font-semibold text-ink">
                           {a.action}
                         </span>
                       </Td>
 
                       <Td className="align-top">
-                        <div className="max-w-[160px] break-words font-medium text-[#0F172A]">
+                        <div className="max-w-[160px] break-words font-medium text-ink">
                           {a.entityType}
                         </div>
-                        <div className="pf-mono mt-0.5 max-w-[160px] truncate text-[10.5px] text-[#64748B]">
+                        <div className="pf-mono mt-0.5 max-w-[160px] truncate text-xs text-ink-tertiary">
                           {a.entityId}
                         </div>
                       </Td>
 
                       <Td className="align-top">
                         {a.oldValueJson ? (
-                          <pre className="pf-mono m-0 max-h-[84px] max-w-[210px] overflow-auto whitespace-pre-wrap break-words rounded-[5px] border border-[#EEF2F6] bg-[#F8FAFC] p-1.5 text-[10.5px] leading-[1.45] text-[#64748B]">
+                          <pre className="pf-mono m-0 max-h-[84px] max-w-[210px] overflow-auto whitespace-pre-wrap break-words rounded-sm border border-line-subtle bg-subtle p-1.5 text-xs leading-snug text-ink-tertiary">
                             {oldValue}
                           </pre>
                         ) : (
-                          <span className="text-[12px] text-[#94A3B8]">—</span>
+                          <span className="text-xs text-ink-tertiary">—</span>
                         )}
                       </Td>
 
                       <Td className="align-top">
                         {a.newValueJson ? (
-                          <pre className="pf-mono m-0 max-h-[84px] max-w-[230px] overflow-auto whitespace-pre-wrap break-words rounded-[5px] border border-[#E2E8F0] bg-[#F8FAFC] p-1.5 text-[10.5px] leading-[1.45] text-[#0F172A]">
+                          <pre className="pf-mono m-0 max-h-[84px] max-w-[230px] overflow-auto whitespace-pre-wrap break-words rounded-sm border border-line bg-subtle p-1.5 text-xs leading-snug text-ink">
                             {newValue}
                           </pre>
                         ) : (
-                          <span className="text-[12px] text-[#94A3B8]">—</span>
+                          <span className="text-xs text-ink-tertiary">—</span>
                         )}
                       </Td>
                     </tr>

@@ -1,16 +1,9 @@
 <svg width="260" height="44" viewBox="0 0 260 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="pf-cobalt-wordmark" x1="1" y1="2" x2="41" y2="42" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2563EB"/>
-      <stop offset="100%" stop-color="#1D4ED8"/>
-    </linearGradient>
-  </defs>
-  <rect x="1" y="2" width="40" height="40" rx="10" fill="url(#pf-cobalt-wordmark)" stroke="#1D4ED8" stroke-width="1"/>
-  <rect x="9" y="12" width="14.5" height="3.6" rx="1.8" fill="#FFFFFF"/>
-  <rect x="9" y="20.2" width="18.5" height="3.6" rx="1.8" fill="#FFFFFF" fill-opacity="0.9"/>
-  <rect x="9" y="28.4" width="12" height="3.6" rx="1.8" fill="#BFDBFE"/>
-  <path d="M26.5 13L32.2 22L26.5 31" stroke="#DBEAFE" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="27.8" cy="14" r="1.7" fill="#FFFFFF"/>
-  <text x="53" y="25" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="750" letter-spacing="-0.035em" fill="#0F172A">Procure<tspan fill="#2563EB">Flow</tspan></text>
-  <text x="54" y="38" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.5" font-weight="650" letter-spacing="0.13em" fill="#64748B">PROCUREMENT &amp; 3-WAY MATCH CONTROL</text>
+  <rect x="1" y="2" width="40" height="40" rx="8" fill="#0F5E59" stroke="#0B4B47" stroke-width="1"/>
+  <rect x="9" y="12" width="14.5" height="3.4" rx="1.7" fill="#FCFDFC"/>
+  <rect x="9" y="20.3" width="18.5" height="3.4" rx="1.7" fill="#FCFDFC" fill-opacity="0.9"/>
+  <rect x="9" y="28.6" width="12" height="3.4" rx="1.7" fill="#A7D1CC"/>
+  <path d="M26.5 13.2L32.2 22L26.5 30.8" stroke="#E6F2F0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="53" y="25" font-family="'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="600" letter-spacing="-0.025em" fill="#161A1E">ProcureFlow</text>
+  <text x="54" y="38" font-family="'IBM Plex Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" fill="#636C75">PROCUREMENT CONTROL LEDGER</text>
 </svg>

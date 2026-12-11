@@ -9,7 +9,7 @@ import { PageHeader } from '../../../components/page-header';
 import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
 import { ErrorNotice, EmptyNotice } from '../../../components/notice';
-import { ArrowUpRightIcon, XIcon } from '../../../components/icons';
+import { ChevronRightIcon, XIcon } from '../../../components/icons';
 import { formatCurrency, formatDate } from '../../../lib/format';
 
 const roleCopy: Record<
@@ -53,7 +53,7 @@ const roleCopy: Record<
     eyebrow: 'Workspace · Administration',
     title: 'Executive overview',
     description:
-      'Real-time visibility across spend commitments, 3-way match exceptions, and sourcing throughput.',
+      'Monitor spend commitments, pending approvals, and 3-way invoice match exceptions across the organization.',
     primary: ['/three-way-match', 'Open 3-Way Match Audit'],
   },
 };
@@ -98,16 +98,16 @@ export default function DashboardPage() {
   if (q.isLoading) {
     return (
       <div className="max-w-[1380px] space-y-5">
-        <div className="pf-skeleton h-12 w-72 rounded-[8px]" />
+        <div className="pf-skeleton h-12 w-72" />
         <div className="pf-metric-strip pf-metric-strip-4">
-          <div className="pf-metric-cell"><div className="pf-skeleton h-14 rounded" /></div>
-          <div className="pf-metric-cell"><div className="pf-skeleton h-14 rounded" /></div>
-          <div className="pf-metric-cell"><div className="pf-skeleton h-14 rounded" /></div>
-          <div className="pf-metric-cell"><div className="pf-skeleton h-14 rounded" /></div>
+          <div className="pf-metric-cell"><div className="pf-skeleton h-14" /></div>
+          <div className="pf-metric-cell"><div className="pf-skeleton h-14" /></div>
+          <div className="pf-metric-cell"><div className="pf-skeleton h-14" /></div>
+          <div className="pf-metric-cell"><div className="pf-skeleton h-14" /></div>
         </div>
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <div className="pf-panel p-5"><div className="pf-skeleton h-52 rounded" /></div>
-          <div className="pf-panel p-5"><div className="pf-skeleton h-52 rounded" /></div>
+          <div className="pf-panel p-5"><div className="pf-skeleton h-52" /></div>
+          <div className="pf-panel p-5"><div className="pf-skeleton h-52" /></div>
         </div>
       </div>
     );
@@ -193,7 +193,10 @@ export default function DashboardPage() {
                   label: 'Invoices needing attention',
                   value: d.metrics.invoicesNeedingAttention,
                   note: 'Verification & exception queue',
-                  tone: d.metrics.invoicesNeedingAttention > 0 ? 'danger' : undefined,
+                  tone:
+                    d.metrics.invoicesNeedingAttention > 0
+                      ? 'danger'
+                      : undefined,
                 },
                 {
                   label: 'POs in motion',
@@ -210,18 +213,21 @@ export default function DashboardPage() {
                 {
                   label: 'Workspace users',
                   value: d.metrics.userCount,
-                  note: 'Provisioned identities',
+                  note: 'Provisioned accounts',
                 },
                 {
                   label: 'Open RFQs',
                   value: d.metrics.openRfqs,
-                  note: 'Sourcing events in flight',
+                  note: 'Active sourcing events',
                 },
                 {
                   label: 'Invoices attention',
                   value: d.metrics.invoicesNeedingAttention,
                   note: 'Exceptions & pending review',
-                  tone: d.metrics.invoicesNeedingAttention > 0 ? 'danger' : undefined,
+                  tone:
+                    d.metrics.invoicesNeedingAttention > 0
+                      ? 'danger'
+                      : undefined,
                 },
                 {
                   label: 'Active budgets',
@@ -242,12 +248,12 @@ export default function DashboardPage() {
         action={
           <Link href={copy.primary[0]} className="pf-btn pf-btn-primary">
             <span>{copy.primary[1]}</span>
-            <ArrowUpRightIcon size={14} />
+            <ChevronRightIcon size={15} />
           </Link>
         }
       />
 
-      {/* Unified Architectural KPI Ledger Strip */}
+      {/* Ledger Summary Strip */}
       <section className={`pf-metric-strip ${stripColsClass} mb-5`}>
         {kpis.map((item) => (
           <div className="pf-metric-cell" key={item.label}>
@@ -255,9 +261,9 @@ export default function DashboardPage() {
             <div
               className={`pf-metric-value ${
                 item.tone === 'danger'
-                  ? 'text-[#DC2626]'
+                  ? 'text-danger'
                   : item.tone === 'success'
-                    ? 'text-[#15803D]'
+                    ? 'text-success'
                     : ''
               }`}
             >
@@ -269,21 +275,21 @@ export default function DashboardPage() {
       </section>
 
       {starterGuide ? (
-        <section className="pf-panel mb-5 border-[#BFDBFE] bg-[#F5F9FF] p-5">
+        <section className="pf-panel mb-5 border-accent-border bg-accent-soft p-5">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#1D4ED8]">
-                Starter workspace provisioned
+              <div className="pf-eyebrow text-accent-deep">
+                Starter workspace ready
               </div>
-              <div className="mt-1 text-[15px] font-semibold text-[#0F172A]">
+              <div className="mt-1 text-md font-semibold text-ink">
                 {starterGuide.organizationName}{' '}
-                <span className="pf-mono text-[12px] font-normal text-[#475569]">
+                <span className="pf-mono text-xs font-normal text-ink-secondary">
                   ({starterGuide.organizationSlug})
                 </span>
               </div>
-              <p className="mt-1 text-[12.5px] text-[#475569]">
-                Sample role accounts share your setup password. Sign out and sign
-                in with any account below to test role boundaries.
+              <p className="mt-1 text-sm text-ink-secondary">
+                Sample role accounts share your setup password. Sign out and
+                sign in with any account below to verify role boundaries.
               </p>
             </div>
 
@@ -301,15 +307,15 @@ export default function DashboardPage() {
             {starterGuide.starterAccounts.map((acc) => (
               <div
                 key={acc.email}
-                className="rounded-[9px] border border-[#BFDBFE] bg-white px-3.5 py-2.5"
+                className="rounded-sm border border-accent-border bg-surface px-3.5 py-2.5"
               >
-                <div className="pf-mono text-[10px] font-semibold text-[#2563EB]">
+                <div className="pf-mono text-xs font-semibold text-accent-deep">
                   {acc.role}
                 </div>
-                <div className="mt-0.5 text-[12.5px] font-semibold text-[#0F172A]">
+                <div className="mt-0.5 text-sm font-semibold text-ink">
                   {acc.name}
                 </div>
-                <div className="pf-mono mt-0.5 break-all text-[11px] text-[#475569]">
+                <div className="pf-mono mt-0.5 break-all text-xs text-ink-secondary">
                   {acc.email}
                 </div>
               </div>
@@ -322,7 +328,7 @@ export default function DashboardPage() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         {/* Left: Recent Purchase Requests */}
         <section className="pf-panel min-w-0 overflow-hidden">
-          <div className="flex items-center justify-between gap-3 border-b border-[#EEF2F6] px-5 py-4">
+          <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-5 py-4">
             <div>
               <h2 className="pf-card-title">Recent purchase requests</h2>
               <p className="pf-card-subtitle">
@@ -336,7 +342,7 @@ export default function DashboardPage() {
                 href="/requests"
               >
                 <span>Open register</span>
-                <ArrowUpRightIcon size={13} />
+                <ChevronRightIcon size={14} />
               </Link>
             ) : (
               <Link
@@ -344,13 +350,13 @@ export default function DashboardPage() {
                 href="/invoices"
               >
                 <span>Open invoices</span>
-                <ArrowUpRightIcon size={13} />
+                <ChevronRightIcon size={14} />
               </Link>
             )}
           </div>
 
           {d.recentRequests?.length ? (
-            <Table className="rounded-none border-0">
+            <Table flat>
               <thead>
                 <tr>
                   <Th>Request</Th>
@@ -366,11 +372,11 @@ export default function DashboardPage() {
                     <td>
                       <Link
                         href={`/requests/${r.id}`}
-                        className="font-semibold text-[#0F172A] hover:text-[#2563EB]"
+                        className="font-semibold text-ink hover:text-accent"
                       >
                         {r.title}
                       </Link>
-                      <div className="mt-0.5 text-[11.5px] text-[#64748B]">
+                      <div className="mt-0.5 text-xs text-ink-tertiary">
                         {r.department.name}
                       </div>
                     </td>
@@ -381,7 +387,7 @@ export default function DashboardPage() {
                       <StatusBadge value={r.status} />
                     </Td>
 
-                    <Td className="pf-num whitespace-nowrap text-right text-[#64748B]">
+                    <Td className="pf-num whitespace-nowrap text-right text-ink-tertiary">
                       {formatDate(r.createdAt)}
                     </Td>
                   </tr>
@@ -401,11 +407,12 @@ export default function DashboardPage() {
 
         {/* Right: Budget & Spend Control Portfolio */}
         <section className="pf-panel min-w-0 overflow-hidden">
-          <div className="flex items-center justify-between gap-3 border-b border-[#EEF2F6] px-5 py-4">
+          <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-5 py-4">
             <div>
               <h2 className="pf-card-title">Spend control &amp; budgets</h2>
               <p className="pf-card-subtitle">
-                Row-locked PO commitments and verified invoice spend.
+                Open PO commitments and verified invoice spend by fiscal
+                allocation.
               </p>
             </div>
             <Link
@@ -413,7 +420,7 @@ export default function DashboardPage() {
               className="pf-link inline-flex items-center gap-1 whitespace-nowrap"
             >
               <span>All budgets</span>
-              <ArrowUpRightIcon size={13} />
+              <ChevronRightIcon size={14} />
             </Link>
           </div>
 
@@ -422,7 +429,7 @@ export default function DashboardPage() {
               <EmptyNotice>No budgets configured yet.</EmptyNotice>
             </div>
           ) : (
-            <div className="divide-y divide-[#EEF2F6]">
+            <div className="divide-y divide-line-subtle">
               {budgets.slice(0, 4).map((b: any) => {
                 const allocated = Number(b.allocatedCents ?? 0);
                 const committed = Number(b.committedCents ?? 0);
@@ -435,63 +442,66 @@ export default function DashboardPage() {
                   ? Math.min(100 - verifiedPct, (committed / allocated) * 100)
                   : 0;
                 const totalPct = allocated
-                  ? Math.min(100, Math.round(((committed + verified) / allocated) * 100))
+                  ? Math.min(
+                      100,
+                      Math.round(((committed + verified) / allocated) * 100),
+                    )
                   : 0;
 
                 return (
                   <div key={b.id} className="p-4 sm:px-5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="truncate text-[13px] font-semibold text-[#0F172A]">
+                        <div className="truncate text-sm font-semibold text-ink">
                           {b.name}
                         </div>
-                        <div className="pf-num mt-0.5 text-[11.5px] text-[#64748B]">
+                        <div className="pf-num mt-0.5 text-xs text-ink-tertiary">
                           FY {b.fiscalYear}
                           {b.department?.name ? ` · ${b.department.name}` : ''}
                         </div>
                       </div>
-                      <span className="pf-num shrink-0 rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11.5px] font-semibold text-[#0F172A]">
+                      <span className="pf-mono shrink-0 rounded-sm border border-line bg-subtle px-2 py-0.5 text-xs font-semibold text-ink">
                         {totalPct}%
                       </span>
                     </div>
 
-                    {/* Dual-Segment Spend Bar: Verified (Cobalt) + Committed (Amber) */}
+                    {/* Dual-Segment Spend Bar: Verified (Accent) + Committed (Ochre) */}
                     <div
-                      className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-[#EEF2F6]"
+                      className="pf-bar-track mt-3"
                       aria-label={`Budget utilization ${totalPct}%`}
                     >
                       <span
-                        className="h-full bg-[#2563EB]"
+                        className="h-full bg-accent"
                         style={{ width: `${verifiedPct}%` }}
                       />
                       <span
-                        className="h-full bg-[#F59E0B]"
+                        className="h-full bg-commit"
                         style={{ width: `${committedPct}%` }}
                       />
                     </div>
 
-                    <div className="pf-num mt-2.5 grid grid-cols-3 gap-2 text-[11.5px]">
+                    <div className="pf-num mt-2.5 grid grid-cols-3 gap-2 text-xs">
                       <div>
-                        <span className="inline-flex items-center gap-1 text-[#64748B]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+                        <span className="inline-flex items-center gap-1.5 text-ink-tertiary">
+                          <span className="pf-dot bg-accent" />
                           Verified
                         </span>
-                        <div className="mt-0.5 font-medium text-[#0F172A]">
+                        <div className="mt-0.5 font-medium text-ink">
                           {formatCurrency(verified)}
                         </div>
                       </div>
                       <div>
-                        <span className="inline-flex items-center gap-1 text-[#64748B]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
+                        <span className="inline-flex items-center gap-1.5 text-ink-tertiary">
+                          <span className="pf-dot bg-commit" />
                           Committed
                         </span>
-                        <div className="mt-0.5 font-medium text-[#0F172A]">
+                        <div className="mt-0.5 font-medium text-ink">
                           {formatCurrency(committed)}
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className="text-[#64748B]">Available</span>
-                        <div className="mt-0.5 font-semibold text-[#0F172A]">
+                        <span className="text-ink-tertiary">Available</span>
+                        <div className="mt-0.5 font-semibold text-ink">
                           {formatCurrency(available)}
                         </div>
                       </div>

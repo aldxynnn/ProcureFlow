@@ -26,7 +26,7 @@ import { AuthService } from '../auth/auth.service';
 import { MatchAuditService } from '../match-audit/match-audit.service';
 
 export const DEMO_ORG_SLUG = 'meridian-enterprise-demo';
-export const DEMO_ORG_NAME = 'Meridian Global Manufacturing (Demo)';
+export const DEMO_ORG_NAME = 'PT Surya Karya Manufaktur (Demo)';
 
 export interface DemoRoleOption {
   role: Role;
@@ -38,13 +38,13 @@ export interface DemoRoleOption {
 const DEMO_ACCOUNTS: DemoRoleOption[] = [
   {
     role: Role.FINANCE,
-    name: 'Marcus Vance',
+    name: 'Budi Santoso',
     email: 'finance@demo.procureflow.app',
     label: 'Finance Approver',
   },
   {
     role: Role.ADMIN,
-    name: 'Elena Rostova',
+    name: 'Ratna Wijaya',
     email: 'admin@demo.procureflow.app',
     label: 'Administrator',
   },
@@ -56,7 +56,7 @@ const DEMO_ACCOUNTS: DemoRoleOption[] = [
   },
   {
     role: Role.MANAGER,
-    name: 'David Chen',
+    name: 'Hendra Gunawan',
     email: 'manager@demo.procureflow.app',
     label: 'Department Manager',
   },
@@ -330,7 +330,7 @@ export class DemoService {
           },
         },
         update: {
-          name: 'Elena Rostova',
+          name: 'Ratna Wijaya',
           role: Role.ADMIN,
           departmentId: engDept.id,
           managerId: null,
@@ -339,7 +339,7 @@ export class DemoService {
         create: {
           organizationId,
           departmentId: engDept.id,
-          name: 'Elena Rostova',
+          name: 'Ratna Wijaya',
           email: 'admin@demo.procureflow.app',
           passwordHash,
           role: Role.ADMIN,
@@ -354,7 +354,7 @@ export class DemoService {
           },
         },
         update: {
-          name: 'David Chen',
+          name: 'Hendra Gunawan',
           role: Role.MANAGER,
           departmentId: engDept.id,
           managerId: null,
@@ -363,7 +363,7 @@ export class DemoService {
         create: {
           organizationId,
           departmentId: engDept.id,
-          name: 'David Chen',
+          name: 'Hendra Gunawan',
           email: 'manager@demo.procureflow.app',
           passwordHash,
           role: Role.MANAGER,
@@ -427,7 +427,7 @@ export class DemoService {
           },
         },
         update: {
-          name: 'Marcus Vance',
+          name: 'Budi Santoso',
           role: Role.FINANCE,
           departmentId: finDept.id,
           managerId: null,
@@ -436,7 +436,7 @@ export class DemoService {
         create: {
           organizationId,
           departmentId: finDept.id,
-          name: 'Marcus Vance',
+          name: 'Budi Santoso',
           email: 'finance@demo.procureflow.app',
           passwordHash,
           role: Role.FINANCE,
@@ -512,8 +512,8 @@ export class DemoService {
       const vApex = await tx.vendor.create({
         data: {
           organizationId,
-          legalName: 'PT Apex Solusi Perangkat Keras',
-          displayName: 'Apex Industrial Hardware',
+          legalName: 'PT Baja Presisi Industri',
+          displayName: 'Baja Presisi Industri',
           taxId: '02.419.773.8-054.000',
           email: 'billing@apexhardware.co.id',
           phone: '+62 21 5091 2240',
@@ -560,8 +560,8 @@ export class DemoService {
       const vHyperion = await tx.vendor.create({
         data: {
           organizationId,
-          legalName: 'PT Hyperion Analitika Data',
-          displayName: 'Hyperion Data Solutions',
+          legalName: 'PT Cakra Analitika Nusantara',
+          displayName: 'Cakra Analitika Nusantara',
           taxId: '04.908.221.5-012.000',
           email: 'finance@hyperiondata.io',
           phone: '+62 21 5150 3390',
@@ -584,8 +584,8 @@ export class DemoService {
       const vMeridianLogistics = await tx.vendor.create({
         data: {
           organizationId,
-          legalName: 'CV Meridian Logistik Terpadu',
-          displayName: 'Meridian Freight & Logistics',
+          legalName: 'CV Samudra Logistik Nusantara',
+          displayName: 'Samudra Logistik Nusantara',
           taxId: null, // Intentionally missing Tax ID
           email: 'dispatch-billing@meridianfreight.id',
           phone: '+62 21 4401 9821',

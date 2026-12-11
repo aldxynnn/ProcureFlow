@@ -5,17 +5,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../../lib/api';
 import { PageHeader } from '../../../components/page-header';
 import { EmptyNotice, ErrorNotice } from '../../../components/notice';
-import {
-  ActivityIcon,
-  BuildingIcon,
-  CheckIcon,
-  PlusIcon,
-  UserIcon,
-} from '../../../components/icons';
+import { CheckIcon } from '../../../components/icons';
 import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
 
-const roles = ['EMPLOYEE', 'MANAGER', 'PROCUREMENT', 'FINANCE', 'ADMIN'] as const;
+const roles = [
+  'EMPLOYEE',
+  'MANAGER',
+  'PROCUREMENT',
+  'FINANCE',
+  'ADMIN',
+] as const;
 const roleScopes: Record<(typeof roles)[number], string> = {
   ADMIN: 'Tenant configuration, users, roles, observability & full audit',
   FINANCE: 'Budgets, invoice verification, 3-way match audit & payment release',
@@ -171,31 +171,26 @@ export default function SettingsPage() {
       <PageHeader
         eyebrow="Governance · Administration"
         title="Organization administration"
-        description="Manage tenant identity, infrastructure telemetry, departments, user provisioning, and RBAC reporting lines."
+        description="Manage organization identity, system diagnostics, departments, user accounts, and RBAC reporting lines."
       />
 
       <div className="grid gap-5 xl:grid-cols-[1fr_.95fr]">
         <section className="pf-panel p-5">
-          <div className="flex items-start justify-between gap-3 border-b border-[#EEF2F6] pb-3.5">
-            <div>
-              <h2 className="pf-card-title">Organization profile</h2>
-              <p className="pf-card-subtitle">
-                Tenant identity bound to authentication and row-level isolation.
-              </p>
-            </div>
-            <span className="pf-step-dot">
-              <BuildingIcon size={13} />
-            </span>
+          <div className="border-b border-line-subtle pb-3.5">
+            <h2 className="pf-card-title">Organization profile</h2>
+            <p className="pf-card-subtitle">
+              Workspace identity and tenant isolation details.
+            </p>
           </div>
 
           {me.data ? (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
                 <div className="pf-label">Organization</div>
-                <div className="mt-1 text-[15px] font-semibold text-[#0F172A]">
+                <div className="mt-1 text-md font-semibold text-ink">
                   {me.data.organization.name}
                 </div>
-                <div className="pf-mono mt-0.5 text-[11.5px] text-[#64748B]">
+                <div className="pf-mono mt-0.5 text-xs text-ink-tertiary">
                   slug: {me.data.organization.slug}
                 </div>
               </div>
@@ -207,14 +202,14 @@ export default function SettingsPage() {
               </div>
               <div>
                 <div className="pf-label">Department</div>
-                <div className="mt-1 text-[13px] font-medium text-[#0F172A]">
+                <div className="mt-1 text-sm font-medium text-ink">
                   {me.data.department?.name ?? '—'}
                 </div>
               </div>
               <div>
                 <div className="pf-label">Workspace state</div>
-                <div className="mt-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#15803D]">
-                  <CheckIcon size={13} />
+                <div className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-success">
+                  <CheckIcon size={14} />
                   <span>Active</span>
                 </div>
               </div>
@@ -223,24 +218,27 @@ export default function SettingsPage() {
 
           {admin ? (
             <form
-              className="mt-5 flex flex-col gap-2 border-t border-[#EEF2F6] pt-4 sm:flex-row"
+              className="mt-5 flex flex-col gap-2 border-t border-line-subtle pt-4 sm:flex-row sm:items-end"
               onSubmit={(e: FormEvent) => {
                 e.preventDefault();
                 if (orgName.trim()) rename.mutate();
               }}
             >
-              <input
-                className="pf-input"
-                value={orgName}
-                onChange={(e) => setOrgName(e.target.value)}
-                placeholder="New organization name"
-              />
+              <label className="pf-field flex-1">
+                <span>Rename organization</span>
+                <input
+                  className="pf-input"
+                  value={orgName}
+                  onChange={(e) => setOrgName(e.target.value)}
+                  placeholder="New organization name"
+                />
+              </label>
               <button
                 type="submit"
-                className="pf-btn pf-btn-primary shrink-0"
+                className="pf-btn shrink-0"
                 disabled={!orgName.trim() || rename.isPending}
               >
-                {rename.isPending ? 'Saving…' : 'Rename organization'}
+                {rename.isPending ? 'Saving…' : 'Save name'}
               </button>
             </form>
           ) : null}
@@ -253,22 +251,22 @@ export default function SettingsPage() {
         </section>
 
         <section className="pf-panel overflow-hidden">
-          <div className="border-b border-[#EEF2F6] px-5 py-4">
+          <div className="border-b border-line-subtle px-5 py-4">
             <h2 className="pf-card-title">RBAC governance matrix</h2>
             <p className="pf-card-subtitle">
-              Enforced server-side by NestJS guards and mirrored in navigation.
+              Permissions enforced server-side and reflected across navigation.
             </p>
           </div>
-          <div className="divide-y divide-[#EEF2F6]">
+          <div className="divide-y divide-line-subtle">
             {roles.map((r) => (
               <div
                 key={r}
                 className="flex flex-col gap-1 px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
               >
-                <span className="pf-mono shrink-0 text-[11.5px] font-semibold text-[#0F172A]">
+                <span className="pf-mono shrink-0 text-xs font-semibold text-ink">
                   {r}
                 </span>
-                <span className="text-[12px] text-[#475569]">
+                <span className="text-xs text-ink-secondary">
                   {roleScopes[r]}
                 </span>
               </div>
@@ -280,30 +278,25 @@ export default function SettingsPage() {
       {admin ? (
         <>
           <section className="pf-panel mt-5 overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF2F6] px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-5 py-4">
               <div>
                 <h2 className="pf-card-title">
                   System health &amp; observability
                 </h2>
                 <p className="pf-card-subtitle">
-                  Live readiness across PostgreSQL, Redis/BullMQ queue mode,
-                  Gemini 4 AI fallback chain, and tenant telemetry.
+                  Live readiness across database, async queue mode, AI fallback
+                  chain, and tenant telemetry.
                 </p>
               </div>
-              <div className="flex items-center gap-2">
-                {health.data ? <StatusBadge value={health.data.status} /> : null}
-                <span className="pf-step-dot">
-                  <ActivityIcon size={13} />
-                </span>
-              </div>
+              {health.data ? <StatusBadge value={health.data.status} /> : null}
             </div>
 
             {health.isLoading ? (
               <div className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="pf-skeleton h-16 rounded" />
-                <div className="pf-skeleton h-16 rounded" />
-                <div className="pf-skeleton h-16 rounded" />
-                <div className="pf-skeleton h-16 rounded" />
+                <div className="pf-skeleton h-16" />
+                <div className="pf-skeleton h-16" />
+                <div className="pf-skeleton h-16" />
+                <div className="pf-skeleton h-16" />
               </div>
             ) : health.error ? (
               <div className="p-4">
@@ -311,7 +304,7 @@ export default function SettingsPage() {
               </div>
             ) : health.data ? (
               <>
-                <div className="pf-metric-strip pf-metric-strip-4 rounded-none border-0 border-b border-[#EEF2F6]">
+                <div className="pf-metric-strip pf-metric-strip-4 pf-metric-strip-flat">
                   <div className="pf-metric-cell">
                     <div className="pf-metric-label">Database</div>
                     <div className="mt-2 flex items-center justify-between gap-2">
@@ -321,18 +314,19 @@ export default function SettingsPage() {
                           'UNKNOWN'
                         }
                       />
-                      <span className="pf-mono text-[12px] font-semibold text-[#0F172A]">
-                        {health.data.dependencies?.database?.latencyMs ?? '—'} ms
+                      <span className="pf-mono text-xs font-semibold text-ink">
+                        {health.data.dependencies?.database?.latencyMs ?? '—'}{' '}
+                        ms
                       </span>
                     </div>
                   </div>
 
                   <div className="pf-metric-cell">
                     <div className="pf-metric-label">Async batch queue</div>
-                    <div className="pf-mono mt-2 text-[13px] font-semibold text-[#0F172A]">
+                    <div className="pf-mono mt-2 text-sm font-semibold text-ink">
                       {health.data.dependencies?.queueMode}
                     </div>
-                    <div className="mt-1 text-[11.5px] text-[#64748B]">
+                    <div className="mt-1 text-xs text-ink-tertiary">
                       Redis:{' '}
                       {String(
                         health.data.dependencies?.redis?.status ??
@@ -343,10 +337,10 @@ export default function SettingsPage() {
 
                   <div className="pf-metric-cell">
                     <div className="pf-metric-label">AI engine mode</div>
-                    <div className="pf-mono mt-2 text-[13px] font-semibold text-[#2563EB]">
+                    <div className="pf-mono mt-2 text-sm font-semibold text-accent">
                       {health.data.aiEngine?.activeEngine}
                     </div>
-                    <div className="pf-mono mt-1 text-[11px] text-[#64748B]">
+                    <div className="pf-mono mt-1 text-xs text-ink-tertiary">
                       {health.data.aiEngine?.mode} · default{' '}
                       {health.data.aiEngine?.defaultModel}
                     </div>
@@ -354,11 +348,11 @@ export default function SettingsPage() {
 
                   <div className="pf-metric-cell">
                     <div className="pf-metric-label">Telemetry &amp; runtime</div>
-                    <div className="pf-mono mt-2 text-[13px] font-semibold text-[#0F172A]">
+                    <div className="pf-mono mt-2 text-sm font-semibold text-ink">
                       {health.data.runtime?.memoryRssMb} MB ·{' '}
                       {health.data.runtime?.uptimeSeconds}s
                     </div>
-                    <div className="mt-1 text-[11.5px] text-[#64748B]">
+                    <div className="mt-1 text-xs text-ink-tertiary">
                       Sentry:{' '}
                       {health.data.observability?.sentryEnabled
                         ? 'enabled'
@@ -368,12 +362,12 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC] px-5 py-2.5 text-[11.5px] text-[#475569]">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-subtle px-5 py-2.5 text-xs text-ink-secondary">
                   <span className="pf-mono">
                     Fallback chain:{' '}
                     {(health.data.aiEngine?.fallbackChain ?? []).join(' → ')}
                   </span>
-                  <span className="pf-num font-medium text-[#0F172A]">
+                  <span className="pf-num font-medium text-ink">
                     {health.data.tenantMetrics?.invoiceCount ?? 0} invoices ·{' '}
                     {health.data.tenantMetrics?.persistedAudits ?? 0} audits ·{' '}
                     {health.data.tenantMetrics?.ocrExtractions ?? 0} OCR ·{' '}
@@ -386,50 +380,51 @@ export default function SettingsPage() {
 
           <div className="mt-5 grid gap-5 xl:grid-cols-2">
             <section className="pf-panel p-5">
-              <div className="flex items-start justify-between gap-3 border-b border-[#EEF2F6] pb-3.5">
-                <div>
-                  <h2 className="pf-card-title">Create department</h2>
-                  <p className="pf-card-subtitle">
-                    Departments scope users, requests, and budgets.
-                  </p>
-                </div>
-                <span className="pf-step-dot">
-                  <PlusIcon size={13} />
-                </span>
+              <div className="border-b border-line-subtle pb-3.5">
+                <h2 className="pf-card-title">Create department</h2>
+                <p className="pf-card-subtitle">
+                  Departments scope users, requests, and budgets.
+                </p>
               </div>
 
               <form
-                className="mt-4 grid gap-2.5 sm:grid-cols-[1fr_110px_auto]"
+                className="mt-4 grid gap-2.5 sm:grid-cols-[1fr_110px_auto] sm:items-end"
                 onSubmit={(e) => {
                   e.preventDefault();
                   createDepartment.mutate();
                 }}
               >
-                <input
-                  required
-                  className="pf-input"
-                  value={departmentName}
-                  onChange={(e) => setDepartmentName(e.target.value)}
-                  placeholder="Engineering"
-                />
-                <input
-                  required
-                  className="pf-input pf-mono"
-                  maxLength={12}
-                  value={departmentCode}
-                  onChange={(e) => setDepartmentCode(e.target.value)}
-                  placeholder="ENG"
-                />
+                <label className="pf-field">
+                  <span>Department name</span>
+                  <input
+                    required
+                    className="pf-input"
+                    value={departmentName}
+                    onChange={(e) => setDepartmentName(e.target.value)}
+                    placeholder="Operations"
+                  />
+                </label>
+                <label className="pf-field">
+                  <span>Code</span>
+                  <input
+                    required
+                    className="pf-input pf-mono"
+                    maxLength={12}
+                    value={departmentCode}
+                    onChange={(e) => setDepartmentCode(e.target.value)}
+                    placeholder="OPS"
+                  />
+                </label>
                 <button
                   type="submit"
-                  className="pf-btn pf-btn-primary"
+                  className="pf-btn"
                   disabled={
                     !departmentName.trim() ||
                     !departmentCode.trim() ||
                     createDepartment.isPending
                   }
                 >
-                  {createDepartment.isPending ? 'Creating…' : 'Create'}
+                  {createDepartment.isPending ? 'Creating…' : 'Add'}
                 </button>
               </form>
 
@@ -439,16 +434,16 @@ export default function SettingsPage() {
                 </div>
               ) : null}
 
-              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              <div className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">
                 {departments.map((d: any) => (
                   <div
                     key={d.id}
-                    className="flex items-center justify-between rounded-[7px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5"
+                    className="flex items-center justify-between py-2.5"
                   >
-                    <span className="text-[12.5px] font-semibold text-[#0F172A]">
+                    <span className="text-sm font-medium text-ink">
                       {d.name}
                     </span>
-                    <span className="pf-mono text-[11px] font-medium text-[#64748B]">
+                    <span className="pf-mono text-xs font-medium text-ink-tertiary">
                       {d.code}
                     </span>
                   </div>
@@ -457,89 +452,103 @@ export default function SettingsPage() {
             </section>
 
             <section className="pf-panel p-5">
-              <div className="flex items-start justify-between gap-3 border-b border-[#EEF2F6] pb-3.5">
-                <div>
-                  <h2 className="pf-card-title">Create user</h2>
-                  <p className="pf-card-subtitle">
-                    Provision an identity with role, department, and manager.
-                  </p>
-                </div>
-                <span className="pf-step-dot">
-                  <UserIcon size={13} />
-                </span>
+              <div className="border-b border-line-subtle pb-3.5">
+                <h2 className="pf-card-title">Create user</h2>
+                <p className="pf-card-subtitle">
+                  Provision an account with role, department, and reporting
+                  manager.
+                </p>
               </div>
 
               <form
-                className="mt-4 grid gap-2.5 sm:grid-cols-2"
+                className="mt-4 grid gap-3 sm:grid-cols-2"
                 onSubmit={(e) => {
                   e.preventDefault();
                   createUser.mutate();
                 }}
               >
-                <input
-                  required
-                  className="pf-input"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Full name"
-                />
-                <input
-                  required
-                  type="email"
-                  className="pf-input"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="person@company.com"
-                />
-                <input
-                  required
-                  minLength={8}
-                  type="password"
-                  className="pf-input"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Temporary password (8+ chars)"
-                />
-                <select
-                  className="pf-input"
-                  value={role}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setRole(next);
-                    if (next !== 'EMPLOYEE') setManagerId('');
-                  }}
-                >
-                  {roles.map((r) => (
-                    <option key={r}>{r}</option>
-                  ))}
-                </select>
-                <select
-                  required={role === 'EMPLOYEE' || role === 'MANAGER'}
-                  className="pf-input"
-                  value={departmentId}
-                  onChange={(e) => setDepartmentId(e.target.value)}
-                >
-                  <option value="">No department</option>
-                  {departments.map((d: any) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name} · {d.code}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  required={role === 'EMPLOYEE'}
-                  className="pf-input"
-                  value={managerId}
-                  onChange={(e) => setManagerId(e.target.value)}
-                  disabled={role !== 'EMPLOYEE'}
-                >
-                  <option value="">No manager</option>
-                  {managerOptions.map((u: any) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name} · {u.role}
-                    </option>
-                  ))}
-                </select>
+                <label className="pf-field">
+                  <span>Full name</span>
+                  <input
+                    required
+                    className="pf-input"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Siti Rahmawati"
+                  />
+                </label>
+                <label className="pf-field">
+                  <span>Work email</span>
+                  <input
+                    required
+                    type="email"
+                    className="pf-input"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="siti@suryakarya.co.id"
+                  />
+                </label>
+                <label className="pf-field">
+                  <span>Temporary password</span>
+                  <input
+                    required
+                    minLength={8}
+                    type="password"
+                    className="pf-input"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Minimum 8 characters"
+                  />
+                </label>
+                <label className="pf-field">
+                  <span>Role</span>
+                  <select
+                    className="pf-input"
+                    value={role}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setRole(next);
+                      if (next !== 'EMPLOYEE') setManagerId('');
+                    }}
+                  >
+                    {roles.map((r) => (
+                      <option key={r}>{r}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="pf-field">
+                  <span>Department</span>
+                  <select
+                    required={role === 'EMPLOYEE' || role === 'MANAGER'}
+                    className="pf-input"
+                    value={departmentId}
+                    onChange={(e) => setDepartmentId(e.target.value)}
+                  >
+                    <option value="">No department</option>
+                    {departments.map((d: any) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name} · {d.code}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="pf-field">
+                  <span>Reporting manager</span>
+                  <select
+                    required={role === 'EMPLOYEE'}
+                    className="pf-input"
+                    value={managerId}
+                    onChange={(e) => setManagerId(e.target.value)}
+                    disabled={role !== 'EMPLOYEE'}
+                  >
+                    <option value="">No manager</option>
+                    {managerOptions.map((u: any) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name} · {u.role}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <button
                   type="submit"
                   className="pf-btn pf-btn-primary sm:col-span-2"
@@ -566,7 +575,7 @@ export default function SettingsPage() {
           </div>
 
           <section className="pf-panel mt-5 overflow-hidden">
-            <div className="border-b border-[#EEF2F6] px-5 py-4">
+            <div className="border-b border-line-subtle px-5 py-4">
               <h2 className="pf-card-title">
                 Users, roles &amp; reporting lines
               </h2>
@@ -577,7 +586,7 @@ export default function SettingsPage() {
             </div>
 
             {users.isLoading ? (
-              <div className="p-6 text-[12.5px] text-[#64748B]">
+              <div className="p-6 text-sm text-ink-tertiary">
                 Loading users…
               </div>
             ) : users.error ? (
@@ -589,7 +598,7 @@ export default function SettingsPage() {
                 <EmptyNotice>No users have been created yet.</EmptyNotice>
               </div>
             ) : (
-              <Table className="rounded-none border-0">
+              <Table flat>
                 <thead>
                   <tr>
                     <Th>Name</Th>
@@ -610,15 +619,14 @@ export default function SettingsPage() {
                     return (
                       <tr key={u.id}>
                         <Td>
-                          <div className="font-semibold text-[#0F172A]">
-                            {u.name}
-                          </div>
-                          <div className="mt-0.5 text-[11.5px] text-[#64748B]">
+                          <div className="font-semibold text-ink">{u.name}</div>
+                          <div className="mt-0.5 text-xs text-ink-tertiary">
                             {u.email}
                           </div>
                         </Td>
                         <Td>
                           <select
+                            aria-label={`Role for ${u.name}`}
                             disabled={locked}
                             className="pf-select-inline"
                             value={draft.role}
@@ -639,6 +647,7 @@ export default function SettingsPage() {
                         </Td>
                         <Td>
                           <select
+                            aria-label={`Department for ${u.name}`}
                             disabled={locked}
                             className="pf-select-inline"
                             value={draft.departmentId}
@@ -656,6 +665,7 @@ export default function SettingsPage() {
                         </Td>
                         <Td>
                           <select
+                            aria-label={`Manager for ${u.name}`}
                             disabled={locked || draft.role !== 'EMPLOYEE'}
                             className="pf-select-inline min-w-[140px]"
                             value={
@@ -713,12 +723,12 @@ export default function SettingsPage() {
             )}
 
             {updateUser.error ? (
-              <div className="border-t border-[#EEF2F6] p-4">
+              <div className="border-t border-line-subtle p-4">
                 <ErrorNotice message={updateUser.error.message} />
               </div>
             ) : null}
             {toggleUser.error ? (
-              <div className="border-t border-[#EEF2F6] p-4">
+              <div className="border-t border-line-subtle p-4">
                 <ErrorNotice message={toggleUser.error.message} />
               </div>
             ) : null}

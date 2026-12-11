@@ -10,8 +10,8 @@ import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
 import { EmptyNotice, ErrorNotice } from '../../../components/notice';
 import {
-  ArrowUpRightIcon,
   CheckIcon,
+  ChevronRightIcon,
   FileTextIcon,
   SearchIcon,
   XIcon,
@@ -107,14 +107,14 @@ export default function RequestsPage() {
           <div className="flex flex-wrap gap-2">
             {canCreate ? (
               <Link href="/requests/new" className="pf-btn pf-btn-primary">
-                <FileTextIcon size={13} />
+                <FileTextIcon size={14} />
                 <span>New request</span>
               </Link>
             ) : null}
             {isProcurement ? (
               <Link href="/rfqs" className="pf-btn pf-btn-primary">
                 <span>Open sourcing</span>
-                <ArrowUpRightIcon size={13} />
+                <ChevronRightIcon size={14} />
               </Link>
             ) : null}
           </div>
@@ -123,7 +123,7 @@ export default function RequestsPage() {
 
       {isManager ? (
         <section className="pf-panel mb-5 overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF2F6] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-5 py-4">
             <div>
               <h2 className="pf-card-title">Requests awaiting your decision</h2>
               <p className="pf-card-subtitle">
@@ -142,7 +142,7 @@ export default function RequestsPage() {
               </EmptyNotice>
             </div>
           ) : (
-            <div className="divide-y divide-[#EEF2F6]">
+            <div className="divide-y divide-line-subtle">
               {pending.map((r: any) => (
                 <div
                   key={r.id}
@@ -151,13 +151,13 @@ export default function RequestsPage() {
                   <div className="min-w-0">
                     <Link
                       href={`/requests/${r.id}`}
-                      className="text-[13.5px] font-semibold text-[#0F172A] hover:text-[#2563EB]"
+                      className="text-base font-semibold text-ink hover:text-accent"
                     >
                       {r.title}
                     </Link>
-                    <div className="pf-num mt-0.5 text-[12px] text-[#64748B]">
+                    <div className="pf-num mt-0.5 text-xs text-ink-tertiary">
                       {r.requester.name} · {r.department.name} ·{' '}
-                      <strong className="text-[#0F172A]">
+                      <strong className="text-ink">
                         {formatCurrency(
                           r.items.reduce(
                             (s: number, i: any) =>
@@ -171,7 +171,10 @@ export default function RequestsPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Link href={`/requests/${r.id}`} className="pf-btn pf-btn-sm">
+                    <Link
+                      href={`/requests/${r.id}`}
+                      className="pf-btn pf-btn-sm"
+                    >
                       Review
                     </Link>
                     <button
@@ -182,7 +185,7 @@ export default function RequestsPage() {
                         decide.mutate({ id: r.id, decision: 'APPROVED' })
                       }
                     >
-                      <CheckIcon size={12} />
+                      <CheckIcon size={13} />
                       <span>Approve</span>
                     </button>
                     <button
@@ -194,7 +197,7 @@ export default function RequestsPage() {
                         setRejectReason('');
                       }}
                     >
-                      <XIcon size={12} />
+                      <XIcon size={13} />
                       <span>Reject</span>
                     </button>
                   </div>
@@ -211,7 +214,9 @@ export default function RequestsPage() {
             <div className="pf-metric-cell">
               <div className="pf-metric-label">Approved demand</div>
               <div className="pf-metric-value">{requests.length}</div>
-              <div className="pf-metric-note">Requests eligible for sourcing</div>
+              <div className="pf-metric-note">
+                Requests eligible for sourcing
+              </div>
             </div>
             <div className="pf-metric-cell">
               <div className="pf-metric-label">Linked to RFQ</div>
@@ -222,7 +227,7 @@ export default function RequestsPage() {
             </div>
             <div className="pf-metric-cell">
               <div className="pf-metric-label">Ready to source</div>
-              <div className="pf-metric-value text-[#15803D]">
+              <div className="pf-metric-value text-success">
                 {
                   requests.filter((r: any) => (r.rfqs?.length ?? 0) === 0)
                     .length
@@ -247,7 +252,7 @@ export default function RequestsPage() {
             </div>
             <div className="pf-metric-cell">
               <div className="pf-metric-label">Approved</div>
-              <div className="pf-metric-value text-[#15803D]">{approved}</div>
+              <div className="pf-metric-value text-success">{approved}</div>
               <div className="pf-metric-note">Eligible for sourcing</div>
             </div>
           </>
@@ -255,7 +260,7 @@ export default function RequestsPage() {
       </section>
 
       <section className="pf-panel overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-[#EEF2F6] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-line-subtle px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="pf-card-title">Request register</h2>
             <p className="pf-card-subtitle">Sorted by most recently created.</p>
@@ -276,11 +281,11 @@ export default function RequestsPage() {
             </select>
             <label className="relative w-full sm:w-[220px]">
               <SearchIcon
-                size={13}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]"
+                size={14}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-tertiary"
               />
               <input
-                className="pf-input !py-1.5 pl-8 text-[12.5px]"
+                className="pf-input pl-8 text-sm"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search title, requester…"
@@ -292,8 +297,8 @@ export default function RequestsPage() {
 
         {q.isLoading ? (
           <div className="space-y-3 p-5">
-            <div className="pf-skeleton h-10 rounded" />
-            <div className="pf-skeleton h-10 rounded" />
+            <div className="pf-skeleton h-10" />
+            <div className="pf-skeleton h-10" />
           </div>
         ) : q.error ? (
           <div className="p-4">
@@ -310,7 +315,7 @@ export default function RequestsPage() {
             </EmptyNotice>
           </div>
         ) : (
-          <Table className="rounded-none border-0">
+          <Table flat>
             <thead>
               <tr>
                 <Th>Request</Th>
@@ -337,34 +342,36 @@ export default function RequestsPage() {
                   <tr key={r.id}>
                     <Td>
                       <Link
-                        className="font-semibold text-[#0F172A] hover:text-[#2563EB]"
+                        className="font-semibold text-ink hover:text-accent"
                         href={`/requests/${r.id}`}
                       >
                         {r.title}
                       </Link>
-                      <div className="pf-mono mt-0.5 text-[11px] text-[#64748B]">
+                      <div className="pf-mono mt-0.5 text-xs text-ink-tertiary">
                         REQ-{String(r.id).slice(-6).toUpperCase()}
                       </div>
                     </Td>
                     <Td className="whitespace-nowrap">{r.requester.name}</Td>
                     <Td className="whitespace-nowrap">{r.department.name}</Td>
-                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#0F172A]">
+                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-ink">
                       {formatCurrency(value)}
                     </Td>
                     <Td>
                       <StatusBadge value={r.status} />
                     </Td>
-                    <Td className="pf-num whitespace-nowrap text-[#64748B]">
+                    <Td className="pf-num whitespace-nowrap text-ink-tertiary">
                       {formatDate(r.createdAt)}
                     </Td>
                     <Td className="text-right">
                       <Link
                         href={`/requests/${r.id}`}
-                        className="pf-btn pf-btn-sm"
-                        aria-label={actionable ? 'Review request' : 'Open request'}
+                        className="pf-link inline-flex items-center gap-0.5"
+                        aria-label={
+                          actionable ? 'Review request' : 'Open request'
+                        }
                       >
                         <span>{actionable ? 'Review' : 'Open'}</span>
-                        <ArrowUpRightIcon size={12} />
+                        <ChevronRightIcon size={14} />
                       </Link>
                     </Td>
                   </tr>
@@ -383,9 +390,10 @@ export default function RequestsPage() {
 
       {rejectId ? (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0F172A]/35 p-4 backdrop-blur-[3px]"
+          className="pf-modal-overlay"
           role="dialog"
           aria-modal="true"
+          aria-labelledby="reject-request-title"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) {
               setRejectId('');
@@ -393,20 +401,26 @@ export default function RequestsPage() {
             }
           }}
         >
-          <div className="w-full max-w-[500px] rounded-[12px] border border-[#E2E8F0] bg-white p-6 shadow-2xl">
-            <h3 className="text-[16px] font-semibold text-[#0F172A]">
+          <div className="pf-modal-panel w-full max-w-[480px] p-6">
+            <h3
+              id="reject-request-title"
+              className="text-md font-semibold text-ink"
+            >
               Reject purchase request
             </h3>
-            <p className="mt-1.5 text-[12.5px] leading-[1.5] text-[#475569]">
-              A rejection reason is required and retained in the approval history
-              and audit trail.
+            <p className="mt-1.5 text-sm text-ink-secondary">
+              A rejection reason is required and retained in the approval
+              history and audit trail.
             </p>
-            <textarea
-              className="pf-input mt-4 min-h-[110px] resize-y"
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="Explain the reason for rejection…"
-            />
+            <label className="pf-field mt-4">
+              <span>Rejection reason</span>
+              <textarea
+                className="pf-input min-h-[110px] resize-y"
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="Explain the reason for rejection…"
+              />
+            </label>
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
