@@ -27,9 +27,9 @@
 | --- | --- |
 | ![Multimodal Invoice OCR and Audit Copilot](docs/screenshots/ai-ocr-copilot.png)<br />*One-click sample anomaly PDF OCR extraction via `gemini-4-hydrogen` with per-field confidence scores, instant 3-way variance preview, and editable PO line mapping.* | ![Procurement Workflow and Purchase Orders](docs/screenshots/procurement-workflow.png)<br />*Master-detail PO register and selected order workbench with segregation-of-duties approval, delivery balance tracking, and partial/full GRN capture.* |
 
-| One-Click Demo & Multi-Tenant Sign-In |
-| --- |
-| ![One-Click Demo Login](docs/screenshots/demo-login.png)<br />*Single-viewport platinum-and-obsidian sign-in screen with Light/Dark theme toggle, one-click 5-role live sandbox access, and collapsible tenant slug.* |
+| One-Click Demo & Multi-Tenant Sign-In | Self-Service Workspace Provisioning |
+| --- | --- |
+| ![One-Click Demo Login](docs/screenshots/demo-login.png)<br />*Single-viewport Quantix dual-tone sign-in with an interactive 3-Way Match specimen (`Anomaly Hold` / `Clean Match`), 5-role RBAC scope explorer, Light/Dark toggle, and one-click sandbox entry.* | ![Workspace Registration and Live Tenant Blueprint](docs/screenshots/workspace-register.png)<br />*Structured 3-step multi-tenant onboarding (`Organization`, `Administrator`, `Initial department`) paired with a real-time matte obsidian Tenant Blueprint and readiness dot-track gauge.* |
 
 ---
 

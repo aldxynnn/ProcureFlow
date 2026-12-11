@@ -2276,9 +2276,157 @@
   .pf-auth-backdrop {
     min-height: 100dvh;
     background-color: var(--bg-canvas);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .pf-auth-frame {
+    width: 100%;
+    max-width: 1120px;
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  @media (min-width: 1024px) {
+    .pf-auth-frame-login {
+      grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.96fr);
+      gap: 20px;
+    }
+    .pf-auth-frame-register {
+      grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.32fr);
+      gap: 20px;
+    }
+  }
+
+  .pf-auth-stage {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+    background: var(--surface-obsidian);
+    border: 1px solid var(--surface-obsidian-border);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    color: var(--ink-on-dark);
+    box-shadow: var(--shadow-card);
+  }
+
+  @media (min-width: 1024px) {
+    .pf-auth-stage {
+      padding: 26px 28px;
+      gap: 20px;
+    }
+  }
+
+  .pf-auth-stage-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-on-dark-muted);
+  }
+
+  .pf-auth-stage-headline {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: var(--ink-on-dark);
+  }
+
+  @media (min-width: 640px) {
+    .pf-auth-stage-headline {
+      font-size: var(--text-xl);
+    }
+  }
+
+  @media (min-width: 1360px) {
+    .pf-auth-stage-headline {
+      font-size: var(--text-2xl);
+    }
+  }
+
+  .pf-auth-specimen {
+    border-radius: var(--radius-md);
+    border: 1px solid oklch(1 0 0 / 0.10);
+    background: var(--surface-obsidian-elev);
+    padding: 14px 16px;
+  }
+
+  .pf-auth-specimen-graphite {
+    border-radius: var(--radius-md);
+    border: 1px solid oklch(1 0 0 / 0.16);
+    background: linear-gradient(
+      155deg,
+      var(--surface-graphite-top) 0%,
+      var(--surface-graphite) 48%,
+      var(--surface-graphite-bottom) 100%
+    );
+    padding: 14px 16px;
+  }
+
+  .pf-auth-spec-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  @media (min-width: 640px) {
+    .pf-auth-spec-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .pf-auth-spec-cell {
+    min-width: 0;
+    border-radius: var(--radius-sm);
+    border: 1px solid oklch(1 0 0 / 0.08);
+    background: oklch(0.145 0.006 255 / 0.45);
+    padding: 9px 10px;
+  }
+
+  .pf-auth-spec-cell.is-alert {
+    border-color: oklch(0.618 0.195 14 / 0.55);
+    background: oklch(0.618 0.195 14 / 0.14);
+  }
+
+  .pf-auth-role-chip {
+    border: 1px solid oklch(1 0 0 / 0.10);
+    border-radius: var(--radius-pill);
+    background: oklch(1 0 0 / 0.04);
+    padding: 5px 11px;
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--ink-on-dark-muted);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .pf-auth-role-chip.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
   }
 
   .pf-auth-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     background: var(--bg-surface);
     border: 1px solid var(--border-default);
     border-radius: var(--radius-lg);
@@ -2292,8 +2440,105 @@
     }
   }
 
+  .pf-auth-demo-well {
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-default);
+    background: var(--bg-subtle);
+    padding: 12px;
+  }
+
+  .pf-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .pf-input-wrap .pf-input {
+    padding-right: 42px;
+  }
+
+  .pf-input-toggle {
+    position: absolute;
+    right: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink-tertiary);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .pf-step-rule {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-tertiary);
+  }
+
+  .pf-step-rule::after {
+    content: '';
+    height: 1px;
+    flex: 1;
+    background: var(--border-subtle);
+  }
+
+  .pf-blueprint-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid oklch(1 0 0 / 0.08);
+  }
+
+  .pf-blueprint-row:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .pf-dark-divider-top {
+    border-top: 1px solid oklch(1 0 0 / 0.10);
+  }
+
+  .pf-dark-divider-bottom {
+    border-bottom: 1px solid oklch(1 0 0 / 0.10);
+  }
+
+  .pf-dark-code-pill {
+    display: inline-flex;
+    align-items: center;
+    border-radius: var(--radius-sm);
+    border: 1px solid oklch(1 0 0 / 0.16);
+    background: oklch(1 0 0 / 0.07);
+    padding: 2px 7px;
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--ink-on-dark);
+  }
+
   /* Pointer-device hover states only */
   @media (hover: hover) {
+    .pf-auth-role-chip:hover:not(.is-active) {
+      background: oklch(1 0 0 / 0.10);
+      border-color: oklch(1 0 0 / 0.22);
+      color: var(--ink-on-dark);
+    }
+    .pf-input-toggle:hover {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
     .pf-link:hover {
       color: var(--accent);
       text-decoration: underline;
