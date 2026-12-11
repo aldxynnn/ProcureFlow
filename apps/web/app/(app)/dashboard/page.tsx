@@ -478,19 +478,24 @@ export default function DashboardPage() {
 
   const flaggedCount = invoiceItems.filter((i) => i.flagged).length;
   const cleanCount = invoiceItems.length - flaggedCount;
+  const auditHydrating =
+    !isEmployee && !hasServerAnalytics && fallbackMatchAudits.isLoading;
 
   const totalPreventedCents =
     d?.analytics?.totalPreventedCents !== undefined
       ? Number(d.analytics.totalPreventedCents)
       : Number(
-          fallbackMatchAudits.data?.summary?.preventedOverbillingCents ?? 0,
+          fallbackMatchAudits.data?.kpis?.preventedOverbillingCents ??
+            fallbackMatchAudits.data?.summary?.preventedOverbillingCents ??
+            invoiceItems.reduce((s, i) => s + i.preventedOverbillingCents, 0),
         );
 
   const totalInvoiceCents =
     d?.analytics?.totalInvoiceCents !== undefined
       ? Number(d.analytics.totalInvoiceCents)
       : Number(
-          fallbackMatchAudits.data?.summary?.totalAuditedSpendCents ??
+          fallbackMatchAudits.data?.kpis?.totalAuditedSpendCents ??
+            fallbackMatchAudits.data?.summary?.totalAuditedSpendCents ??
             invoiceItems.reduce((s, i) => s + i.totalCents, 0),
         );
 
@@ -503,9 +508,11 @@ export default function DashboardPage() {
   const matchCompliancePct =
     d?.analytics?.matchCompliancePct !== undefined
       ? Number(d.analytics.matchCompliancePct)
-      : invoiceItems.length
-        ? Math.round((cleanCount / invoiceItems.length) * 100)
-        : 100;
+      : fallbackMatchAudits.data?.kpis?.matchRatePct !== undefined
+        ? Math.round(Number(fallbackMatchAudits.data.kpis.matchRatePct))
+        : invoiceItems.length
+          ? Math.round((cleanCount / invoiceItems.length) * 100)
+          : 100;
 
   if (q.isLoading) {
     return (
@@ -578,19 +585,27 @@ export default function DashboardPage() {
           tone: 'neutral' as const,
         },
         {
-          value: formatCompactIdr(totalInvoiceCents),
+          value: auditHydrating ? '—' : formatCompactIdr(totalInvoiceCents),
           label: 'Audited invoices',
-          sub: `${invoiceItems.length || d.metrics.invoicesNeedingAttention || 0} records`,
+          sub: auditHydrating
+            ? 'Loading…'
+            : `${invoiceItems.length || d.metrics.invoicesNeedingAttention || 0} records`,
           tone: 'neutral' as const,
         },
         {
-          value: `${matchCompliancePct}%`,
+          value: auditHydrating ? '—' : `${matchCompliancePct}%`,
           label: '3-Way clean rate',
-          sub:
-            flaggedCount > 0
+          sub: auditHydrating
+            ? 'Checking…'
+            : flaggedCount > 0
               ? `${flaggedCount} flagged`
               : 'All within tolerance',
-          tone: flaggedCount > 0 ? ('coral' as const) : ('emerald' as const),
+          tone:
+            auditHydrating
+              ? ('neutral' as const)
+              : flaggedCount > 0
+                ? ('coral' as const)
+                : ('emerald' as const),
         },
       ];
 
@@ -828,7 +843,7 @@ export default function DashboardPage() {
       {/* Top Row: 3 Clean, Gimmick-Free Smoked-Graphite Telemetry Cards */}
       <section className="grid gap-4 lg:grid-cols-12">
         {/* Card 1: Overview (Real KPIs + Context) */}
-        <div className="pf-card-graphite flex flex-col justify-between p-5 lg:col-span-5">
+        <div className="pf-card-graphite flex flex-col justify-between p-5 lg:col-span-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-medium text-ink-dark">Overview</h2>
@@ -887,16 +902,20 @@ export default function DashboardPage() {
               className="pf-num font-semibold"
               style={{
                 color:
-                  !isEmployee && totalPreventedCents > 0
+                  !isEmployee && (totalPreventedCents > 0 || flaggedCount > 0)
                     ? 'var(--danger-on-dark)'
                     : 'var(--success-on-dark)',
               }}
             >
               {isEmployee
                 ? 'Active'
-                : totalPreventedCents > 0
-                  ? formatCurrency(totalPreventedCents)
-                  : 'All audited items clean'}
+                : auditHydrating
+                  ? 'Syncing…'
+                  : totalPreventedCents > 0
+                    ? formatCurrency(totalPreventedCents)
+                    : flaggedCount > 0
+                      ? `${flaggedCount} exception${flaggedCount === 1 ? '' : 's'} flagged`
+                      : 'All audited items clean'}
             </span>
           </div>
         </div>
@@ -951,7 +970,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Card 3: Key Suppliers (100% Real Vendor Spend Share) */}
-        <div className="pf-card-graphite flex flex-col justify-between p-5 lg:col-span-3">
+        <div className="pf-card-graphite flex flex-col justify-between p-5 lg:col-span-4">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h2 className="text-base font-medium text-ink-dark">
@@ -1145,14 +1164,15 @@ export default function DashboardPage() {
 
                       return (
                         <tr key={row.id}>
-                          <td className="min-w-[170px]">
+                          <td className="min-w-[140px] max-w-[195px]">
                             <Link
                               href="/budgets"
-                              className="font-medium text-ink-dark transition-colors hover:text-accent"
+                              className="block truncate font-medium text-ink-dark transition-colors hover:text-accent"
+                              title={row.category}
                             >
                               {row.category}
                             </Link>
-                            <div className="text-xs text-ink-darkMuted">
+                            <div className="truncate text-xs text-ink-darkMuted">
                               {row.department} · FY {row.fiscalYear}
                             </div>
                           </td>
@@ -1166,7 +1186,7 @@ export default function DashboardPage() {
                             {formatCurrency(row.availableCents)}
                           </td>
                           <td className="whitespace-nowrap">
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2">
                               <span
                                 className="pf-dot-track"
                                 aria-label={`Utilization ${pct}%`}

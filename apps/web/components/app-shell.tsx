@@ -484,6 +484,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setMobileOpen(false);
     setOpenPopover(null);
     setSearchOpen(false);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [pathname]);
 
   useEffect(() => {

@@ -91,7 +91,7 @@ export default function BudgetsPage() {
               aria-expanded={showForm}
               onClick={() => setShowForm((v) => !v)}
             >
-              <PlusIcon size={14} />
+              {showForm ? <XIcon size={14} /> : <PlusIcon size={14} />}
               <span>{showForm ? 'Close form' : 'New budget'}</span>
             </button>
           ) : null

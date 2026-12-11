@@ -82,7 +82,7 @@ export default function VendorsPage() {
               aria-expanded={showForm}
               onClick={() => setShowForm((v) => !v)}
             >
-              <PlusIcon size={14} />
+              {showForm ? <XIcon size={14} /> : <PlusIcon size={14} />}
               <span>{showForm ? 'Close form' : 'Add supplier'}</span>
             </button>
           ) : null

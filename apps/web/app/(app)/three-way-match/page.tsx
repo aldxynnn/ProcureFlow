@@ -1179,7 +1179,11 @@ export default function ThreeWayMatchAuditPage() {
                                 note: decisionNote,
                               })
                             }
-                            className="pf-btn pf-btn-primary w-full"
+                            className={`pf-btn w-full ${
+                              selected.audit.recommendedAction === 'APPROVE'
+                                ? 'pf-btn-primary'
+                                : ''
+                            }`}
                           >
                             <CheckIcon size={14} />
                             <span>Approve</span>
@@ -1218,7 +1222,12 @@ export default function ThreeWayMatchAuditPage() {
                               note: decisionNote,
                             })
                           }
-                          className="pf-btn pf-btn-danger mt-2 w-full"
+                          className={`pf-btn mt-2 w-full ${
+                            selected.audit.recommendedAction ===
+                            'DISPUTE_VENDOR'
+                              ? 'pf-btn-primary'
+                              : 'pf-btn-danger'
+                          }`}
                         >
                           <AlertTriangleIcon size={14} />
                           <span>Flag &amp; Generate Dispute Note</span>
