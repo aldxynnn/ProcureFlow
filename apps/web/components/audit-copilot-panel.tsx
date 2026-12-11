@@ -85,22 +85,22 @@ export function AuditCopilotPanel({
       className="pf-panel overflow-hidden print:hidden"
       aria-label="Ask Audit Copilot"
     >
-      <div className="flex items-start justify-between gap-2 border-b border-[#EEF2F6] bg-[#F8FAFC] px-4 py-3.5">
+      <div className="flex items-start justify-between gap-2 border-b border-line-subtle bg-subtle px-4 py-3.5">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0F172A]">
-            <MessageSquareIcon size={14} className="text-[#2563EB]" />
+          <div className="flex items-center gap-1.5 text-base font-semibold text-ink">
+            <MessageSquareIcon size={15} className="text-accent" />
             <span>Ask Audit Copilot</span>
           </div>
-          <p className="mt-0.5 text-[11.5px] text-[#64748B]">
+          <p className="mt-0.5 text-xs text-ink-tertiary">
             Grounded strictly in {invoiceNumber}, linked PO/GRN, and vendor
             history.
           </p>
         </div>
         <span
-          className="pf-mono shrink-0 rounded-[5px] border border-[#E2E8F0] bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#475569]"
-          title="Active AI engine"
+          className="pf-mono shrink-0 rounded-sm border border-line bg-surface px-2 py-0.5 text-xs font-medium text-ink-secondary"
+          title={`Evaluation engine: ${activeEngine}`}
         >
-          {activeEngine}
+          Grounded
         </span>
       </div>
 
@@ -112,7 +112,7 @@ export function AuditCopilotPanel({
               type="button"
               disabled={askMutation.isPending}
               onClick={() => submitPrompt(chip)}
-              className="rounded-[7px] border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-left text-[11.5px] font-medium text-[#334155] transition-colors hover:border-[#93C5FD] hover:bg-[#F5F9FF] hover:text-[#1D4ED8] disabled:opacity-50"
+              className="rounded-sm border border-line bg-subtle px-2.5 py-1.5 text-left text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink disabled:opacity-50"
             >
               {chip}
             </button>
@@ -123,21 +123,21 @@ export function AuditCopilotPanel({
           <input
             type="text"
             maxLength={1000}
-            className="pf-input min-w-0 flex-1 text-[12.5px]"
+            className="pf-input min-w-0 flex-1 text-sm"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask about variance, SoD, vendor history…"
+            placeholder="Ask about variance, approval history, or vendor record…"
             aria-label="Ask Audit Copilot question"
             disabled={askMutation.isPending}
           />
           <button
             type="submit"
             disabled={askMutation.isPending || question.trim().length < 2}
-            className="pf-btn pf-btn-primary shrink-0"
+            className="pf-btn shrink-0"
             aria-label="Send question to Audit Copilot"
           >
-            <SendIcon size={13} />
-            <span>{askMutation.isPending ? 'Thinking…' : 'Ask'}</span>
+            <SendIcon size={14} />
+            <span>{askMutation.isPending ? 'Checking…' : 'Ask'}</span>
           </button>
         </form>
 
@@ -148,17 +148,17 @@ export function AuditCopilotPanel({
         ) : null}
 
         {askMutation.isPending ? (
-          <div className="mt-3 space-y-2 rounded-[9px] border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-            <div className="pf-skeleton h-3 w-3/4 rounded" />
-            <div className="pf-skeleton h-3 w-full rounded" />
-            <div className="pf-skeleton h-3 w-5/6 rounded" />
+          <div className="mt-3 space-y-2 border-t border-line-subtle pt-3">
+            <div className="pf-skeleton h-3 w-3/4" />
+            <div className="pf-skeleton h-3 w-full" />
+            <div className="pf-skeleton h-3 w-5/6" />
           </div>
         ) : null}
 
         {response && !askMutation.isPending ? (
-          <div className="mt-3 rounded-[9px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
-            <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2">
-              <span className="truncate text-[11.5px] font-semibold text-[#0F172A]">
+          <div className="mt-3 border-t border-line-subtle pt-3">
+            <div className="flex items-center justify-between gap-2 pb-2">
+              <span className="truncate text-xs font-semibold text-ink">
                 {lastQuestion}
               </span>
               <button
@@ -168,27 +168,27 @@ export function AuditCopilotPanel({
               >
                 {copied ? (
                   <>
-                    <CheckIcon size={11} className="text-[#2563EB]" />
+                    <CheckIcon size={12} className="text-accent" />
                     <span>Copied</span>
                   </>
                 ) : (
                   <>
-                    <CopyIcon size={11} />
+                    <CopyIcon size={12} />
                     <span>Copy</span>
                   </>
                 )}
               </button>
             </div>
 
-            <pre className="mt-2.5 max-h-[260px] overflow-y-auto whitespace-pre-wrap font-sans text-[12px] leading-[1.55] text-[#334155]">
+            <pre className="max-h-[260px] overflow-y-auto whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink-secondary">
               {response.answer}
             </pre>
 
             {response.keyFacts?.length ? (
-              <ul className="mt-2.5 space-y-1 border-t border-[#E2E8F0] pt-2.5 text-[11.5px] text-[#475569]">
+              <ul className="mt-3 space-y-1.5 border-t border-line-subtle pt-2.5 text-xs text-ink-secondary">
                 {response.keyFacts.map((fact, idx) => (
                   <li key={idx} className="pf-num flex items-start gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]" />
+                    <span className="pf-dot mt-1.5 bg-accent" />
                     <span>{fact}</span>
                   </li>
                 ))}
@@ -196,11 +196,11 @@ export function AuditCopilotPanel({
             ) : null}
 
             {response.citations?.length ? (
-              <div className="mt-2.5 flex flex-wrap items-center gap-1 border-t border-[#E2E8F0] pt-2.5">
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-line-subtle pt-2.5">
                 {response.citations.slice(0, 6).map((cite, idx) => (
                   <span
                     key={`${cite}-${idx}`}
-                    className="pf-mono rounded-[5px] border border-[#E2E8F0] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#475569]"
+                    className="pf-mono rounded-sm border border-line bg-subtle px-1.5 py-0.5 text-xs font-medium text-ink-secondary"
                   >
                     {cite}
                   </span>

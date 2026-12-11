@@ -8,14 +8,10 @@ import { PageHeader } from '../../../components/page-header';
 import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
 import { EmptyNotice, ErrorNotice } from '../../../components/notice';
-import {
-  ArrowUpRightIcon,
-  BuildingIcon,
-  CheckIcon,
-  PlusIcon,
-  RepeatIcon,
-} from '../../../components/icons';
+import { CheckIcon, ChevronRightIcon } from '../../../components/icons';
 import { formatCurrency, formatDate } from '../../../lib/format';
+
+type SourcingStep = 'CREATE' | 'INVITE' | 'QUOTE';
 
 export default function RfqsPage() {
   const qc = useQueryClient();
@@ -29,6 +25,7 @@ export default function RfqsPage() {
     queryFn: () => api.vendors(),
   });
 
+  const [step, setStep] = useState<SourcingStep>('CREATE');
   const [requestId, setRequestId] = useState('');
   const [inviteRfqId, setInviteRfqId] = useState('');
   const [selectedVendorIds, setSelectedVendorIds] = useState<string[]>([]);
@@ -56,6 +53,7 @@ export default function RfqsPage() {
     onSuccess: async (d) => {
       setRequestId('');
       setInviteRfqId(d.id);
+      setStep('INVITE');
       await qc.invalidateQueries({ queryKey: ['rfqs'] });
       await qc.invalidateQueries({ queryKey: ['requests', 'approved'] });
     },
@@ -65,6 +63,8 @@ export default function RfqsPage() {
     mutationFn: () => api.inviteVendors(inviteRfqId, selectedVendorIds),
     onSuccess: async () => {
       setSelectedVendorIds([]);
+      setRfqId(inviteRfqId);
+      setStep('QUOTE');
       await qc.invalidateQueries({ queryKey: ['rfqs'] });
     },
   });
@@ -149,7 +149,7 @@ export default function RfqsPage() {
         </div>
         <div className="pf-metric-cell">
           <div className="pf-metric-label">Awards</div>
-          <div className="pf-metric-value text-[#2563EB]">
+          <div className="pf-metric-value text-accent">
             {rows.reduce(
               (s: number, r: any) =>
                 s + r.quotes.filter((q: any) => q.status === 'SELECTED').length,
@@ -160,291 +160,332 @@ export default function RfqsPage() {
         </div>
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <section className="pf-panel p-5">
-          <div className="flex items-start justify-between gap-2 border-b border-[#EEF2F6] pb-3.5">
-            <div>
-              <h2 className="pf-card-title">1. Create RFQ</h2>
-              <p className="pf-card-subtitle">
-                Eligible approved requests without an active RFQ.
-              </p>
-            </div>
-            <span className="pf-step-dot">
-              <PlusIcon size={13} />
-            </span>
+      {/* Single Stepped Sourcing Workbench (1 primary CTA at a time) */}
+      <section className="pf-panel overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-line-subtle bg-subtle px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="pf-card-title">Sourcing actions</h2>
+            <p className="pf-card-subtitle">
+              Progress demand from RFQ creation through supplier invitation and
+              bid entry.
+            </p>
           </div>
-
-          <select
-            className="pf-input mt-4"
-            value={requestId}
-            onChange={(e) => setRequestId(e.target.value)}
-            aria-label="Select approved purchase request"
+          <div
+            className="inline-flex flex-wrap items-center gap-1 rounded-md border border-line bg-muted p-1"
+            role="tablist"
+            aria-label="Sourcing workflow step"
           >
-            <option value="">Approved request…</option>
-            {eligibleRequests.map((r: any) => (
-              <option key={r.id} value={r.id}>
-                {r.title}
-              </option>
+            {(
+              [
+                ['CREATE', '1. Create RFQ'],
+                ['INVITE', '2. Invite suppliers'],
+                ['QUOTE', '3. Record quote'],
+              ] as Array<[SourcingStep, string]>
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={step === key}
+                onClick={() => setStep(key)}
+                className={`rounded-sm px-3 py-1.5 text-xs font-medium transition-colors ${
+                  step === key
+                    ? 'border border-line bg-surface text-ink'
+                    : 'border border-transparent text-ink-secondary hover:text-ink'
+                }`}
+              >
+                {label}
+              </button>
             ))}
-          </select>
-
-          <button
-            type="button"
-            disabled={!requestId || createRfq.isPending}
-            className="pf-btn pf-btn-primary mt-3 w-full"
-            onClick={() => createRfq.mutate()}
-          >
-            <span>{createRfq.isPending ? 'Creating…' : 'Create RFQ'}</span>
-            <ArrowUpRightIcon size={13} />
-          </button>
-
-          {createRfq.error ? (
-            <div className="mt-3">
-              <ErrorNotice message={createRfq.error.message} />
-            </div>
-          ) : null}
-        </section>
-
-        <section className="pf-panel p-5">
-          <div className="flex items-start justify-between gap-2 border-b border-[#EEF2F6] pb-3.5">
-            <div>
-              <h2 className="pf-card-title">2. Invite suppliers</h2>
-              <p className="pf-card-subtitle">
-                Suppliers must be invited before quoting.
-              </p>
-            </div>
-            <span className="pf-step-dot">
-              <BuildingIcon size={13} />
-            </span>
           </div>
+        </div>
 
-          <select
-            className="pf-input mt-4"
-            value={inviteRfqId}
-            onChange={(e) => {
-              setInviteRfqId(e.target.value);
-              setSelectedVendorIds([]);
-            }}
-            aria-label="Select open RFQ to invite suppliers"
-          >
-            <option value="">Open RFQ…</option>
-            {openOptions.map((r: any) => (
-              <option key={r.id} value={r.id}>
-                {r.number} · {r.title}
-              </option>
-            ))}
-          </select>
-
-          <div className="mt-3 max-h-[168px] space-y-1.5 overflow-auto">
-            {!vendors.data?.length ? (
-              <EmptyNotice>No active suppliers configured.</EmptyNotice>
-            ) : (
-              vendors.data.map((v: any) => (
-                <label
-                  key={v.id}
-                  className="flex cursor-pointer items-center gap-2.5 rounded-[7px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 hover:border-[#CBD5E1]"
-                >
-                  <input
-                    type="checkbox"
-                    className="h-3.5 w-3.5 accent-[#2563EB]"
-                    disabled={!inviteRfqId}
-                    checked={selectedVendorIds.includes(v.id)}
-                    onChange={() => toggleVendor(v.id)}
-                  />
-                  <span className="text-[12.5px] font-medium text-[#0F172A]">
-                    {v.displayName}
-                  </span>
-                </label>
-              ))
-            )}
-          </div>
-
-          <button
-            type="button"
-            disabled={
-              !inviteRfqId || !selectedVendorIds.length || invite.isPending
-            }
-            className="pf-btn pf-btn-primary mt-3 w-full"
-            onClick={() => invite.mutate()}
-          >
-            {invite.isPending ? 'Inviting…' : 'Invite selected suppliers'}
-          </button>
-
-          {invite.error ? (
-            <div className="mt-3">
-              <ErrorNotice message={invite.error.message} />
-            </div>
-          ) : null}
-        </section>
-
-        <section className="pf-panel p-5">
-          <div className="flex items-start justify-between gap-2 border-b border-[#EEF2F6] pb-3.5">
-            <div>
-              <h2 className="pf-card-title">3. Record quote</h2>
-              <p className="pf-card-subtitle">
-                Capture pricing, lead time, and commercial terms.
-              </p>
-            </div>
-            <span className="pf-step-dot">
-              <RepeatIcon size={13} />
-            </span>
-          </div>
-
-          <select
-            className="pf-input mt-4"
-            value={rfqId}
-            onChange={(e) => {
-              setRfqId(e.target.value);
-              setVendorId('');
-              const r = rows.find((x: any) => x.id === e.target.value);
-              setQuoteItems(r?.items ?? []);
-              setPrices({});
-            }}
-            aria-label="Select open RFQ to record quote"
-          >
-            <option value="">Open RFQ…</option>
-            {openOptions.map((r: any) => (
-              <option key={r.id} value={r.id}>
-                {r.number} · {r.title}
-              </option>
-            ))}
-          </select>
-
-          <select
-            className="pf-input mt-2.5"
-            value={vendorId}
-            onChange={(e) => setVendorId(e.target.value)}
-            aria-label="Select invited supplier"
-          >
-            <option value="">Invited supplier…</option>
-            {invited.map((i: any) => (
-              <option key={i.vendorId} value={i.vendorId}>
-                {i.vendor.displayName}
-              </option>
-            ))}
-          </select>
-
-          {quoteItems.length ? (
-            <>
-              <div className="mt-3 space-y-2">
-                {quoteItems.map((i: any) => (
-                  <div
-                    key={i.id}
-                    className="grid gap-2 md:grid-cols-[1fr_80px_120px]"
-                  >
-                    <div className="rounded-[7px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[12px] font-medium text-[#0F172A]">
-                      {i.description}
-                      <div className="pf-num text-[11px] text-[#64748B]">
-                        {Number(i.quantity)} {i.unit}
-                      </div>
-                    </div>
-                    <input
-                      className="pf-input pf-num"
-                      value={Number(i.quantity)}
-                      readOnly
-                    />
-                    <input
-                      className="pf-input pf-num"
-                      type="number"
-                      min="0"
-                      step="1"
-                      placeholder="Unit price"
-                      value={prices[i.id] ?? ''}
-                      onChange={(e) =>
-                        setPrices({ ...prices, [i.id]: e.target.value })
-                      }
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <input
-                  className="pf-input pf-mono"
-                  value={referenceNumber}
-                  onChange={(e) => setReferenceNumber(e.target.value)}
-                  placeholder="Quote ref #"
-                />
-                <input
-                  className="pf-input pf-num"
-                  type="date"
-                  min={new Date().toISOString().slice(0, 10)}
-                  value={validUntil}
-                  onChange={(e) => setValidUntil(e.target.value)}
-                />
-                <input
-                  className="pf-input pf-num"
-                  type="number"
-                  min="0"
-                  value={leadTime}
-                  onChange={(e) => setLeadTime(e.target.value)}
-                  placeholder="Lead time (days)"
-                />
-                <input
+        <div className="p-5">
+          {step === 'CREATE' ? (
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+              <label className="pf-field">
+                <span>Approved purchase request</span>
+                <select
                   className="pf-input"
-                  value={payment}
-                  onChange={(e) => setPayment(e.target.value)}
-                  placeholder="Payment terms"
-                />
+                  value={requestId}
+                  onChange={(e) => setRequestId(e.target.value)}
+                >
+                  <option value="">Select approved request…</option>
+                  {eligibleRequests.map((r: any) => (
+                    <option key={r.id} value={r.id}>
+                      {r.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <button
+                type="button"
+                disabled={!requestId || createRfq.isPending}
+                className="pf-btn pf-btn-primary"
+                onClick={() => createRfq.mutate()}
+              >
+                <span>
+                  {createRfq.isPending ? 'Creating…' : 'Create RFQ'}
+                </span>
+              </button>
+
+              {createRfq.error ? (
+                <div className="sm:col-span-2">
+                  <ErrorNotice message={createRfq.error.message} />
+                </div>
+              ) : null}
+            </div>
+          ) : step === 'INVITE' ? (
+            <div className="space-y-4">
+              <label className="pf-field max-w-[460px]">
+                <span>Open RFQ</span>
+                <select
+                  className="pf-input"
+                  value={inviteRfqId}
+                  onChange={(e) => {
+                    setInviteRfqId(e.target.value);
+                    setSelectedVendorIds([]);
+                  }}
+                >
+                  <option value="">Select open RFQ…</option>
+                  {openOptions.map((r: any) => (
+                    <option key={r.id} value={r.id}>
+                      {r.number} · {r.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div>
+                <div className="pf-field-label mb-2">Suppliers to invite</div>
+                {!vendors.data?.length ? (
+                  <EmptyNotice>No active suppliers configured.</EmptyNotice>
+                ) : (
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {vendors.data.map((v: any) => (
+                      <label
+                        key={v.id}
+                        className="flex min-h-[42px] cursor-pointer items-center gap-2.5 rounded-sm border border-line bg-subtle px-3 py-2 transition-colors hover:border-line-strong"
+                      >
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 accent-[var(--accent)]"
+                          disabled={!inviteRfqId}
+                          checked={selectedVendorIds.includes(v.id)}
+                          onChange={() => toggleVendor(v.id)}
+                        />
+                        <span className="text-sm font-medium text-ink">
+                          {v.displayName}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <button
                 type="button"
                 disabled={
-                  !rfqId ||
-                  !vendorId ||
-                  quoteItems.some(
-                    (i: any) => !prices[i.id] || Number(prices[i.id]) < 0,
-                  ) ||
-                  createQuote.isPending
+                  !inviteRfqId || !selectedVendorIds.length || invite.isPending
                 }
-                className="pf-btn pf-btn-primary mt-3 w-full"
-                onClick={() => createQuote.mutate()}
+                className="pf-btn pf-btn-primary"
+                onClick={() => invite.mutate()}
               >
-                {createQuote.isPending ? 'Recording…' : 'Record quotation'}
+                {invite.isPending ? 'Inviting…' : 'Invite selected suppliers'}
               </button>
-            </>
+
+              {invite.error ? (
+                <ErrorNotice message={invite.error.message} />
+              ) : null}
+            </div>
           ) : (
-            <div className="mt-4 rounded-[8px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-[12px] text-[#64748B]">
-              Choose an open RFQ and invited supplier to load its line items.
+            <div className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="pf-field">
+                  <span>Open RFQ</span>
+                  <select
+                    className="pf-input"
+                    value={rfqId}
+                    onChange={(e) => {
+                      setRfqId(e.target.value);
+                      setVendorId('');
+                      const r = rows.find((x: any) => x.id === e.target.value);
+                      setQuoteItems(r?.items ?? []);
+                      setPrices({});
+                    }}
+                  >
+                    <option value="">Select open RFQ…</option>
+                    {openOptions.map((r: any) => (
+                      <option key={r.id} value={r.id}>
+                        {r.number} · {r.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="pf-field">
+                  <span>Invited supplier</span>
+                  <select
+                    className="pf-input"
+                    value={vendorId}
+                    onChange={(e) => setVendorId(e.target.value)}
+                  >
+                    <option value="">Select invited supplier…</option>
+                    {invited.map((i: any) => (
+                      <option key={i.vendorId} value={i.vendorId}>
+                        {i.vendor.displayName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              {quoteItems.length ? (
+                <>
+                  <div className="space-y-2">
+                    {quoteItems.map((i: any) => (
+                      <div
+                        key={i.id}
+                        className="grid gap-2 border-b border-line-subtle pb-3 md:grid-cols-[1fr_100px_180px] md:items-end"
+                      >
+                        <div>
+                          <div className="text-sm font-medium text-ink">
+                            {i.description}
+                          </div>
+                          <div className="pf-num text-xs text-ink-tertiary">
+                            {Number(i.quantity)} {i.unit}
+                          </div>
+                        </div>
+                        <label className="pf-field">
+                          <span>Qty</span>
+                          <input
+                            className="pf-input pf-num"
+                            value={Number(i.quantity)}
+                            readOnly
+                          />
+                        </label>
+                        <label className="pf-field">
+                          <span>Unit price (IDR)</span>
+                          <input
+                            className="pf-input pf-num"
+                            type="number"
+                            min="0"
+                            step="1"
+                            placeholder="0"
+                            value={prices[i.id] ?? ''}
+                            onChange={(e) =>
+                              setPrices({ ...prices, [i.id]: e.target.value })
+                            }
+                          />
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <label className="pf-field">
+                      <span>Quote reference #</span>
+                      <input
+                        className="pf-input pf-mono"
+                        value={referenceNumber}
+                        onChange={(e) => setReferenceNumber(e.target.value)}
+                        placeholder="QT-2026-..."
+                      />
+                    </label>
+                    <label className="pf-field">
+                      <span>Valid until</span>
+                      <input
+                        className="pf-input pf-num"
+                        type="date"
+                        min={new Date().toISOString().slice(0, 10)}
+                        value={validUntil}
+                        onChange={(e) => setValidUntil(e.target.value)}
+                      />
+                    </label>
+                    <label className="pf-field">
+                      <span>Lead time (days)</span>
+                      <input
+                        className="pf-input pf-num"
+                        type="number"
+                        min="0"
+                        value={leadTime}
+                        onChange={(e) => setLeadTime(e.target.value)}
+                      />
+                    </label>
+                    <label className="pf-field">
+                      <span>Payment terms</span>
+                      <input
+                        className="pf-input"
+                        value={payment}
+                        onChange={(e) => setPayment(e.target.value)}
+                      />
+                    </label>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={
+                      !rfqId ||
+                      !vendorId ||
+                      quoteItems.some(
+                        (i: any) => !prices[i.id] || Number(prices[i.id]) < 0,
+                      ) ||
+                      createQuote.isPending
+                    }
+                    className="pf-btn pf-btn-primary"
+                    onClick={() => createQuote.mutate()}
+                  >
+                    {createQuote.isPending ? 'Recording…' : 'Record quotation'}
+                  </button>
+                </>
+              ) : (
+                <div className="pf-empty">
+                  <span className="pf-empty-mark" aria-hidden="true">
+                    —
+                  </span>
+                  <p>
+                    Choose an open RFQ and invited supplier to load its line
+                    items.
+                  </p>
+                </div>
+              )}
+
+              {createQuote.error ? (
+                <ErrorNotice message={createQuote.error.message} />
+              ) : null}
             </div>
           )}
+        </div>
+      </section>
 
-          {createQuote.error ? (
-            <div className="mt-3">
-              <ErrorNotice message={createQuote.error.message} />
-            </div>
-          ) : null}
-        </section>
-      </div>
-
-      <section className="mt-5 space-y-4">
+      <section className="mt-5 space-y-5">
         {!rows.length ? (
           <EmptyNotice>No sourcing events yet.</EmptyNotice>
         ) : (
           rows.map((r: any) => (
             <div key={r.id} className="pf-panel overflow-hidden">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EEF2F6] px-5 py-4">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line-subtle px-5 py-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="pf-mono text-[12px] font-semibold text-[#64748B]">
+                    <span className="pf-mono text-xs font-semibold text-ink-tertiary">
                       {r.number}
                     </span>
                     <StatusBadge value={r.status} />
                   </div>
-                  <h2 className="mt-1 text-[16px] font-semibold tracking-[-0.015em] text-[#0F172A]">
+                  <h2 className="mt-1 text-md font-semibold tracking-[-0.015em] text-ink">
                     {r.title}
                   </h2>
-                  <p className="pf-num mt-0.5 text-[12px] text-[#64748B]">
+                  <p className="pf-num mt-0.5 text-xs text-ink-tertiary">
                     Source request: {r.purchaseRequest?.title ?? '—'} · deadline{' '}
                     {formatDate(r.responseDeadline)}
                   </p>
                 </div>
 
                 {r.selectedQuoteId ? (
-                  <Link href="/orders" className="pf-btn pf-btn-primary">
+                  <Link href="/orders" className="pf-btn">
                     <span>Continue to purchase order</span>
-                    <ArrowUpRightIcon size={13} />
+                    <ChevronRightIcon size={14} />
                   </Link>
                 ) : null}
               </div>
@@ -452,21 +493,21 @@ export default function RfqsPage() {
               <div className="grid gap-5 p-5 lg:grid-cols-[.75fr_1.25fr]">
                 <div>
                   <div className="pf-label">Invited suppliers</div>
-                  <div className="mt-3 space-y-2">
+                  <div className="mt-3 divide-y divide-line-subtle border-y border-line-subtle">
                     {r.invitations?.length ? (
                       r.invitations.map((i: any) => (
                         <div
                           key={i.id}
-                          className="flex items-center justify-between gap-3 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5"
+                          className="flex items-center justify-between gap-3 py-2.5"
                         >
-                          <div className="text-[12.5px] font-medium text-[#0F172A]">
+                          <div className="text-sm font-medium text-ink">
                             {i.vendor.displayName}
                           </div>
                           <StatusBadge value={i.status} />
                         </div>
                       ))
                     ) : (
-                      <div className="text-[12px] text-[#64748B]">
+                      <div className="py-3 text-sm text-ink-tertiary">
                         No suppliers invited.
                       </div>
                     )}
@@ -492,14 +533,14 @@ export default function RfqsPage() {
                           {r.quotes.map((q: any) => (
                             <tr key={q.id}>
                               <Td>
-                                <div className="font-semibold text-[#0F172A]">
+                                <div className="font-semibold text-ink">
                                   {q.vendor.displayName}
                                 </div>
-                                <div className="pf-mono mt-0.5 text-[11px] text-[#64748B]">
+                                <div className="pf-mono mt-0.5 text-xs text-ink-tertiary">
                                   {q.referenceNumber}
                                 </div>
                               </Td>
-                              <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#0F172A]">
+                              <Td className="pf-num whitespace-nowrap text-right font-semibold text-ink">
                                 {formatCurrency(q.totalCents)}
                               </Td>
                               <Td className="pf-num whitespace-nowrap text-right">
@@ -523,8 +564,8 @@ export default function RfqsPage() {
                                       })
                                     }
                                   >
-                                    <CheckIcon size={12} />
-                                    <span>Select</span>
+                                    <CheckIcon size={13} />
+                                    <span>Award</span>
                                   </button>
                                 ) : (
                                   <StatusBadge value={q.status} />
@@ -536,8 +577,10 @@ export default function RfqsPage() {
                       </Table>
                     </div>
                   ) : (
-                    <div className="mt-3 rounded-[8px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 text-[12px] text-[#64748B]">
-                      No quotations recorded for this event yet.
+                    <div className="mt-3">
+                      <EmptyNotice>
+                        No quotations recorded for this event yet.
+                      </EmptyNotice>
                     </div>
                   )}
                 </div>

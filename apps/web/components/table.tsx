@@ -1,12 +1,16 @@
 export function Table({
   children,
   className = '',
+  flat = false,
 }: {
   children: React.ReactNode;
   className?: string;
+  flat?: boolean;
 }) {
   return (
-    <div className={`pf-table-wrap ${className}`.trim()}>
+    <div
+      className={`pf-table-wrap ${flat ? 'pf-table-flat' : ''} ${className}`.trim()}
+    >
       <table className="pf-table">{children}</table>
     </div>
   );

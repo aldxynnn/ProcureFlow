@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React from 'react';
 
 export function BrandMark({
   size = 32,
@@ -9,14 +9,8 @@ export function BrandMark({
   inverted?: boolean;
   className?: string;
 }) {
-  const gradId = useId().replace(/:/g, '');
-  const tileFill = inverted ? '#FFFFFF' : `url(#pf-cobalt-${gradId})`;
-  const tileStroke = inverted ? '#E2E8F0' : '#1D4ED8';
-  const railPrimary = inverted ? '#2563EB' : '#FFFFFF';
-  const railSecondary = inverted ? '#3B82F6' : '#FFFFFF';
-  const railAccent = inverted ? '#93C5FD' : '#BFDBFE';
-  const chevronStroke = inverted ? '#1D4ED8' : '#DBEAFE';
-  const nodeFill = inverted ? '#2563EB' : '#FFFFFF';
+  const primaryFill = inverted ? 'var(--on-accent)' : 'var(--ink-primary)';
+  const accentFill = 'var(--accent)';
 
   return (
     <svg
@@ -28,66 +22,24 @@ export function BrandMark({
       aria-hidden="true"
       className={className}
     >
-      {!inverted ? (
-        <defs>
-          <linearGradient
-            id={`pf-cobalt-${gradId}`}
-            x1="1"
-            y1="1"
-            x2="31"
-            y2="31"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#2563EB" />
-            <stop offset="100%" stopColor="#1D4ED8" />
-          </linearGradient>
-        </defs>
-      ) : null}
-      <rect
-        x="1"
-        y="1"
-        width="30"
-        height="30"
-        rx="8"
-        fill={tileFill}
-        stroke={tileStroke}
-        strokeWidth="1"
-      />
-      {/* Three precision reconciliation rails: PO, GRN, Invoice */}
-      <rect
-        x="7"
-        y="8.5"
-        width="11.5"
-        height="2.75"
-        rx="1.375"
-        fill={railPrimary}
-      />
-      <rect
-        x="7"
-        y="14.625"
-        width="14.5"
-        height="2.75"
-        rx="1.375"
-        fill={railSecondary}
-        fillOpacity="0.9"
-      />
-      <rect
-        x="7"
-        y="20.75"
-        width="9.5"
-        height="2.75"
-        rx="1.375"
-        fill={railAccent}
-      />
-      {/* Verified 3-way convergence chevron & alignment node */}
+      {/* Geometric architectural ribbon mark inspired by Quantix precision telemetry */}
       <path
-        d="M20.5 9.2L25 16L20.5 22.8"
-        stroke={chevronStroke}
-        strokeWidth="2.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M5 7C5 5.89543 5.89543 5 7 5H13.5C15.433 5 17 6.567 17 8.5V15H10.5C7.46243 15 5 12.5376 5 9.5V7Z"
+        fill={primaryFill}
       />
-      <circle cx="21.5" cy="10" r="1.35" fill={nodeFill} />
+      <path
+        d="M15 17H21.5C24.5376 17 27 19.4624 27 22.5V25C27 26.1046 26.1046 27 25 27H18.5C16.567 27 15 25.433 15 23.5V17Z"
+        fill={primaryFill}
+      />
+      <path
+        d="M17 5H24C25.6569 5 27 6.34315 27 8V13.5C27 14.3284 26.3284 15 25.5 15H19.5C18.1193 15 17 13.8807 17 12.5V5Z"
+        fill={accentFill}
+      />
+      <path
+        d="M5 18.5C5 17.6716 5.67157 17 6.5 17H12.5C13.8807 17 15 18.1193 15 19.5V27H8C6.34315 27 5 25.6569 5 24V18.5Z"
+        fill={primaryFill}
+        fillOpacity="0.32"
+      />
     </svg>
   );
 }
@@ -103,14 +55,12 @@ export function BrandLogo({
   showTagline?: boolean;
   className?: string;
 }) {
-  const iconSize = size === 'sm' ? 28 : 34;
+  const iconSize = size === 'sm' ? 28 : 32;
 
   return (
     <div className={`pf-brand-lockup ${className}`.trim()}>
       <div
-        className={
-          size === 'sm' ? 'pf-sidebar-brand-logo' : 'pf-brand-logo'
-        }
+        className={size === 'sm' ? 'pf-sidebar-brand-logo' : 'pf-brand-logo'}
       >
         <BrandMark size={iconSize} inverted={inverted} />
       </div>

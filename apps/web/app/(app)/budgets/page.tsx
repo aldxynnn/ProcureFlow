@@ -6,7 +6,7 @@ import { api } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { PageHeader } from '../../../components/page-header';
 import { EmptyNotice, ErrorNotice } from '../../../components/notice';
-import { PlusIcon, WalletIcon } from '../../../components/icons';
+import { PlusIcon, WalletIcon, XIcon } from '../../../components/icons';
 import { formatCurrency } from '../../../lib/format';
 
 export default function BudgetsPage() {
@@ -23,6 +23,7 @@ export default function BudgetsPage() {
     queryFn: api.organization,
   });
 
+  const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [amount, setAmount] = useState('');
@@ -40,6 +41,7 @@ export default function BudgetsPage() {
       setName('');
       setAmount('');
       setDepartmentId('');
+      setShowForm(false);
       await qc.invalidateQueries({ queryKey: ['budgets'] });
     },
   });
@@ -80,74 +82,104 @@ export default function BudgetsPage() {
       <PageHeader
         eyebrow="Master data · Spend Control"
         title="Budgets"
-        description="Operational allocations tracking committed purchase orders and verified invoice spend under PostgreSQL row locks."
+        description="Track fiscal allocations across open purchase order commitments and verified invoice spend."
+        action={
+          canCreate ? (
+            <button
+              type="button"
+              className="pf-btn pf-btn-primary"
+              aria-expanded={showForm}
+              onClick={() => setShowForm((v) => !v)}
+            >
+              {showForm ? <XIcon size={14} /> : <PlusIcon size={14} />}
+              <span>{showForm ? 'Close form' : 'New budget'}</span>
+            </button>
+          ) : null
+        }
       />
 
-      {canCreate ? (
+      {canCreate && showForm ? (
         <section className="pf-panel mb-5 p-5">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-3 border-b border-line-subtle pb-3.5">
             <div>
               <h2 className="pf-card-title">Create budget</h2>
               <p className="pf-card-subtitle">
                 Define a fiscal allocation before purchase orders commit funds.
               </p>
             </div>
-            <span className="pf-step-dot">
-              <PlusIcon size={13} />
-            </span>
+            <button
+              type="button"
+              className="pf-icon-btn"
+              aria-label="Close create budget panel"
+              onClick={() => setShowForm(false)}
+            >
+              <XIcon size={15} />
+            </button>
           </div>
 
           <form
-            className="mt-4 grid gap-3 md:grid-cols-[1.5fr_.6fr_1fr_1fr_auto]"
+            className="mt-4 grid gap-3 md:grid-cols-[1.5fr_.65fr_1fr_1fr_auto] md:items-end"
             onSubmit={(e: FormEvent) => {
               e.preventDefault();
               create.mutate();
             }}
           >
-            <input
-              required
-              className="pf-input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="FY operating budget"
-            />
-            <input
-              required
-              className="pf-input pf-num"
-              type="number"
-              min={2000}
-              max={2200}
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
-            />
-            <input
-              required
-              className="pf-input pf-num"
-              type="number"
-              min="0"
-              step="0.01"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="Allocated IDR"
-            />
-            <select
-              className="pf-input"
-              value={departmentId}
-              onChange={(e) => setDepartmentId(e.target.value)}
-            >
-              <option value="">Organization-wide</option>
-              {org.data?.departments?.map((d: any) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
+            <label className="pf-field">
+              <span>Budget name</span>
+              <input
+                required
+                className="pf-input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="FY operating budget"
+              />
+            </label>
+            <label className="pf-field">
+              <span>Fiscal year</span>
+              <input
+                required
+                className="pf-input pf-num"
+                type="number"
+                min={2000}
+                max={2200}
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+              />
+            </label>
+            <label className="pf-field">
+              <span>Allocated amount (IDR)</span>
+              <input
+                required
+                className="pf-input pf-num"
+                type="number"
+                min="0"
+                step="0.01"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="500000000"
+              />
+            </label>
+            <label className="pf-field">
+              <span>Department scope</span>
+              <select
+                className="pf-input"
+                value={departmentId}
+                onChange={(e) => setDepartmentId(e.target.value)}
+              >
+                <option value="">Organization-wide</option>
+                {org.data?.departments?.map((d: any) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button
               type="submit"
               className="pf-btn pf-btn-primary"
               disabled={!name.trim() || !amount || create.isPending}
             >
-              {create.isPending ? 'Creating…' : 'Create'}
+              {create.isPending ? 'Creating…' : 'Create budget'}
             </button>
           </form>
 
@@ -167,14 +199,14 @@ export default function BudgetsPage() {
         </div>
         <div className="pf-metric-cell">
           <div className="pf-metric-label">Committed</div>
-          <div className="pf-metric-value text-[#B45309]">
+          <div className="pf-metric-value text-warning">
             {formatCurrency(committed)}
           </div>
           <div className="pf-metric-note">Active PO commitments</div>
         </div>
         <div className="pf-metric-cell">
           <div className="pf-metric-label">Verified</div>
-          <div className="pf-metric-value text-[#2563EB]">
+          <div className="pf-metric-value text-accent">
             {formatCurrency(verified)}
           </div>
           <div className="pf-metric-note">Approved invoice spend</div>
@@ -191,22 +223,22 @@ export default function BudgetsPage() {
           <div>
             <h2 className="pf-card-title">Portfolio utilization</h2>
             <p className="pf-card-subtitle">
-              Verified invoice spend (cobalt) plus open PO commitments
-              (amber) against total allocation.
+              Verified invoice spend plus open PO commitments against total
+              fiscal allocation.
             </p>
           </div>
-          <div className="pf-num text-[20px] font-semibold tracking-[-0.025em] text-[#0F172A]">
+          <div className="pf-num text-lg font-semibold tracking-[-0.025em] text-ink">
             {pct}%
           </div>
         </div>
 
-        <div className="mt-3.5 flex h-2.5 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
+        <div className="pf-bar-track mt-3.5">
           <span
-            className="h-full bg-[#2563EB]"
+            className="h-full bg-accent"
             style={{ width: `${verifiedPortfolioPct}%` }}
           />
           <span
-            className="h-full bg-[#F59E0B]"
+            className="h-full bg-commit"
             style={{ width: `${committedPortfolioPct}%` }}
           />
         </div>
@@ -217,10 +249,10 @@ export default function BudgetsPage() {
       ) : q.isLoading ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="pf-panel p-5">
-            <div className="pf-skeleton h-32 rounded" />
+            <div className="pf-skeleton h-32" />
           </div>
           <div className="pf-panel p-5">
-            <div className="pf-skeleton h-32 rounded" />
+            <div className="pf-skeleton h-32" />
           </div>
         </div>
       ) : !rows.length ? (
@@ -250,53 +282,53 @@ export default function BudgetsPage() {
                         : ' · Organization-wide'}
                     </p>
                   </div>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
-                    <WalletIcon size={14} />
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-line bg-subtle text-ink-secondary">
+                    <WalletIcon size={15} />
                   </span>
                 </div>
 
                 <div className="mt-5 flex items-end justify-between gap-4">
                   <div>
-                    <div className="pf-num text-[22px] font-semibold tracking-[-0.03em] text-[#0F172A]">
+                    <div className="pf-num text-xl font-semibold tracking-[-0.025em] text-ink">
                       {formatCurrency(budgetAvailable)}
                     </div>
-                    <div className="pf-num mt-0.5 text-[12px] text-[#64748B]">
+                    <div className="pf-num mt-0.5 text-xs text-ink-tertiary">
                       available of {formatCurrency(a)}
                     </div>
                   </div>
 
-                  <span className="pf-num rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[12px] font-semibold text-[#0F172A]">
+                  <span className="pf-mono rounded-sm border border-line bg-subtle px-2 py-0.5 text-xs font-semibold text-ink">
                     {budgetPercentage}% used
                   </span>
                 </div>
 
-                <div className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
+                <div className="pf-bar-track mt-3">
                   <span
-                    className="h-full bg-[#2563EB]"
+                    className="h-full bg-accent"
                     style={{ width: `${vPct}%` }}
                   />
                   <span
-                    className="h-full bg-[#F59E0B]"
+                    className="h-full bg-commit"
                     style={{ width: `${cPct}%` }}
                   />
                 </div>
 
-                <div className="pf-num mt-4 grid grid-cols-3 gap-3 border-t border-[#EEF2F6] pt-3.5 text-[12px]">
+                <div className="pf-num mt-4 grid grid-cols-3 gap-3 border-t border-line-subtle pt-3.5 text-xs">
                   <div>
                     <div className="pf-label">Committed</div>
-                    <div className="mt-1 font-semibold text-[#B45309]">
+                    <div className="mt-1 font-semibold text-warning">
                       {formatCurrency(c)}
                     </div>
                   </div>
                   <div>
                     <div className="pf-label">Verified</div>
-                    <div className="mt-1 font-semibold text-[#2563EB]">
+                    <div className="mt-1 font-semibold text-accent">
                       {formatCurrency(v)}
                     </div>
                   </div>
                   <div className="text-right">
                     <div className="pf-label">Available</div>
-                    <div className="mt-1 font-semibold text-[#0F172A]">
+                    <div className="mt-1 font-semibold text-ink">
                       {formatCurrency(budgetAvailable)}
                     </div>
                   </div>

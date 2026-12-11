@@ -5,13 +5,20 @@ import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../../../lib/auth';
 import { api } from '../../../../lib/api';
-import { formatCurrency, formatDate, formatDateTime } from '../../../../lib/format';
+import {
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+} from '../../../../lib/format';
 import { PageHeader } from '../../../../components/page-header';
 import { StatusBadge } from '../../../../components/badge';
 import { Table, Th, Td } from '../../../../components/table';
 import { ErrorNotice } from '../../../../components/notice';
 import { AttachmentPanel } from '../../../../components/attachment-panel';
-import { ArrowUpRightIcon, ShoppingCartIcon } from '../../../../components/icons';
+import {
+  ChevronRightIcon,
+  ShoppingCartIcon,
+} from '../../../../components/icons';
 
 export default function OrderDetailPage() {
   const params = useParams<{ id: string }>();
@@ -64,15 +71,15 @@ export default function OrderDetailPage() {
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_380px]">
         <section className="pf-panel min-w-0 overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEFEA] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-5 py-4">
             <div>
               <div className="pf-card-title">Ordered line items</div>
               <div className="pf-card-subtitle">{po.vendor.displayName}</div>
             </div>
-            <ShoppingCartIcon size={16} className="text-[#6E737A]" />
+            <ShoppingCartIcon size={16} className="text-ink-tertiary" />
           </div>
 
-          <Table className="rounded-none border-0">
+          <Table flat>
             <thead>
               <tr>
                 <Th>Description</Th>
@@ -86,10 +93,10 @@ export default function OrderDetailPage() {
               {po.items.map((item: any) => (
                 <tr key={item.id}>
                   <Td>
-                    <div className="font-semibold text-[#111315]">
+                    <div className="font-semibold text-ink">
                       {item.description}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[#6E737A]">
+                    <div className="mt-0.5 text-xs text-ink-tertiary">
                       {item.unit}
                     </div>
                   </Td>
@@ -102,7 +109,7 @@ export default function OrderDetailPage() {
                   <Td className="pf-num whitespace-nowrap text-right">
                     {formatCurrency(item.unitPriceCents)}
                   </Td>
-                  <Td className="pf-num whitespace-nowrap text-right font-semibold text-[#111315]">
+                  <Td className="pf-num whitespace-nowrap text-right font-semibold text-ink">
                     {formatCurrency(
                       Math.round(
                         Number(item.quantityOrdered) *
@@ -119,30 +126,30 @@ export default function OrderDetailPage() {
         <aside className="min-w-0 space-y-5">
           <section className="pf-panel p-5">
             <h2 className="pf-card-title">Control timeline</h2>
-            <div className="mt-4 space-y-3 text-[12.5px]">
+            <div className="mt-4 space-y-3 text-sm">
               <div className="flex justify-between gap-3">
-                <span className="text-[#6E737A]">Created</span>
-                <strong className="pf-num text-[#111315]">
+                <span className="text-ink-tertiary">Created</span>
+                <strong className="pf-num text-ink">
                   {formatDateTime(po.createdAt)}
                 </strong>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-[#6E737A]">Approved</span>
-                <strong className="pf-num text-right text-[#111315]">
+                <span className="text-ink-tertiary">Approved</span>
+                <strong className="pf-num text-right text-ink">
                   {po.approvedBy?.name
                     ? `${po.approvedBy.name} · ${formatDateTime(po.approvedAt)}`
                     : 'Pending'}
                 </strong>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-[#6E737A]">Issued</span>
-                <strong className="pf-num text-[#111315]">
+                <span className="text-ink-tertiary">Issued</span>
+                <strong className="pf-num text-ink">
                   {formatDateTime(po.issuedAt)}
                 </strong>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-[#6E737A]">Closed</span>
-                <strong className="pf-num text-[#111315]">
+                <span className="text-ink-tertiary">Closed</span>
+                <strong className="pf-num text-ink">
                   {formatDateTime(po.closedAt)}
                 </strong>
               </div>
@@ -161,7 +168,7 @@ export default function OrderDetailPage() {
 
           <section className="pf-panel-soft p-4">
             <div className="pf-label">Commercial source</div>
-            <p className="mt-1.5 text-[12px] leading-[1.5] text-[#4A4F55]">
+            <p className="mt-1.5 text-sm text-ink-secondary">
               Generated from the awarded supplier quotation in the sourcing
               workbench.
             </p>
@@ -172,7 +179,7 @@ export default function OrderDetailPage() {
                 className="pf-link mt-2.5 inline-flex items-center gap-1"
               >
                 <span>Open purchase request</span>
-                <ArrowUpRightIcon size={12} />
+                <ChevronRightIcon size={14} />
               </Link>
             ) : null}
           </section>

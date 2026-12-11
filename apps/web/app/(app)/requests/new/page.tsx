@@ -8,11 +8,7 @@ import { api } from '../../../../lib/api';
 import { useAuth } from '../../../../lib/auth';
 import { PageHeader } from '../../../../components/page-header';
 import { ErrorNotice } from '../../../../components/notice';
-import {
-  ArrowUpRightIcon,
-  PlusIcon,
-  XIcon,
-} from '../../../../components/icons';
+import { PlusIcon, XIcon } from '../../../../components/icons';
 import { formatCurrency } from '../../../../lib/format';
 
 const emptyItem = {
@@ -124,14 +120,14 @@ export default function NewRequestPage() {
         }}
       >
         <section className="pf-panel p-5 md:p-6">
-          <div className="flex items-start justify-between gap-3 border-b border-[#EEF2F6] pb-4">
+          <div className="flex items-start justify-between gap-3 border-b border-line-subtle pb-4">
             <div>
               <h2 className="pf-card-title">Request context</h2>
               <p className="pf-card-subtitle">
                 Department ownership, budget allocation, and business case.
               </p>
             </div>
-            <span className="pf-step-dot pf-mono">01</span>
+            <span className="pf-step-index">01</span>
           </div>
 
           <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -170,7 +166,7 @@ export default function NewRequestPage() {
             </label>
 
             <label className="pf-field">
-              <span>Budget</span>
+              <span>Budget (optional)</span>
               <select
                 className="pf-input"
                 value={budgetId}
@@ -187,7 +183,7 @@ export default function NewRequestPage() {
             </label>
 
             <label className="pf-field">
-              <span>Needed by</span>
+              <span>Needed by (optional)</span>
               <input
                 className="pf-input pf-num"
                 type="date"
@@ -210,8 +206,8 @@ export default function NewRequestPage() {
           </div>
         </section>
 
-        <section className="pf-panel mt-4 p-5 md:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EEF2F6] pb-4">
+        <section className="pf-panel mt-5 p-5 md:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line-subtle pb-4">
             <div>
               <h2 className="pf-card-title">Requested items</h2>
               <p className="pf-card-subtitle">
@@ -221,19 +217,19 @@ export default function NewRequestPage() {
 
             <div className="text-right">
               <div className="pf-label">Estimated value</div>
-              <div className="pf-num mt-1 text-[20px] font-semibold tracking-[-0.03em] text-[#0F172A]">
+              <div className="pf-num mt-1 text-lg font-semibold tracking-[-0.025em] text-ink">
                 {formatCurrency(total * 100)}
               </div>
             </div>
           </div>
 
-          <div className="mt-5 space-y-3">
+          <div className="mt-4 divide-y divide-line-subtle">
             {items.map((item, index) => (
               <div
                 key={index}
-                className="flex flex-col gap-3 rounded-[9px] border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:flex-row sm:items-start"
+                className="flex flex-col gap-3 py-4 first:pt-1 sm:flex-row sm:items-start"
               >
-                <div className="pf-step-dot pf-mono">
+                <div className="pf-step-index">
                   {String(index + 1).padStart(2, '0')}
                 </div>
 
@@ -293,20 +289,20 @@ export default function NewRequestPage() {
                       }
                       placeholder="0"
                     />
-                    <span className="mt-0.5 text-[11px] font-normal text-[#64748B]">
+                    <span className="mt-0.5 text-xs font-normal text-ink-tertiary">
                       Whole IDR unit price.
                     </span>
                   </label>
 
                   <label className="pf-field">
-                    <span>Item notes</span>
+                    <span>Item notes (optional)</span>
                     <input
                       className="pf-input"
                       value={item.notes}
                       onChange={(e) =>
                         updateItem(index, 'notes', e.target.value)
                       }
-                      placeholder="Optional specifications…"
+                      placeholder="Specifications or part numbers…"
                     />
                   </label>
                 </div>
@@ -320,7 +316,7 @@ export default function NewRequestPage() {
                     }
                     aria-label="Remove item"
                   >
-                    <XIcon size={14} />
+                    <XIcon size={15} />
                   </button>
                 ) : null}
               </div>
@@ -329,10 +325,10 @@ export default function NewRequestPage() {
 
           <button
             type="button"
-            className="pf-btn mt-4"
+            className="pf-btn mt-3"
             onClick={() => setItems((xs) => [...xs, { ...emptyItem }])}
           >
-            <PlusIcon size={13} />
+            <PlusIcon size={14} />
             <span>Add another item</span>
           </button>
         </section>
@@ -344,7 +340,7 @@ export default function NewRequestPage() {
         ) : null}
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-[12px] text-[#64748B]">
+          <div className="text-xs text-ink-tertiary">
             Supporting documents can be attached after the request is created.
           </div>
 
@@ -358,14 +354,9 @@ export default function NewRequestPage() {
               className="pf-btn pf-btn-primary"
               disabled={!ready || create.isPending}
             >
-              {create.isPending ? (
-                'Creating request…'
-              ) : (
-                <>
-                  <span>Create request</span>
-                  <ArrowUpRightIcon size={13} />
-                </>
-              )}
+              <span>
+                {create.isPending ? 'Creating request…' : 'Create request'}
+              </span>
             </button>
           </div>
         </div>

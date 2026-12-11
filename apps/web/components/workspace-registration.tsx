@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
-import { AlertTriangleIcon, ShieldIcon } from './icons';
+import { AlertTriangleIcon } from './icons';
 import { BrandLogo } from './brand-logo';
+import { ThemeToggle } from './theme-toggle';
 
 function deriveSlug(value: string): string {
   return value
@@ -50,6 +51,7 @@ export function WorkspaceRegistration() {
 
   const [includeSampleData, setIncludeSampleData] = useState(false);
 
+  const [submittedAttempt, setSubmittedAttempt] = useState(false);
   const [error, setError] = useState('');
   const [apiWarning, setApiWarning] = useState('');
   const [busy, setBusy] = useState(false);
@@ -86,7 +88,7 @@ export function WorkspaceRegistration() {
       .catch(() => {
         if (!active) return;
         setApiWarning(
-          'The API server is waking up or unreachable right now. You can fill out the form and wait a moment before submitting.',
+          'API server is currently unreachable. You can fill out the fields and submit once it is online.',
         );
       });
     return () => {
@@ -108,17 +110,16 @@ export function WorkspaceRegistration() {
     return (
       <main className="pf-auth-backdrop flex flex-col items-center justify-center px-4 py-4 sm:px-6">
         <div className="w-full max-w-[420px]">
-          <div className="mb-4 flex justify-center">
+          <div className="mb-4 flex items-center justify-between gap-3">
             <BrandLogo size="md" showTagline={false} />
+            <ThemeToggle compact />
           </div>
-          <div className="pf-auth-card text-center">
-            <div className="text-[11.5px] font-medium text-[#64748B]">
-              Registration disabled
-            </div>
-            <h1 className="mt-1 text-[20px] font-semibold tracking-[-0.025em] text-[#0F172A]">
+          <div className="pf-auth-card">
+            <div className="pf-eyebrow">Registration closed</div>
+            <h1 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-ink">
               This workspace is invite-only.
             </h1>
-            <p className="mt-2 text-[12.5px] leading-[1.55] text-[#475569]">
+            <p className="mt-2 text-sm text-ink-secondary">
               Public workspace creation has been disabled by the administrator.
               Sign in with an existing organization account to continue.
             </p>
@@ -135,7 +136,15 @@ export function WorkspaceRegistration() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!valid || busy) return;
+    setSubmittedAttempt(true);
+    if (!valid || busy) {
+      if (!valid) {
+        setError(
+          'Complete all required fields: organization, valid email, department code (2–12 chars), and a password of at least 8 characters.',
+        );
+      }
+      return;
+    }
 
     setBusy(true);
     setError('');
@@ -157,8 +166,12 @@ export function WorkspaceRegistration() {
 
       router.replace('/dashboard');
     } catch (cause) {
+      const msg =
+        cause instanceof Error ? cause.message : 'Workspace creation failed';
       setError(
-        cause instanceof Error ? cause.message : 'Workspace creation failed',
+        /failed to fetch|networkerror/i.test(msg)
+          ? 'Could not reach the API server. Start the backend service and try again.'
+          : msg,
       );
     } finally {
       setBusy(false);
@@ -166,33 +179,36 @@ export function WorkspaceRegistration() {
   }
 
   return (
-    <main className="pf-auth-backdrop flex flex-col items-center justify-center px-4 py-4 sm:px-6">
-      <div className="w-full max-w-[460px]">
-        <div className="mb-3.5 flex justify-center">
+    <main className="pf-auth-backdrop flex flex-col items-center justify-center px-4 py-3 sm:px-6">
+      <div className="w-full max-w-[476px]">
+        <div className="mb-3 flex items-center justify-between gap-3">
           <Link href="/" className="inline-flex items-center">
             <BrandLogo size="sm" showTagline={false} />
           </Link>
+          <ThemeToggle compact />
         </div>
 
         <form
-          className="pf-auth-card !px-5 !py-5 sm:!px-7 sm:!py-5"
+          className="pf-auth-card"
           onSubmit={submit}
+          noValidate
         >
-          <div className="text-center">
-            <h1 className="text-[19px] font-semibold leading-[1.25] tracking-[-0.025em] text-[#0F172A]">
+          <div>
+            <h1 className="text-lg font-semibold tracking-[-0.02em] text-ink">
               {isFirstRun
                 ? 'Create your first workspace'
                 : 'Create your workspace'}
             </h1>
-            <p className="mt-0.5 text-[12px] text-[#64748B]">
-              Set up your organization, admin account, and initial department
+            <p className="mt-0.5 text-sm text-ink-secondary">
+              Configure your organization, administrator account, and initial
+              department.
             </p>
           </div>
 
           {apiWarning ? (
-            <div className="pf-notice pf-notice-info mt-3 !px-3 !py-2 text-[11.5px]">
+            <div className="pf-notice pf-notice-info mt-3 py-2 text-xs">
               <div>
-                <strong>Connecting to API server</strong>
+                <strong>API server offline</strong>
                 <p>{apiWarning}</p>
               </div>
             </div>
@@ -200,12 +216,19 @@ export function WorkspaceRegistration() {
 
           <div className="mt-3.5 space-y-2.5">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <label className="pf-field !gap-1">
+              <label className="pf-field">
                 <span>Organization name</span>
                 <input
                   required
                   minLength={2}
-                  className="pf-input h-[36px] py-0"
+                  aria-invalid={
+                    submittedAttempt && organizationName.trim().length < 2
+                  }
+                  className={`pf-input ${
+                    submittedAttempt && organizationName.trim().length < 2
+                      ? 'pf-input-invalid'
+                      : ''
+                  }`}
                   value={organizationName}
                   onChange={(event) => {
                     const nextName = event.target.value;
@@ -214,16 +237,21 @@ export function WorkspaceRegistration() {
                       setOrganizationSlug(deriveSlug(nextName));
                     }
                   }}
-                  placeholder="Acme Manufacturing"
+                  placeholder="PT Surya Karya Manufaktur"
                 />
               </label>
 
-              <label className="pf-field !gap-1">
+              <label className="pf-field">
                 <span>Workspace slug</span>
                 <input
                   required
-                  className={`pf-input pf-mono h-[36px] py-0 text-[12.5px] ${
-                    organizationSlug && !slugValid ? '!border-[#DC2626]' : ''
+                  aria-invalid={
+                    Boolean((organizationSlug || submittedAttempt) && !slugValid)
+                  }
+                  className={`pf-input pf-mono text-sm ${
+                    (organizationSlug || submittedAttempt) && !slugValid
+                      ? 'pf-input-invalid'
+                      : ''
                   }`}
                   value={organizationSlug}
                   onChange={(event) => {
@@ -236,47 +264,64 @@ export function WorkspaceRegistration() {
                         .replace(/-+/g, '-'),
                     );
                   }}
-                  placeholder="acme-manufacturing"
+                  placeholder="surya-manufaktur"
                 />
               </label>
             </div>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <label className="pf-field !gap-1">
+              <label className="pf-field">
                 <span>Full name</span>
                 <input
                   required
                   minLength={2}
-                  className="pf-input h-[36px] py-0"
+                  aria-invalid={submittedAttempt && adminName.trim().length < 2}
+                  className={`pf-input ${
+                    submittedAttempt && adminName.trim().length < 2
+                      ? 'pf-input-invalid'
+                      : ''
+                  }`}
                   value={adminName}
                   onChange={(event) => setAdminName(event.target.value)}
-                  placeholder="Alicia Tan"
+                  placeholder="Ratna Wijaya"
                 />
               </label>
 
-              <label className="pf-field !gap-1">
+              <label className="pf-field">
                 <span>Work email</span>
                 <input
                   required
                   type="email"
-                  className={`pf-input h-[36px] py-0 ${
-                    adminEmail && !emailValid ? '!border-[#DC2626]' : ''
+                  aria-invalid={
+                    Boolean((adminEmail || submittedAttempt) && !emailValid)
+                  }
+                  className={`pf-input ${
+                    (adminEmail || submittedAttempt) && !emailValid
+                      ? 'pf-input-invalid'
+                      : ''
                   }`}
                   value={adminEmail}
                   onChange={(event) => setAdminEmail(event.target.value)}
-                  placeholder="admin@company.com"
+                  placeholder="ratna@suryakarya.co.id"
                   autoComplete="email"
                 />
               </label>
             </div>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <label className="pf-field !gap-1">
+              <label className="pf-field">
                 <span>Department name</span>
                 <input
                   required
                   minLength={2}
-                  className="pf-input h-[36px] py-0"
+                  aria-invalid={
+                    submittedAttempt && departmentName.trim().length < 2
+                  }
+                  className={`pf-input ${
+                    submittedAttempt && departmentName.trim().length < 2
+                      ? 'pf-input-invalid'
+                      : ''
+                  }`}
                   value={departmentName}
                   onChange={(event) => {
                     const nextDept = event.target.value;
@@ -285,18 +330,22 @@ export function WorkspaceRegistration() {
                       setDepartmentCode(deriveDepartmentCode(nextDept));
                     }
                   }}
-                  placeholder="Engineering"
+                  placeholder="Finance & Procurement"
                 />
               </label>
 
-              <label className="pf-field !gap-1">
+              <label className="pf-field">
                 <span>Department code</span>
                 <input
                   required
                   maxLength={12}
-                  className={`pf-input pf-mono h-[36px] py-0 text-[12.5px] ${
-                    departmentCode && !departmentCodeValid
-                      ? '!border-[#DC2626]'
+                  aria-invalid={Boolean(
+                    (departmentCode || submittedAttempt) &&
+                      !departmentCodeValid,
+                  )}
+                  className={`pf-input pf-mono text-sm ${
+                    (departmentCode || submittedAttempt) && !departmentCodeValid
+                      ? 'pf-input-invalid'
                       : ''
                   }`}
                   value={departmentCode}
@@ -308,35 +357,38 @@ export function WorkspaceRegistration() {
                         .replace(/[^A-Z0-9_-]/g, ''),
                     );
                   }}
-                  placeholder="ENG"
+                  placeholder="FIN"
                 />
               </label>
             </div>
 
-            <div className="pf-field !gap-1">
-              <div className="flex items-center justify-between text-[12px]">
+            <div className="pf-field">
+              <div className="flex items-center justify-between text-xs">
                 <label
                   htmlFor="pf-register-password"
-                  className="font-medium text-[#0F172A]"
+                  className="font-medium text-ink"
                 >
                   Password
                 </label>
                 <span
-                  className={`pf-num text-[11px] ${
+                  className={`pf-num text-xs ${
                     passwordValid
-                      ? 'font-medium text-[#15803D]'
-                      : 'text-[#64748B]'
+                      ? 'font-medium text-success'
+                      : 'text-ink-tertiary'
                   }`}
                 >
                   {passwordValid ? 'Ready' : `${adminPassword.length}/8+ chars`}
                 </span>
               </div>
-              <input
+                <input
                 id="pf-register-password"
                 required
                 minLength={8}
                 type="password"
-                className="pf-input h-[36px] py-0"
+                aria-invalid={submittedAttempt && !passwordValid}
+                className={`pf-input ${
+                  submittedAttempt && !passwordValid ? 'pf-input-invalid' : ''
+                }`}
                 value={adminPassword}
                 onChange={(event) => setAdminPassword(event.target.value)}
                 placeholder="Minimum 8 characters"
@@ -344,10 +396,10 @@ export function WorkspaceRegistration() {
               />
             </div>
 
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[12px] text-[#475569] transition-colors hover:border-[#CBD5E1]">
+            <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-sm border border-line bg-subtle px-3 py-2 text-xs text-ink-secondary transition-colors hover:border-line-strong">
               <input
                 type="checkbox"
-                className="h-3.5 w-3.5 shrink-0 accent-[#2563EB]"
+                className="h-4 w-4 shrink-0 accent-[var(--accent)]"
                 checked={includeSampleData}
                 onChange={(event) =>
                   setIncludeSampleData(event.target.checked)
@@ -355,17 +407,19 @@ export function WorkspaceRegistration() {
               />
               <span>
                 Load starter sample data{' '}
-                <span className="text-[#64748B]">(5 roles, budgets &amp; PRs)</span>
+                <span className="text-ink-tertiary">
+                  (5 roles, budgets &amp; requests)
+                </span>
               </span>
             </label>
 
             {error ? (
-              <div className="pf-notice pf-notice-error !px-3 !py-2" role="alert">
+              <div className="pf-notice pf-notice-error" role="alert">
                 <AlertTriangleIcon
                   size={15}
-                  className="mt-0.5 shrink-0 text-[#DC2626]"
+                  className="mt-0.5 shrink-0 text-danger"
                 />
-                <div>
+                <div className="min-w-0">
                   <strong>Workspace creation failed</strong>
                   <p>{error}</p>
                 </div>
@@ -374,31 +428,22 @@ export function WorkspaceRegistration() {
 
             <button
               type="submit"
-              disabled={!valid || busy}
-              className="pf-btn pf-btn-primary h-[38px] w-full text-[13px] font-semibold"
+              disabled={busy}
+              className="pf-btn pf-btn-primary w-full font-semibold"
             >
               <span>
                 {busy ? 'Creating workspace…' : 'Create workspace'}
               </span>
-              <span aria-hidden="true">{busy ? '…' : '→'}</span>
             </button>
           </div>
 
-          <div className="mt-3.5 flex items-center justify-center gap-1.5 border-t border-[#EEF2F6] pt-3 text-[12.5px] text-[#64748B]">
+          <div className="mt-3.5 flex items-center justify-between border-t border-line-subtle pt-3 text-sm text-ink-secondary">
             <span>Already have a workspace?</span>
-            <Link
-              href="/"
-              className="font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
-            >
+            <Link href="/" className="pf-link font-semibold">
               Sign in
             </Link>
           </div>
         </form>
-
-        <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-[#94A3B8]">
-          <ShieldIcon size={12} className="text-[#64748B]" />
-          <span>Strict multi-tenant isolation · Append-only audit trail</span>
-        </div>
       </div>
     </main>
   );
