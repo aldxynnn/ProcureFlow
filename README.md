@@ -21,15 +21,15 @@
 
 | Executive Overview & Spend Control | AI 3-Way Match & Anomaly Audit |
 | --- | --- |
-| ![Executive Overview Dashboard](docs/screenshots/dashboard.png)<br />*Bright, airy Cool-Slate executive workspace with unified KPI strip, dual-segment budget utilization bars (`Verified` + `Committed`), and quiet light RBAC sandbox switcher.* | ![AI 3-Way Match and Anomaly Audit](docs/screenshots/ai-three-way-match.png)<br />*High-density exception queue, side-by-side PO ↔ GRN ↔ Invoice line matrix, linear risk meter (`0–100`), anomaly flags, and one-click finance controls.* |
+| ![Executive Overview Dashboard](docs/screenshots/dashboard.png)<br />*Quantix Obsidian & Coral command workspace with smoked-graphite KPI & Action Queue cards, live vendor spend share, matte obsidian budget control table, and interactive invoice audit bar chart.* | ![AI 3-Way Match and Anomaly Audit](docs/screenshots/ai-three-way-match.png)<br />*High-density exception queue, inline PO ↔ GRN ↔ Invoice reconciliation tape, linear risk meter (`0–100`), anomaly flags, and safety-first finance controls.* |
 
 | Multimodal Invoice OCR & AI Audit Copilot | Purchase Orders & Goods Receipt Execution |
 | --- | --- |
-| ![Multimodal Invoice OCR and Audit Copilot](docs/screenshots/ai-ocr-copilot.png)<br />*One-click sample anomaly PDF OCR extraction via `gemini-4-hydrogen` with per-field confidence scores, instant 3-way variance preview, and editable line mapping.* | ![Procurement Workflow and Purchase Orders](docs/screenshots/procurement-workflow.png)<br />*Master-detail PO register and selected order workbench with segregation-of-duties approval, delivery tracking, and partial/full GRN capture.* |
+| ![Multimodal Invoice OCR and Audit Copilot](docs/screenshots/ai-ocr-copilot.png)<br />*One-click sample anomaly PDF OCR extraction via `gemini-4-hydrogen` with per-field confidence scores, instant 3-way variance preview, and editable PO line mapping.* | ![Procurement Workflow and Purchase Orders](docs/screenshots/procurement-workflow.png)<br />*Master-detail PO register and selected order workbench with segregation-of-duties approval, delivery balance tracking, and partial/full GRN capture.* |
 
 | One-Click Demo & Multi-Tenant Sign-In |
 | --- |
-| ![One-Click Demo Login](docs/screenshots/demo-login.png)<br />*Calm, single-viewport Cobalt-and-Slate workspace entry with one-click 5-role live sandbox access and collapsible tenant slug.* |
+| ![One-Click Demo Login](docs/screenshots/demo-login.png)<br />*Single-viewport platinum-and-obsidian sign-in screen with Light/Dark theme toggle, one-click 5-role live sandbox access, and collapsible tenant slug.* |
 
 ---
 
