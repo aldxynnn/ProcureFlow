@@ -1,13 +1,13 @@
 <div align="left">
   <img src="apps/web/public/procureflow-wordmark.svg" alt="ProcureFlow — Procurement & 3-Way Match Control" height="46" />
-  <p><strong>Enterprise multi-tenant Source-to-Pay, Spend Governance, and Gemini AI 3-Way Match &amp; Anomaly Audit platform.</strong></p>
+  <p><strong>Enterprise multi-tenant Source-to-Pay, Spend Governance, and Gemini 4 AI 3-Way Match &amp; Anomaly Audit platform.</strong></p>
 </div>
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-procureflow--hq.vercel.app-0F172A?style=flat-square&logo=vercel&logoColor=white)](https://procureflow-hq.vercel.app)
 [![ProcureFlow CI](https://img.shields.io/github/actions/workflow/status/aldxynnn/ProcureFlow/ci.yml?branch=main&style=flat-square&label=CI%20Pipeline)](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/badge/Release-v2.0.0-0F172A?style=flat-square)](https://github.com/aldxynnn/ProcureFlow/releases/tag/v2.0.0)
 [![Tests](https://img.shields.io/badge/Tests-46%20Unit%20%2B%20E2E-16A34A?style=flat-square)](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml)
-[![Gemini AI](https://img.shields.io/badge/AI-Gemini%202.5%20Flash-2563EB?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev)
+[![Gemini 4 AI](https://img.shields.io/badge/AI-Gemini%204%20Hydrogen-2563EB?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev)
 [![Next.js](https://img.shields.io/badge/Next.js-16.5-0F172A?style=flat-square&logo=next.js)](https://nextjs.org)
 [![NestJS](https://img.shields.io/badge/NestJS-11.2-0F172A?style=flat-square&logo=nestjs)](https://nestjs.org)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20Prisma-0F172A?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
@@ -25,7 +25,7 @@
 
 | Multimodal Invoice OCR & AI Audit Copilot | Purchase Orders & Goods Receipt Execution |
 | --- | --- |
-| ![Multimodal Invoice OCR and Audit Copilot](docs/screenshots/ai-ocr-copilot.png)<br />*One-click sample anomaly PDF OCR extraction via `gemini-2.5-flash` with per-field confidence scores, instant 3-way variance preview, and editable line mapping.* | ![Procurement Workflow and Purchase Orders](docs/screenshots/procurement-workflow.png)<br />*Master-detail PO register and selected order workbench with segregation-of-duties approval, delivery tracking, and partial/full GRN capture.* |
+| ![Multimodal Invoice OCR and Audit Copilot](docs/screenshots/ai-ocr-copilot.png)<br />*One-click sample anomaly PDF OCR extraction via `gemini-4-hydrogen` with per-field confidence scores, instant 3-way variance preview, and editable line mapping.* | ![Procurement Workflow and Purchase Orders](docs/screenshots/procurement-workflow.png)<br />*Master-detail PO register and selected order workbench with segregation-of-duties approval, delivery tracking, and partial/full GRN capture.* |
 
 | One-Click Demo & Multi-Tenant Sign-In |
 | --- |
@@ -35,8 +35,8 @@
 
 ## What's New in v2.0 Golden Release
 
-- **Live Gemini AI Suite with Multi-Model Fallback Chain**: Defaults to `gemini-2.5-flash` with automatic failover on `429`/rate-limit, timeout, schema validation error, or transient failure:
-  `gemini-2.5-flash` → `gemini-2.5-flash-lite` → `gemini-2.0-flash` → `deterministic-engine`.
+- **Live Gemini 4 AI Suite with Multi-Model Fallback Chain**: Defaults to `gemini-4-hydrogen` with automatic failover on `429`/rate-limit, timeout, schema validation error, or transient failure:
+  `gemini-4-hydrogen` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` → `deterministic-engine`.
 - **Multimodal Invoice PDF/Image OCR (`POST /api/match-audit/extract-invoice`)**: Accepts PDF, PNG, and JPG up to `5 MB` with strict magic-byte + MIME verification. Extracts structured invoice metadata, line items, taxes, totals, and per-field confidence scores, runs an instant **3-Way Match Variance & Risk Preview**, and provides a one-click **"Test with Sample Anomaly Invoice PDF"** and **"Save & Run Audit"** flow.
 - **Interactive AI Audit Copilot (`POST /api/match-audit/:id/copilot`)**: Tenant-scoped, RBAC-enforced, prompt-injection-guarded copilot grounded strictly in the selected invoice's PO, GRN, variance findings, vendor anomaly history, and immutable audit trail — featuring 3 one-click starter chips, **Copy to Clipboard**, and subtle active engine status.
 - **Async Background Batch Audit Queue (`POST /api/match-audit/batch-jobs`, `GET /api/match-audit/batch-jobs/:jobId`)**: Powered by BullMQ + Redis with a graceful **in-process async fallback** preserving the exact API contract (`queued` → `processing` → `completed` / `failed`, `progress`, `processedCount`) when `REDIS_URL` is absent or unreachable.
@@ -89,10 +89,10 @@ flowchart LR
     Engine["Deterministic 7-Category 3-Way Match Engine"]
     Queue["Batch Audit Queue (BullMQ / In-Process Fallback)"]
     Health["/health/ready & Admin /api/audit/system-health"]
-    subgraph AI["Gemini Fallback Chain (Zod Validated)"]
-      G4["gemini-2.5-flash"]
-      G38["gemini-2.5-flash-lite"]
-      G35["gemini-2.0-flash"]
+    subgraph AI["Gemini 4 Fallback Chain (Zod Validated)"]
+      G4["gemini-4-hydrogen"]
+      G38["gemini-3.8-flash"]
+      G35["gemini-3.5-flash-lite"]
       DET["deterministic-engine"]
       G4 -->|"429 / timeout"| G38 -->|"429 / timeout"| G35 -->|"fallback"| DET
     end
@@ -150,7 +150,7 @@ See [SECURITY.md](SECURITY.md), [docs/security.md](docs/security.md), and [docs/
 | **Frontend** | Next.js 16.5 (App Router, Turbopack), React 19, TypeScript 5.8, Tailwind CSS, TanStack Query v5 |
 | **Backend** | NestJS 11.2, TypeScript 5.8, JWT / Cookie Auth, `class-validator`, Zod v4, Helmet, Swagger (`/docs`) |
 | **Database** | PostgreSQL 16+, Prisma ORM 6.16 |
-| **AI Suite** | Google Gemini API (`gemini-2.5-flash` → `gemini-2.5-flash-lite` → `gemini-2.0-flash`) + deterministic PDF/audit fallback |
+| **AI Suite** | Google Gemini API (`gemini-4-hydrogen` → `gemini-3.8-flash` → `gemini-3.5-flash-lite`) + deterministic PDF/audit fallback |
 | **Async & Storage** | BullMQ 5 + Redis 7 (with in-process async fallback), S3-compatible object storage or local disk adapter |
 | **Observability** | `x-request-id` correlation headers, structured JSON request logs, `/health/ready`, optional Sentry hooks |
 | **Quality & CI** | Jest 30, Supertest, React Testing Library, Playwright, GitHub Actions CI |
@@ -213,7 +213,7 @@ All variables match [`.env.example`](.env.example):
 | `S3_REGION` / `S3_BUCKET` / `S3_ENDPOINT` | API | `ap-southeast-1` / `procureflow` | S3-compatible bucket settings when `STORAGE_DRIVER=s3` |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | API | *(empty)* | S3 credentials when `STORAGE_DRIVER=s3` |
 | `GEMINI_API_KEY` | API | *(empty)* | Optional Google Gemini API key for live multimodal OCR, Audit Copilot & narratives (falls back deterministically when omitted) |
-| `GEMINI_MODEL` | API | `gemini-2.5-flash` | Primary Gemini model (auto-fallback chain: `gemini-2.5-flash` → `gemini-2.5-flash-lite` → `gemini-2.0-flash` → `deterministic-engine`) |
+| `GEMINI_MODEL` | API | `gemini-4-hydrogen` | Primary Gemini model (auto-fallback chain: `gemini-4-hydrogen` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` → `deterministic-engine`) |
 | `SENTRY_DSN` | API | *(empty)* | Optional Sentry DSN for server 5xx telemetry (zero overhead when unset) |
 | `NEXT_PUBLIC_SENTRY_DSN` | Web | *(empty)* | Optional Sentry DSN for client error boundary telemetry (zero overhead when unset) |
 | `NEXT_PUBLIC_API_URL` | Web | `http://localhost:4000` | Public NestJS API base URL consumed by the Next.js frontend |
@@ -228,7 +228,7 @@ All variables match [`.env.example`](.env.example):
 node scripts/preflight.mjs                  # Static import graph & API client contract check
 npm run lint                                # ESLint across apps/api and apps/web (0 errors, 0 warnings)
 npm run typecheck                           # TypeScript strict check across workspaces (0 errors)
-npm test                                    # Unit suites (OCR, Gemini fallback, Copilot, Queue, RBAC, Correlation IDs, UI)
+npm test                                    # Unit suites (OCR, Gemini 4 fallback, Copilot, Queue, RBAC, Correlation IDs, UI)
 npm run build                               # Production builds for NestJS and Next.js
 npm --workspace apps/api run test:e2e       # Supertest + PostgreSQL end-to-end API, OCR, Copilot, Queue & RBAC tests
 npm --workspace apps/web run test:e2e       # Playwright headless browser E2E suite (desktop + mobile)

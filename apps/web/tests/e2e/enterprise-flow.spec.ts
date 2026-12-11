@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini AI OCR, Copilot & Async Queue E2E', () => {
+test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini 4 AI OCR, Copilot & Async Queue E2E', () => {
   test('Full Golden Release E2E: One-Click Demo, OCR PDF -> 3-Way Match, Copilot, Batch Queue, CSV Export, All 5 RBAC Roles, Reset, and Responsive 0-Error Check', async ({
     page,
     request,
@@ -74,7 +74,7 @@ test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini AI OCR, Copilot & Async 
     const readyBody = await readyRes.json();
     expect(readyBody.ready).toBe(true);
     expect(readyBody.checks.database.status).toBe('connected');
-    expect(readyBody.checks.ai.defaultModel).toBe('gemini-2.5-flash');
+    expect(readyBody.checks.ai.defaultModel).toBe('gemini-4-hydrogen');
 
     // Verify no horizontal overflow on desktop 1440x900 dashboard
     expect(
@@ -123,7 +123,7 @@ test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini AI OCR, Copilot & Async 
     await expect(page.getByText(/System health & observability/i)).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByText(/gemini-2.5-flash/i).first()).toBeVisible();
+    await expect(page.getByText(/gemini-4-hydrogen/i).first()).toBeVisible();
 
     // Navigate to AI 3-Way Match & Anomaly Audit workspace
     await page

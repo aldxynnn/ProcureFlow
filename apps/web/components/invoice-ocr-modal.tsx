@@ -682,8 +682,8 @@ export function InvoiceOcrModal({
               </>
             ) : (
               <span className="pf-mono text-[11px] text-[#64748B]">
-                Chain: gemini-2.5-flash → gemini-2.5-flash-lite →
-                gemini-2.0-flash
+                Chain: gemini-4-hydrogen → gemini-3.8-flash →
+                gemini-3.5-flash-lite
               </span>
             )}
           </span>

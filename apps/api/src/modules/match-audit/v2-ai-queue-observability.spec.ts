@@ -247,7 +247,7 @@ describe('ProcureFlow v2.0 — OCR, Audit Copilot, Batch Queue, Correlation IDs 
       );
     });
 
-    it('falls back from gemini-2.5-flash (429) to gemini-2.5-flash-lite for multimodal OCR', async () => {
+    it('falls back from gemini-4-hydrogen (429) to gemini-3.8-flash for multimodal OCR', async () => {
       const pdf = Buffer.from('%PDF-1.4\n%%EOF\n');
       const prisma: any = {
         purchaseOrder: { findMany: jest.fn().mockResolvedValue([samplePoRecord]) },
@@ -313,7 +313,7 @@ describe('ProcureFlow v2.0 — OCR, Audit Copilot, Batch Queue, Correlation IDs 
         buffer: pdf,
       });
 
-      expect(res.engine).toBe('gemini-2.5-flash-lite');
+      expect(res.engine).toBe('gemini-3.8-flash');
       expect(res.fallbackUsed).toBe(true);
       expect(res.extractionMethod).toBe('gemini-multimodal');
       expect(res.extracted.invoiceNumber).toBe('INV-2026-7777');
@@ -649,11 +649,11 @@ describe('ProcureFlow v2.0 — OCR, Audit Copilot, Batch Queue, Correlation IDs 
 
       const report = await service.systemHealth(makeUser(Role.ADMIN, 'org-1'));
       expect(report.status).toBe('healthy');
-      expect(report.aiEngine.defaultModel).toBe('gemini-2.5-flash');
+      expect(report.aiEngine.defaultModel).toBe('gemini-4-hydrogen');
       expect(report.aiEngine.fallbackChain).toEqual([
-        'gemini-2.5-flash',
-        'gemini-2.5-flash-lite',
-        'gemini-2.0-flash',
+        'gemini-4-hydrogen',
+        'gemini-3.8-flash',
+        'gemini-3.5-flash-lite',
         'deterministic-engine',
       ]);
       expect(report.tenantMetrics.activeUsers).toBe(5);

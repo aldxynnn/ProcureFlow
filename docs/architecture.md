@@ -12,7 +12,7 @@ ProcureFlow uses a **modular monolith** architecture (`apps/api` NestJS 11 + `ap
 - **Purchase Requests & Approvals** — Department-scoped demand creation, manager approval routing, and segregation of duties (SoD).
 - **RFQs & Quotes** — Competitive supplier invitations, line-item quote comparison, and award selection.
 - **Purchase Orders & Goods Receipts** — PO approval/issuance, budget commitment locks, and partial/full warehouse GRN verification.
-- **Invoices & AI 3-Way Match Audit** — Deterministic 7-category 3-way match engine, Gemini multi-model fallback chain (`gemini-2.5-flash` → `gemini-2.5-flash-lite` → `gemini-2.0-flash` → `deterministic-engine`), multimodal PDF/image invoice OCR, grounded AI Audit Copilot, and async batch audit queue.
+- **Invoices & AI 3-Way Match Audit** — Deterministic 7-category 3-way match engine, Gemini 4 multi-model fallback chain (`gemini-4-hydrogen` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` → `deterministic-engine`), multimodal PDF/image invoice OCR, grounded AI Audit Copilot, and async batch audit queue.
 - **Attachments, Notifications & Audit Trail** — Local/S3 object storage with magic-byte validation, workflow alerts, and append-only audit logs.
 - **Health & Observability** — `/health` liveness, `/health/ready` dependency readiness (PostgreSQL reconnect-resilient probe, Redis, queue mode, AI engine), Admin `/api/audit/system-health`, `x-request-id` correlation headers, structured JSON logs, and optional Sentry hooks.
 

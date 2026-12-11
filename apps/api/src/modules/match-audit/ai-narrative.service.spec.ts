@@ -5,7 +5,7 @@ import {
 } from './gemini-client.service';
 import { evaluateThreeWayMatch } from './match-engine';
 
-describe('AiNarrativeService (Gemini Fallback Chain & Deterministic Engine)', () => {
+describe('AiNarrativeService (Gemini 4 Fallback Chain & Deterministic Engine)', () => {
   const sampleEval = evaluateThreeWayMatch({
     invoice: {
       id: 'inv-2',
@@ -100,7 +100,7 @@ describe('AiNarrativeService (Gemini Fallback Chain & Deterministic Engine)', ()
     expect(narrative.aiDisputeDraft).toContain(
       'FORMAL INVOICE DISPUTE & CREDIT NOTE REQUEST',
     );
-    expect(service.getEngineStatus().defaultModel).toBe('gemini-2.5-flash');
+    expect(service.getEngineStatus().defaultModel).toBe('gemini-4-hydrogen');
   });
 
   it('walks the full fallback chain on 429/timeout before falling back to deterministic-engine', async () => {
@@ -117,9 +117,9 @@ describe('AiNarrativeService (Gemini Fallback Chain & Deterministic Engine)', ()
     const narrative = await service.generateNarrative(sampleEval, ctx);
 
     expect(fetchSpy).toHaveBeenCalledTimes(3);
-    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('gemini-2.5-flash');
-    expect(String(fetchSpy.mock.calls[1]?.[0])).toContain('gemini-2.5-flash-lite');
-    expect(String(fetchSpy.mock.calls[2]?.[0])).toContain('gemini-2.0-flash');
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('gemini-4-hydrogen');
+    expect(String(fetchSpy.mock.calls[1]?.[0])).toContain('gemini-3.8-flash');
+    expect(String(fetchSpy.mock.calls[2]?.[0])).toContain('gemini-3.5-flash-lite');
     expect(narrative.aiSource).toBe(DETERMINISTIC_ENGINE_ID);
     expect(narrative.fallbackUsed).toBe(true);
   });
@@ -161,7 +161,7 @@ describe('AiNarrativeService (Gemini Fallback Chain & Deterministic Engine)', ()
     const service = new AiNarrativeService(config);
     const narrative = await service.generateNarrative(sampleEval, ctx);
 
-    expect(narrative.aiSource).toBe('gemini-2.5-flash-lite');
+    expect(narrative.aiSource).toBe('gemini-3.8-flash');
     expect(narrative.fallbackUsed).toBe(true);
     expect(String(fetchSpy.mock.calls[0]?.[0])).not.toContain('test-gemini-key');
     expect(
@@ -169,7 +169,7 @@ describe('AiNarrativeService (Gemini Fallback Chain & Deterministic Engine)', ()
     ).toBe('test-gemini-key');
   });
 
-  it('uses gemini-2.5-flash by default when live API succeeds', async () => {
+  it('uses gemini-4-hydrogen by default when live API succeeds', async () => {
     const config: any = {
       get: jest.fn((key: string) =>
         key === 'GEMINI_API_KEY' ? 'test-gemini-key' : undefined,
@@ -186,7 +186,7 @@ describe('AiNarrativeService (Gemini Fallback Chain & Deterministic Engine)', ()
                 {
                   text: JSON.stringify({
                     executiveSummary:
-                      'Gemini 2.5 Flash summary of +18% variance.',
+                      'Gemini 4 Hydrogen summary of +18% variance.',
                     rootCauseAnalysis: '1. Unit price inflated above PO.',
                     vendorDisputeNote:
                       'Dear Apex, please issue a formal credit memo.',
@@ -203,7 +203,7 @@ describe('AiNarrativeService (Gemini Fallback Chain & Deterministic Engine)', ()
     const narrative = await service.generateNarrative(sampleEval, ctx);
     expect(narrative.aiSource).toBe(DEFAULT_GEMINI_MODEL);
     expect(narrative.aiSummary).toBe(
-      'Gemini 2.5 Flash summary of +18% variance.',
+      'Gemini 4 Hydrogen summary of +18% variance.',
     );
     expect(narrative.aiDisputeDraft).toContain('credit memo');
     expect(narrative.fallbackUsed).toBe(false);
@@ -247,13 +247,13 @@ describe('AiNarrativeService (Gemini Fallback Chain & Deterministic Engine)', ()
     const first = await service.generateNarrative(sampleEval, ctx);
     const second = await service.generateNarrative(sampleEval, ctx);
 
-    expect(first.aiSource).toBe('gemini-2.0-flash');
-    expect(second.aiSource).toBe('gemini-2.0-flash');
+    expect(first.aiSource).toBe('gemini-3.5-flash-lite');
+    expect(second.aiSource).toBe('gemini-3.5-flash-lite');
     expect(second.fallbackUsed).toBe(true);
     // 3 calls on first pass + only 1 direct call on second pass (skipped cooled-down models)
     expect(fetchSpy).toHaveBeenCalledTimes(4);
     expect(String(fetchSpy.mock.calls[3]?.[0])).toContain(
-      'gemini-2.0-flash',
+      'gemini-3.5-flash-lite',
     );
   });
 

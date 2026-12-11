@@ -287,7 +287,7 @@ export default function SettingsPage() {
                 </h2>
                 <p className="pf-card-subtitle">
                   Live readiness across PostgreSQL, Redis/BullMQ queue mode,
-                  Gemini AI fallback chain, and tenant telemetry.
+                  Gemini 4 AI fallback chain, and tenant telemetry.
                 </p>
               </div>
               <div className="flex items-center gap-2">
