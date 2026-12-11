@@ -36,16 +36,16 @@ describe('ProcureFlow API', () => {
       });
   });
 
-  it('exposes /health/ready with DB, Redis, queue mode, and Gemini 4 engine chain', async () => {
+  it('exposes /health/ready with DB, Redis, queue mode, and Gemini engine chain', async () => {
     await request(app.getHttpServer())
       .get('/health/ready')
       .expect(200)
       .expect(({ body }) => {
         expect(body.ready).toBe(true);
         expect(body.checks.database.status).toBe('connected');
-        expect(body.checks.ai.defaultModel).toBe('gemini-4-hydrogen');
-        expect(body.checks.ai.fallbackChain).toContain('gemini-3.8-flash');
-        expect(body.checks.ai.fallbackChain).toContain('gemini-3.5-flash-lite');
+        expect(body.checks.ai.defaultModel).toBe('gemini-2.5-flash');
+        expect(body.checks.ai.fallbackChain).toContain('gemini-2.5-flash-lite');
+        expect(body.checks.ai.fallbackChain).toContain('gemini-2.0-flash');
         expect(body.checks.ai.fallbackChain).toContain('deterministic-engine');
       });
   });

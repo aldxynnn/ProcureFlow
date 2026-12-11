@@ -181,7 +181,7 @@ describe('ProcureFlow golden path', () => {
       .get('/api/audit/system-health')
       .set(auth(demoStart.body.accessToken))
       .expect(200);
-    expect(sysHealth.body.aiEngine.defaultModel).toBe('gemini-4-hydrogen');
+    expect(sysHealth.body.aiEngine.defaultModel).toBe('gemini-2.5-flash');
     expect(sysHealth.body.dependencies.database.status).toBe('connected');
 
     // v2.0 Multimodal Invoice OCR upload: magic-byte spoof rejected (400), sample PDF succeeds (201)

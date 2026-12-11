@@ -99,7 +99,7 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('ProcureFlow API')
     .setDescription(
-      'Enterprise Procurement, Spend Control & Gemini 4 AI 3-Way Match Audit Platform API',
+      'Enterprise Procurement, Spend Control & Gemini AI 3-Way Match Audit Platform API',
     )
     .setVersion('2.0.0')
     .addBearerAuth()

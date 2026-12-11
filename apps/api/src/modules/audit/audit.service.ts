@@ -138,12 +138,12 @@ export class AuditService {
     const aiEngine = this.gemini?.getEngineStatus() ?? {
       mode: 'deterministic',
       apiKeyConfigured: false,
-      defaultModel: 'gemini-4-hydrogen',
-      configuredModel: 'gemini-4-hydrogen',
+      defaultModel: 'gemini-2.5-flash',
+      configuredModel: 'gemini-2.5-flash',
       fallbackChain: [
-        'gemini-4-hydrogen',
-        'gemini-3.8-flash',
-        'gemini-3.5-flash-lite',
+        'gemini-2.5-flash',
+        'gemini-2.5-flash-lite',
+        'gemini-2.0-flash',
         'deterministic-engine',
       ],
       activeEngine: 'deterministic-engine',
