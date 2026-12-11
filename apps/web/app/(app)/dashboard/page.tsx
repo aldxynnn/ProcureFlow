@@ -1080,7 +1080,7 @@ export default function DashboardPage() {
       </section>
 
       {/* Bottom Analytical Bento: 2-Column Deep Matte Obsidian Panels */}
-      <section className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <section className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1.44fr)_minmax(0,1fr)]">
         {/* Left Deep Obsidian Panel: Real Budget Utilization & Recent Requests */}
         <div className="pf-card-obsidian flex min-w-0 flex-col overflow-hidden p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -1164,7 +1164,7 @@ export default function DashboardPage() {
 
                       return (
                         <tr key={row.id}>
-                          <td className="min-w-[140px] max-w-[195px]">
+                          <td className="min-w-[125px] max-w-[168px]">
                             <Link
                               href="/budgets"
                               className="block truncate font-medium text-ink-dark transition-colors hover:text-accent"
