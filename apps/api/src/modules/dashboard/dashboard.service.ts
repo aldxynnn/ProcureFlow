@@ -312,13 +312,14 @@ export class DashboardService {
       highlight?: boolean;
     }> = topThree.map((v) => {
       const metric = v.spendCents > 0 ? v.spendCents : Math.max(v.orders, 1);
+      const displayName = String(v.fullName || 'Vendor').trim();
+      const shortName =
+        displayName.replace(/^(PT|CV|UD)\.?\s+/i, '').split(/\s+/)[0] ||
+        displayName;
       return {
         id: v.id,
-        label: v.fullName
-          .replace(/^(PT|CV|UD)\.?\s+/i, '')
-          .split(/\s+/)[0]
-          .slice(0, 10),
-        fullName: v.fullName,
+        label: shortName.slice(0, 10),
+        fullName: displayName,
         sharePct:
           totalVendorMetric > 0
             ? Math.max(1, Math.round((metric / totalVendorMetric) * 100))
@@ -385,10 +386,11 @@ export class DashboardService {
         matchStatus === 'MISMATCH' ||
         matchStatus === 'FLAGGED' ||
         matchStatus === 'PARTIAL_VARIANCE';
+      const invoiceNo = String(inv.invoiceNumber ?? inv.id ?? 'INV');
       return {
         id: inv.id,
-        number: inv.number,
-        shortLabel: inv.number.replace(/^INV-\d{4}-/i, '#').slice(0, 10),
+        number: invoiceNo,
+        shortLabel: invoiceNo.replace(/^INV-\d{4}-/i, '#').slice(0, 10),
         vendorName: inv.vendor?.displayName ?? 'Unknown vendor',
         totalCents: Number(inv.totalCents ?? 0),
         status: inv.status,

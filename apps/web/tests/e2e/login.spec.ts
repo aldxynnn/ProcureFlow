@@ -36,6 +36,15 @@ test('user can open login page and navigate to workspace creation without deskto
     ).toBeLessThanOrEqual(fit.innerWidth);
   }
 
+  // Confirm default theme is Light Mode even when OS/browser prefers dark
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: /switch to dark theme/i }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: /switch to light theme/i }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
   // Confirm optional workspace slug toggle works and remains single-viewport on 1280x720
   await page.setViewportSize({ width: 1280, height: 720 });
   const slugToggle = page.getByRole('button', {

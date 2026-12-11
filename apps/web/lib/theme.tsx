@@ -46,11 +46,11 @@ function getPreferenceSnapshot(): ThemePreference {
   } catch {
     // ignore storage errors
   }
-  return 'system';
+  return 'light';
 }
 
 function getPreferenceServerSnapshot(): ThemePreference {
-  return 'system';
+  return 'light';
 }
 
 function subscribeSystemTheme(listener: () => void) {
@@ -131,7 +131,7 @@ export function useTheme() {
   const ctx = useContext(ThemeContext);
   if (!ctx) {
     return {
-      preference: 'system' as ThemePreference,
+      preference: 'light' as ThemePreference,
       resolved: 'light' as ResolvedTheme,
       setPreference: () => undefined,
       toggleTheme: () => undefined,
