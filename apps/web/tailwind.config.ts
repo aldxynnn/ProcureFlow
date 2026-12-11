@@ -15,10 +15,14 @@ const config: Config = {
       sidebar: 'var(--bg-sidebar)',
       subtle: 'var(--bg-subtle)',
       muted: 'var(--bg-muted)',
+      graphite: 'var(--surface-graphite)',
+      obsidian: 'var(--surface-obsidian)',
       ink: {
         DEFAULT: 'var(--ink-primary)',
         secondary: 'var(--ink-secondary)',
         tertiary: 'var(--ink-tertiary)',
+        dark: 'var(--ink-on-dark)',
+        darkMuted: 'var(--ink-on-dark-muted)',
       },
       line: {
         DEFAULT: 'var(--border-default)',
@@ -57,13 +61,14 @@ const config: Config = {
       base: ['14px', { lineHeight: '21px' }],
       md: ['16px', { lineHeight: '22px' }],
       lg: ['20px', { lineHeight: '26px' }],
-      xl: ['24px', { lineHeight: '30px' }],
-      '2xl': ['30px', { lineHeight: '34px' }],
+      xl: ['28px', { lineHeight: '34px' }],
+      '2xl': ['34px', { lineHeight: '38px' }],
     },
     borderRadius: {
       none: '0px',
-      sm: '4px',
-      md: '8px',
+      sm: '8px',
+      md: '14px',
+      lg: '22px',
       full: '9999px',
     },
     extend: {

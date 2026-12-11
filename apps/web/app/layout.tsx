@@ -1,18 +1,18 @@
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
+import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { QueryProvider } from '../lib/query-client';
 import { AuthProvider } from '../lib/auth';
 import { ThemeProvider } from '../lib/theme';
 
-const ibmPlexSans = IBM_Plex_Sans({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['300', '400', '500', '600', '700'],
   display: 'swap',
   variable: '--font-sans',
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   weight: ['400', '500', '600'],
   display: 'swap',
@@ -21,25 +21,25 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f6f5f0' },
-    { media: '(prefers-color-scheme: dark)', color: '#121518' },
+    { media: '(prefers-color-scheme: light)', color: '#e6e7ea' },
+    { media: '(prefers-color-scheme: dark)', color: '#131417' },
   ],
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://procureflow-hq.vercel.app'),
   title: {
-    default: 'ProcureFlow — Procurement Control & 3-Way Match Ledger',
+    default: 'ProcureFlow — Procurement Command & 3-Way Match Control',
     template: '%s | ProcureFlow',
   },
   description:
-    'Multi-tenant enterprise procurement, spend governance, and automated 3-Way Match & Anomaly Audit ledger.',
+    'Multi-tenant enterprise procurement, spend governance, and automated 3-Way Match & Anomaly Audit control plane.',
   icons: {
     icon: '/icon.svg',
     shortcut: '/procureflow-logo.svg',
   },
   openGraph: {
-    title: 'ProcureFlow — Procurement Control & 3-Way Match Ledger',
+    title: 'ProcureFlow — Procurement Command & 3-Way Match Control',
     description:
       'Traceable source-to-pay control plane with 3-Way Match & Anomaly Audit, budget commitments, and RBAC.',
     url: 'https://procureflow-hq.vercel.app',
@@ -48,9 +48,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ProcureFlow — Procurement Control & 3-Way Match Ledger',
+    title: 'ProcureFlow — Procurement Command & 3-Way Match Control',
     description:
-      'Multi-tenant procurement & automated 3-Way Match Audit ledger.',
+      'Multi-tenant procurement & automated 3-Way Match Audit control plane.',
   },
 };
 
@@ -74,7 +74,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${ibmPlexSans.variable} ${ibmPlexMono.variable}`}
+      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />

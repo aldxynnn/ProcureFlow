@@ -243,7 +243,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={busy}
-              className="pf-btn w-full font-semibold"
+              className="pf-btn pf-btn-obsidian w-full font-semibold"
             >
               <span>{busy ? 'Signing in…' : 'Sign in'}</span>
             </button>

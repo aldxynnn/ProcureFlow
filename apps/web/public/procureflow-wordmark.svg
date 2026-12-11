@@ -1,9 +1,9 @@
 <svg width="260" height="44" viewBox="0 0 260 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="1" y="2" width="40" height="40" rx="8" fill="#0F5E59" stroke="#0B4B47" stroke-width="1"/>
-  <rect x="9" y="12" width="14.5" height="3.4" rx="1.7" fill="#FCFDFC"/>
-  <rect x="9" y="20.3" width="18.5" height="3.4" rx="1.7" fill="#FCFDFC" fill-opacity="0.9"/>
-  <rect x="9" y="28.6" width="12" height="3.4" rx="1.7" fill="#A7D1CC"/>
-  <path d="M26.5 13.2L32.2 22L26.5 30.8" stroke="#E6F2F0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="53" y="25" font-family="'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="600" letter-spacing="-0.025em" fill="#161A1E">ProcureFlow</text>
-  <text x="54" y="38" font-family="'IBM Plex Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" fill="#636C75">PROCUREMENT CONTROL LEDGER</text>
+  <rect x="1" y="2" width="40" height="40" rx="10" fill="#18191C"/>
+  <path d="M8.5 10.5C8.5 9.11929 9.61929 8 11 8H18.5C20.433 8 22 9.567 22 11.5V19H14.5C11.1863 19 8.5 16.3137 8.5 13V10.5Z" fill="#F4F5F7"/>
+  <path d="M20 23H27.5C30.8137 23 33.5 25.6863 33.5 29V31.5C33.5 32.8807 32.3807 34 31 34H23.5C21.567 34 20 32.433 20 30.5V23Z" fill="#F4F5F7"/>
+  <path d="M22 8H30C31.933 8 33.5 9.567 33.5 11.5V17.5C33.5 18.3284 32.8284 19 32 19H24.5C23.1193 19 22 17.8807 22 16.5V8Z" fill="#E94B61"/>
+  <path d="M8.5 24.5C8.5 23.6716 9.17157 23 10 23H17.5C18.8807 23 20 24.1193 20 25.5V34H12C10.067 34 8.5 32.433 8.5 30.5V24.5Z" fill="#F4F5F7" fill-opacity="0.28"/>
+  <text x="53" y="25" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="600" letter-spacing="-0.025em" fill="#18191C">ProcureFlow</text>
+  <text x="54" y="38" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="500" letter-spacing="0.08em" fill="#686C75">PROCUREMENT COMMAND</text>
 </svg>

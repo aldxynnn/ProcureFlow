@@ -9,10 +9,8 @@ export function BrandMark({
   inverted?: boolean;
   className?: string;
 }) {
-  const tileFill = inverted ? 'var(--bg-surface)' : 'var(--accent)';
-  const tileStroke = inverted ? 'var(--border-default)' : 'var(--accent-hover)';
-  const railPrimary = inverted ? 'var(--accent)' : 'var(--on-accent)';
-  const railAccent = inverted ? 'var(--accent-border)' : 'var(--on-accent)';
+  const primaryFill = inverted ? 'var(--on-accent)' : 'var(--ink-primary)';
+  const accentFill = 'var(--accent)';
 
   return (
     <svg
@@ -24,43 +22,23 @@ export function BrandMark({
       aria-hidden="true"
       className={className}
     >
-      <rect
-        x="1"
-        y="1"
-        width="30"
-        height="30"
-        rx="6"
-        fill={tileFill}
-        stroke={tileStroke}
-        strokeWidth="1"
-      />
-      {/* Three reconciliation ledger rails: PO, GRN, Invoice */}
-      <rect x="7" y="8.5" width="11.5" height="2.6" rx="1.3" fill={railPrimary} />
-      <rect
-        x="7"
-        y="14.7"
-        width="14.5"
-        height="2.6"
-        rx="1.3"
-        fill={railPrimary}
-        fillOpacity="0.88"
-      />
-      <rect
-        x="7"
-        y="20.9"
-        width="9.5"
-        height="2.6"
-        rx="1.3"
-        fill={railAccent}
-        fillOpacity="0.65"
+      {/* Geometric architectural ribbon mark inspired by Quantix precision telemetry */}
+      <path
+        d="M5 7C5 5.89543 5.89543 5 7 5H13.5C15.433 5 17 6.567 17 8.5V15H10.5C7.46243 15 5 12.5376 5 9.5V7Z"
+        fill={primaryFill}
       />
       <path
-        d="M20.5 9.4L25 16L20.5 22.6"
-        stroke={railPrimary}
-        strokeOpacity="0.92"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M15 17H21.5C24.5376 17 27 19.4624 27 22.5V25C27 26.1046 26.1046 27 25 27H18.5C16.567 27 15 25.433 15 23.5V17Z"
+        fill={primaryFill}
+      />
+      <path
+        d="M17 5H24C25.6569 5 27 6.34315 27 8V13.5C27 14.3284 26.3284 15 25.5 15H19.5C18.1193 15 17 13.8807 17 12.5V5Z"
+        fill={accentFill}
+      />
+      <path
+        d="M5 18.5C5 17.6716 5.67157 17 6.5 17H12.5C13.8807 17 15 18.1193 15 19.5V27H8C6.34315 27 5 25.6569 5 24V18.5Z"
+        fill={primaryFill}
+        fillOpacity="0.32"
       />
     </svg>
   );

@@ -24,7 +24,9 @@ export function PageHeader({
         ) : null}
       </div>
       {action ? (
-        <div className="min-w-0 max-w-full shrink-0">{action}</div>
+        <div className="flex min-w-0 max-w-full shrink-0 flex-wrap items-center gap-2">
+          {action}
+        </div>
       ) : null}
     </header>
   );
