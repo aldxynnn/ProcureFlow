@@ -879,6 +879,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Quick navigation rail"
         >
           <div className="pf-rail-stack">
+            <button
+              type="button"
+              onClick={openSearch}
+              title="Quick search (⌘K / Ctrl+K)"
+              aria-label="Quick search workspace"
+              className="pf-rail-btn"
+            >
+              <SearchIcon size={17} />
+            </button>
+
             {railShortcuts.map((item) => {
               const Icon = item.icon;
               const active =

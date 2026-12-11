@@ -1,19 +1,18 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { STARTER_WORKSPACE_KEY } from '../../../lib/auth';
+import { STARTER_WORKSPACE_KEY, useAuth } from '../../../lib/auth';
 import { api, type StarterAccount } from '../../../lib/api';
 import { StatusBadge } from '../../../components/badge';
 import { ErrorNotice } from '../../../components/notice';
 import {
   ArrowUpRightIcon,
-  DownloadIcon,
-  MoreIcon,
+  ChevronRightIcon,
   RefreshCwIcon,
   SearchIcon,
-  ShareIcon,
   XIcon,
 } from '../../../components/icons';
 import { formatCurrency, formatDate } from '../../../lib/format';
@@ -22,40 +21,45 @@ const roleCopy: Record<
   string,
   {
     title: string;
-    ctaText: string;
-    ctaHref: string;
-    ctaLabel: string;
+    subtitle: string;
+    primaryHref: string;
+    primaryLabel: string;
   }
 > = {
   EMPLOYEE: {
     title: 'My procurement requests',
-    ctaText: 'Need tools or services? Submit a tracked purchase request',
-    ctaHref: '/requests/new',
-    ctaLabel: 'New Request',
+    subtitle:
+      'Create purchase requests and follow manager approvals through fulfillment.',
+    primaryHref: '/requests/new',
+    primaryLabel: 'New purchase request',
   },
   MANAGER: {
     title: 'Approval workspace',
-    ctaText: 'Review pending team requests and eligible purchase orders',
-    ctaHref: '/requests',
-    ctaLabel: 'Open Queue',
+    subtitle:
+      'Review pending team purchase requests and approve eligible purchase orders.',
+    primaryHref: '/requests',
+    primaryLabel: 'Review approvals',
   },
   PROCUREMENT: {
     title: 'Sourcing workspace',
-    ctaText: 'Advance approved requests into supplier RFQs and POs',
-    ctaHref: '/rfqs',
-    ctaLabel: 'Open Sourcing',
+    subtitle:
+      'Convert approved demand into vendor RFQs, purchase orders, and goods receipts.',
+    primaryHref: '/rfqs',
+    primaryLabel: 'Open sourcing',
   },
   FINANCE: {
     title: 'Finance workspace',
-    ctaText: 'Inspect invoice discrepancies with 3-Way Match & Audit',
-    ctaHref: '/three-way-match',
-    ctaLabel: 'Open Audit',
+    subtitle:
+      'Control budget utilization and resolve 3-way invoice match exceptions before disbursement.',
+    primaryHref: '/three-way-match',
+    primaryLabel: 'Open 3-Way Match',
   },
   ADMIN: {
     title: 'Procurement Dashboard',
-    ctaText: 'Inspect invoice discrepancies with 3-Way Match & Audit',
-    ctaHref: '/three-way-match',
-    ctaLabel: 'Open Audit',
+    subtitle:
+      'Monitor active spend commitments, pending approvals, and 3-way invoice match exceptions.',
+    primaryHref: '/three-way-match',
+    primaryLabel: 'Open 3-Way Match',
   },
 };
 
@@ -63,6 +67,41 @@ type StarterGuide = {
   organizationName: string;
   organizationSlug: string;
   starterAccounts: StarterAccount[];
+};
+
+type SupplierShare = {
+  id: string;
+  label: string;
+  fullName: string;
+  sharePct: number;
+  spendCents: number;
+  orders: number;
+  highlight?: boolean;
+};
+
+type BudgetSpendRow = {
+  id: string;
+  category: string;
+  department: string;
+  fiscalYear: number;
+  spendCents: number;
+  allocatedCents: number;
+  availableCents: number;
+  utilizationPct: number;
+};
+
+type InvoiceBarItem = {
+  id: string;
+  number: string;
+  shortLabel: string;
+  vendorName: string;
+  totalCents: number;
+  status: string;
+  matchStatus: string;
+  severity: string;
+  riskScore: number | null;
+  preventedOverbillingCents: number;
+  flagged: boolean;
 };
 
 function formatCompactCount(val: number): string {
@@ -80,409 +119,177 @@ function formatCompactIdr(cents: number): string {
   return `Rp${Math.round(idr)}`;
 }
 
-function MiniSparkline({
-  points,
-  tone,
+function InvoiceAuditChart({
+  items,
+  selectedId,
+  onSelect,
+  onOpenInvoice,
 }: {
-  points: number[];
-  tone: 'coral' | 'emerald';
+  items: InvoiceBarItem[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  onOpenInvoice: (id: string) => void;
 }) {
-  const w = 152;
-  const h = 44;
-  const max = Math.max(...points, 1);
-  const min = Math.min(...points, 0);
-  const span = Math.max(max - min, 1);
+  if (!items.length) {
+    return (
+      <div className="flex h-[184px] flex-col items-center justify-center rounded-md border border-dashed border-white/15 px-5 text-center">
+        <p className="text-sm text-ink-darkMuted">
+          No invoices match this filter yet.
+        </p>
+      </div>
+    );
+  }
 
-  const coords = points.map((p, idx) => {
-    const x = (idx / Math.max(points.length - 1, 1)) * (w - 8) + 4;
-    const y = h - 6 - ((p - min) / span) * (h - 14);
-    return { x, y };
-  });
-
-  const linePath = coords
-    .map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`)
-    .join(' ');
-  const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${h} L${coords[0].x.toFixed(1)},${h} Z`;
-  const strokeColor =
-    tone === 'coral' ? 'var(--danger-on-dark)' : 'var(--success-on-dark)';
-  const gradId = `pf-spark-${tone}`;
+  const maxAmount = Math.max(...items.map((s) => s.totalCents), 1);
+  const selected = items.find((i) => i.id === selectedId) ?? items[0];
 
   return (
-    <svg
-      viewBox={`0 0 ${w} ${h}`}
-      className="mt-3 h-11 w-full overflow-visible"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={strokeColor} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={strokeColor} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {/* Subtle vertical grid lines */}
-      {[20, 44, 68, 92, 116, 140].map((x) => (
-        <line
-          key={x}
-          x1={x}
-          y1="4"
-          x2={x}
-          y2={h - 2}
-          stroke="currentColor"
-          strokeOpacity="0.12"
-          strokeDasharray="2 2"
-        />
-      ))}
-      <path d={areaPath} fill={`url(#${gradId})`} />
-      <path
-        d={linePath}
-        fill="none"
-        stroke="currentColor"
-        strokeOpacity="0.88"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d={coords
-          .slice(Math.floor(coords.length / 2))
-          .map(
-            (c, i) =>
-              `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`,
-          )
-          .join(' ')}
-        fill="none"
-        stroke={strokeColor}
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function SupplyMapBackdrop({
-  hubs,
-}: {
-  hubs: Array<{ region: string; count: number; code: string }>;
-}) {
-  const firstHub = hubs[0] ?? { region: 'Jakarta HQ', count: 3, code: 'JKT' };
-  const secondHub = hubs[1] ?? {
-    region: 'Surabaya & Java',
-    count: 2,
-    code: 'SUB',
-  };
-
-  return (
-    <div
-      className="pointer-events-none absolute inset-0 hidden overflow-hidden rounded-lg xl:block"
-      aria-hidden="true"
-    >
-      <svg
-        viewBox="0 0 1000 360"
-        fill="none"
-        className="h-full w-full object-cover opacity-90"
-        preserveAspectRatio="xMidYMid slice"
+    <div>
+      {/* Interactive Bar Plot (100% Real Tenant Invoices) */}
+      <div
+        className="mt-2 grid h-[156px] items-end gap-2.5 border-b border-white/10 pb-2 pt-3"
+        style={{
+          gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
+        }}
+        role="listbox"
+        aria-label="Recent invoices by amount and audit status"
       >
-        {/* Refined subtle archipelago / regional supply-corridor silhouettes */}
-        <path
-          d="M275 88 C302 74, 340 72, 368 88 C394 104, 420 132, 424 156 C428 176, 404 188, 378 182 C348 174, 314 156, 288 134 C268 118, 258 98, 275 88 Z"
-          fill="var(--map-land)"
-          stroke="var(--map-stroke)"
-          strokeWidth="1.4"
-        />
-        <path
-          d="M408 192 C442 184, 490 192, 536 204 C570 212, 602 222, 610 234 C614 244, 592 252, 560 248 C516 242, 464 232, 422 216 C402 208, 396 196, 408 192 Z"
-          fill="var(--map-hotspot)"
-          stroke="var(--map-stroke)"
-          strokeWidth="1.4"
-        />
-        <path
-          d="M482 118 C506 94, 548 86, 582 98 C606 108, 622 134, 616 160 C610 184, 582 194, 550 188 C518 182, 488 168, 478 148 C472 136, 474 126, 482 118 Z"
-          fill="var(--map-hotspot-strong)"
-          stroke="var(--map-stroke)"
-          strokeWidth="1.4"
-        />
-        <path
-          d="M628 124 C646 112, 672 116, 686 134 C698 150, 692 178, 676 194 C662 206, 640 202, 632 184 C624 166, 618 136, 628 124 Z"
-          fill="var(--map-hotspot)"
-          stroke="var(--map-stroke)"
-          strokeWidth="1.4"
-        />
-        <path
-          d="M618 236 C650 232, 696 238, 734 250 C744 254, 738 266, 718 266 C684 266, 642 258, 616 248 C608 244, 610 238, 618 236 Z"
-          fill="var(--map-land)"
-          stroke="var(--map-stroke)"
-          strokeWidth="1.4"
-        />
-        <path
-          d="M726 158 C762 142, 816 146, 858 168 C886 184, 902 210, 888 228 C872 242, 826 236, 786 218 C752 204, 722 190, 718 174 C716 166, 720 162, 726 158 Z"
-          fill="var(--map-land)"
-          stroke="var(--map-stroke)"
-          strokeWidth="1.4"
-        />
-        <path
-          d="M366 44 C402 32, 452 34, 488 52 C504 60, 502 78, 482 88 C452 98, 404 90, 374 74 C358 64, 354 50, 366 44 Z"
-          fill="var(--map-land)"
-          stroke="var(--map-stroke)"
-          strokeWidth="1.4"
-        />
+        {items.map((item) => {
+          const heightPct = Math.max(
+            18,
+            Math.round((item.totalCents / maxAmount) * 100),
+          );
+          const isSelected = selected?.id === item.id;
 
-        {/* Regional supply cluster pins */}
-        {[
-          { cx: 472, cy: 204, r: 5 },
-          { cx: 510, cy: 196, r: 6 },
-          { cx: 534, cy: 214, r: 5 },
-          { cx: 545, cy: 156, r: 7 },
-          { cx: 572, cy: 148, r: 5 },
-          { cx: 590, cy: 170, r: 4.5 },
-          { cx: 650, cy: 162, r: 5 },
-        ].map((pin, idx) => (
-          <g key={idx}>
-            <circle
-              cx={pin.cx}
-              cy={pin.cy}
-              r={pin.r + 5}
-              fill="var(--accent)"
-              fillOpacity="0.16"
-            />
-            <circle
-              cx={pin.cx}
-              cy={pin.cy}
-              r={pin.r}
-              fill="var(--surface-obsidian)"
-              stroke="var(--bg-surface)"
-              strokeWidth="1.5"
-            />
-            <circle
-              cx={pin.cx}
-              cy={pin.cy}
-              r={Math.max(1.8, pin.r * 0.35)}
-              fill="var(--accent)"
-            />
-          </g>
-        ))}
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="option"
+              aria-selected={isSelected}
+              title={`${item.number} · ${item.vendorName} · ${formatCurrency(item.totalCents)}`}
+              onMouseEnter={() => onSelect(item.id)}
+              onFocus={() => onSelect(item.id)}
+              onClick={() => onOpenInvoice(item.id)}
+              className="group flex h-full min-w-0 flex-col items-center justify-end gap-1.5 border-0 bg-transparent p-0 text-left focus-visible:outline-none"
+            >
+              <span className="pf-num text-xs text-ink-darkMuted transition-colors group-hover:text-ink-dark">
+                {formatCompactIdr(item.totalCents)}
+              </span>
 
-        {/* Connecting leader stems to floating callouts */}
-        <line
-          x1="472"
-          y1="198"
-          x2="472"
-          y2="132"
-          stroke="var(--accent)"
-          strokeOpacity="0.45"
-          strokeWidth="1"
-        />
-        <line
-          x1="545"
-          y1="148"
-          x2="545"
-          y2="92"
-          stroke="var(--accent)"
-          strokeOpacity="0.45"
-          strokeWidth="1"
-        />
-      </svg>
+              <div className="relative flex w-full flex-1 items-end">
+                <div
+                  className="w-full rounded-sm transition-opacity"
+                  style={{
+                    height: `${heightPct}%`,
+                    opacity: isSelected ? 1 : 0.72,
+                    background: item.flagged
+                      ? 'linear-gradient(180deg, oklch(0.618 0.195 14 / 0.65) 0%, oklch(0.618 0.195 14 / 0.14) 100%)'
+                      : 'linear-gradient(180deg, oklch(0.84 0.006 255 / 0.42) 0%, oklch(0.32 0.008 255 / 0.16) 100%)',
+                    borderTop: item.flagged
+                      ? '2.5px solid var(--accent)'
+                      : '2.5px solid var(--success-on-dark)',
+                    boxShadow: isSelected
+                      ? 'inset 0 0 0 1px oklch(1 0 0 / 0.24)'
+                      : 'none',
+                  }}
+                />
+              </div>
 
-      {/* Floating Regional Callouts (Quantix Map Labels) */}
-      <div className="pf-map-callout absolute left-[42%] top-[78px]">
-        <span className="pf-num text-xs font-semibold text-ink">
-          {firstHub.count} Suppliers
-        </span>
-        <span className="text-xs text-ink-tertiary">{firstHub.region}</span>
+              <span
+                className={`pf-mono w-full truncate text-center text-xs ${
+                  isSelected
+                    ? 'font-semibold text-ink-dark'
+                    : 'text-ink-darkMuted'
+                }`}
+              >
+                {item.shortLabel}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="pf-map-callout absolute left-[52%] top-[36px]">
-        <span className="pf-num text-xs font-semibold text-ink">
-          {secondHub.count} Suppliers
-        </span>
-        <span className="text-xs text-ink-tertiary">{secondHub.region}</span>
-      </div>
+      {/* Crisp Interactive Detail Strip for Selected Bar */}
+      {selected ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-white/[0.04] px-3.5 py-2.5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="pf-mono text-xs font-semibold text-ink-dark">
+                {selected.number}
+              </span>
+              <span
+                className="pf-mono text-xs font-medium"
+                style={{
+                  color: selected.flagged
+                    ? 'var(--danger-on-dark)'
+                    : 'var(--success-on-dark)',
+                }}
+              >
+                {selected.riskScore !== null
+                  ? `Risk ${selected.riskScore}/100`
+                  : selected.matchStatus.replaceAll('_', ' ')}
+              </span>
+            </div>
+            <div className="mt-0.5 truncate text-xs text-ink-darkMuted">
+              {selected.vendorName} ·{' '}
+              <span className="pf-num text-ink-dark">
+                {formatCurrency(selected.totalCents)}
+              </span>
+            </div>
+          </div>
+
+          <Link
+            href={`/three-way-match?invoice=${encodeURIComponent(selected.id)}`}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-ink-dark transition-colors hover:border-white/30"
+          >
+            <span>Inspect</span>
+            <ChevronRightIcon size={13} />
+          </Link>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function InvoiceComboChart({
-  series,
-}: {
-  series: Array<{ label: string; amountCents: number; variancePct: number }>;
-}) {
-  const safeSeries = series.length
-    ? series
-    : [
-        { label: 'Jan', amountCents: 18000000000, variancePct: 2.1 },
-        { label: 'Feb', amountCents: 11000000000, variancePct: 1.6 },
-        { label: 'Mar', amountCents: 21000000000, variancePct: 2.8 },
-        { label: 'Apr', amountCents: 14000000000, variancePct: 1.9 },
-        { label: 'May', amountCents: 17500000000, variancePct: 2.4 },
-        { label: 'Jun', amountCents: 9500000000, variancePct: 4.1 },
-        { label: 'Jul', amountCents: 13500000000, variancePct: 1.8 },
-        { label: 'Aug', amountCents: 20500000000, variancePct: 2.6 },
-      ];
-
-  const maxAmount = Math.max(...safeSeries.map((s) => s.amountCents), 1);
-  const maxVar = Math.max(...safeSeries.map((s) => s.variancePct), 5);
-  const peakIdx = safeSeries.reduce(
-    (best, cur, i, arr) => (cur.variancePct > arr[best].variancePct ? i : best),
-    0,
-  );
-
-  const chartW = 420;
-  const chartH = 162;
-  const padLeft = 56;
-  const padRight = 10;
-  const padTop = 24;
-  const padBottom = 24;
-  const plotW = chartW - padLeft - padRight;
-  const plotH = chartH - padTop - padBottom;
-  const slotW = plotW / safeSeries.length;
-  const barW = Math.min(34, slotW * 0.66);
-
-  const lineCoords = safeSeries.map((item, idx) => {
-    const cx = padLeft + idx * slotW + slotW / 2;
-    const cy = padTop + plotH - (item.variancePct / maxVar) * (plotH * 0.86);
-    return { cx, cy, ...item };
-  });
-
-  const lineD = lineCoords
-    .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.cx.toFixed(1)},${p.cy.toFixed(1)}`)
-    .join(' ');
-
-  const ticks = [1, 0.66, 0.33, 0];
-
-  return (
-    <svg
-      viewBox={`0 0 ${chartW} ${chartH}`}
-      className="h-[184px] w-full"
-      role="img"
-      aria-label="Invoice volume and variance percentage chart"
-    >
-      <defs>
-        <linearGradient id="pf-bar-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--ink-on-dark-muted)" stopOpacity="0.62" />
-          <stop offset="100%" stopColor="var(--surface-obsidian)" stopOpacity="0.18" />
-        </linearGradient>
-        <linearGradient id="pf-bar-grad-peak" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.72" />
-          <stop offset="100%" stopColor="var(--surface-obsidian)" stopOpacity="0.16" />
-        </linearGradient>
-      </defs>
-
-      {/* Horizontal grid & Y axis */}
-      {ticks.map((t, idx) => {
-        const y = padTop + (1 - t) * plotH;
-        return (
-          <g key={idx}>
-            <line
-              x1={padLeft}
-              y1={y}
-              x2={chartW - padRight}
-              y2={y}
-              stroke="white"
-              strokeOpacity="0.07"
-            />
-            <text
-              x={padLeft - 8}
-              y={y + 4}
-              textAnchor="end"
-              fill="var(--ink-on-dark-muted)"
-              fontSize="12"
-              className="pf-num"
-            >
-              {t === 0 ? 'Rp0' : formatCompactIdr(maxAmount * t)}
-            </text>
-          </g>
-        );
-      })}
-
-      {/* Translucent gradient vertical bars with coral top caps */}
-      {safeSeries.map((item, idx) => {
-        const barH = Math.max(8, (item.amountCents / maxAmount) * plotH);
-        const x = padLeft + idx * slotW + (slotW - barW) / 2;
-        const y = padTop + plotH - barH;
-        const isPeak = idx === peakIdx;
-        return (
-          <g key={item.label}>
-            <rect
-              x={x}
-              y={y}
-              width={barW}
-              height={barH}
-              rx="4"
-              fill={isPeak ? 'url(#pf-bar-grad-peak)' : 'url(#pf-bar-grad)'}
-            />
-            <rect
-              x={x}
-              y={y}
-              width={barW}
-              height="2.5"
-              rx="1.25"
-              fill="var(--accent)"
-              fillOpacity={isPeak ? '1' : '0.78'}
-            />
-            <text
-              x={x + barW / 2}
-              y={chartH - 5}
-              textAnchor="middle"
-              fill="var(--ink-on-dark-muted)"
-              fontSize="12"
-            >
-              {item.label}
-            </text>
-          </g>
-        );
-      })}
-
-      {/* Crisp white variance overlay line */}
-      <path
-        d={lineD}
-        fill="none"
-        stroke="var(--ink-on-dark)"
-        strokeWidth="1.5"
-        strokeOpacity="0.88"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-
-      {/* Highlighted peak node + callout */}
-      {lineCoords[peakIdx] ? (
-        <g>
-          <circle
-            cx={lineCoords[peakIdx].cx}
-            cy={lineCoords[peakIdx].cy}
-            r="4"
-            fill="var(--ink-on-dark)"
-            stroke="var(--surface-obsidian)"
-            strokeWidth="2"
-          />
-          <text
-            x={lineCoords[peakIdx].cx}
-            y={Math.max(13, lineCoords[peakIdx].cy - 10)}
-            textAnchor="middle"
-            fill="var(--ink-on-dark)"
-            fontSize="12"
-            fontWeight="600"
-            className="pf-num"
-          >
-            {lineCoords[peakIdx].variancePct.toFixed(1)}%
-          </text>
-        </g>
-      ) : null}
-    </svg>
-  );
-}
-
 export default function DashboardPage() {
+  const router = useRouter();
+  const { user } = useAuth();
   const [starterGuide, setStarterGuide] = useState<StarterGuide | null>(null);
-  const [tableTab, setTableTab] = useState<'categories' | 'requests'>(
-    'categories',
+  const [tableTab, setTableTab] = useState<'budgets' | 'requests'>('budgets');
+  const [invoiceFilter, setInvoiceFilter] = useState<
+    'ALL' | 'FLAGGED' | 'CLEAN'
+  >('ALL');
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(
+    null,
   );
-  const [chartWindow, setChartWindow] = useState<'All' | 'Monthly' | 'Yearly'>(
-    'Yearly',
+  const [hoveredSupplierId, setHoveredSupplierId] = useState<string | null>(
+    null,
   );
 
   const q = useQuery({
     queryKey: ['dashboard'],
     queryFn: api.dashboard,
+  });
+
+  const d = q.data;
+  const role = d?.role ?? user?.role ?? 'EMPLOYEE';
+  const isEmployee = role === 'EMPLOYEE';
+  const hasServerAnalytics = Boolean(d?.analytics?.invoiceBreakdown);
+
+  // Live fallback queries ONLY when viewing against an older API build without dashboard.analytics
+  const fallbackMatchAudits = useQuery({
+    queryKey: ['dashboard-fallback-match-audits'],
+    queryFn: api.matchAudits,
+    enabled: Boolean(d) && !isEmployee && !hasServerAnalytics,
+    staleTime: 60_000,
+  });
+
+  const fallbackOrders = useQuery({
+    queryKey: ['dashboard-fallback-orders'],
+    queryFn: api.orders,
+    enabled: Boolean(d) && !isEmployee && !hasServerAnalytics,
+    staleTime: 60_000,
   });
 
   useEffect(() => {
@@ -509,43 +316,212 @@ export default function DashboardPage() {
     }
   }
 
-  const d = q.data;
-  const isEmployee = d?.role === 'EMPLOYEE';
+  // Real Budget & Spend rows (server analytics OR direct fallback from d.budgets)
+  const budgetRows: BudgetSpendRow[] = useMemo(() => {
+    const serverCats = d?.analytics?.spendByCategory;
+    if (serverCats?.length) {
+      return serverCats.map((b: any) => ({
+        id: b.id,
+        category: b.category,
+        department: b.department,
+        fiscalYear: b.fiscalYear,
+        spendCents: Number(b.spendCents ?? 0),
+        allocatedCents: Number(b.allocatedCents ?? 0),
+        availableCents: Number(
+          b.availableCents ??
+            Math.max(
+              0,
+              Number(b.allocatedCents ?? 0) - Number(b.spendCents ?? 0),
+            ),
+        ),
+        utilizationPct: Number(b.utilizationPct ?? 0),
+      }));
+    }
+    return (d?.budgets ?? []).map((b: any) => {
+      const allocated = Number(b.allocatedCents ?? 0);
+      const spend =
+        Number(b.verifiedCents ?? 0) + Number(b.committedCents ?? 0);
+      return {
+        id: b.id,
+        category: b.name,
+        department: b.department?.name ?? 'General',
+        fiscalYear: b.fiscalYear,
+        spendCents: spend,
+        allocatedCents: allocated,
+        availableCents: Math.max(0, allocated - spend),
+        utilizationPct: allocated
+          ? Math.min(100, Math.round((spend / allocated) * 100))
+          : 0,
+      };
+    });
+  }, [d]);
 
-  const effectiveTableTab = isEmployee ? 'requests' : tableTab;
+  // Real Key Suppliers (server analytics OR live derivation from api.orders)
+  const keySuppliers: SupplierShare[] = useMemo(() => {
+    const serverSuppliers = d?.analytics?.keySuppliers;
+    if (serverSuppliers?.length) {
+      return serverSuppliers;
+    }
+    const orders: any[] = fallbackOrders.data ?? [];
+    if (!orders.length) return [];
 
-  const filteredSeries = useMemo(() => {
-    const raw: Array<{
-      label: string;
-      amountCents: number;
-      variancePct: number;
-    }> = d?.analytics?.invoiceSeries ?? [];
-    if (chartWindow === 'Monthly') return raw.slice(-6);
-    if (chartWindow === 'All') return raw;
-    return raw;
-  }, [d?.analytics?.invoiceSeries, chartWindow]);
+    const byVendor = new Map<
+      string,
+      { id: string; fullName: string; spendCents: number; orders: number }
+    >();
+
+    for (const po of orders) {
+      const vid = po.vendor?.id ?? po.vendorId;
+      const vName = po.vendor?.displayName ?? 'Vendor';
+      if (!vid) continue;
+      const poTotal = (po.items ?? []).reduce(
+        (sum: number, item: any) =>
+          sum +
+          Math.round(
+            Number(item.quantityOrdered ?? 0) *
+              Number(item.unitPriceCents ?? 0),
+          ),
+        0,
+      );
+      const cur = byVendor.get(vid) ?? {
+        id: vid,
+        fullName: vName,
+        spendCents: 0,
+        orders: 0,
+      };
+      cur.spendCents += poTotal;
+      cur.orders += 1;
+      byVendor.set(vid, cur);
+    }
+
+    const sorted = Array.from(byVendor.values()).sort(
+      (a, b) => b.spendCents - a.spendCents || b.orders - a.orders,
+    );
+    const total = sorted.reduce(
+      (s, v) => s + (v.spendCents > 0 ? v.spendCents : v.orders),
+      0,
+    );
+    if (!total) return [];
+
+    const top3 = sorted.slice(0, 3).map((v) => ({
+      id: v.id,
+      label: v.fullName
+        .replace(/^(PT|CV|UD)\.?\s+/i, '')
+        .split(/\s+/)[0]
+        .slice(0, 10),
+      fullName: v.fullName,
+      sharePct: Math.max(
+        1,
+        Math.round(((v.spendCents > 0 ? v.spendCents : v.orders) / total) * 100),
+      ),
+      spendCents: v.spendCents,
+      orders: v.orders,
+    }));
+
+    const rest = sorted.slice(3);
+    if (rest.length > 0) {
+      const used = top3.reduce((s, x) => s + x.sharePct, 0);
+      top3.push({
+        id: 'others',
+        label: 'Others',
+        fullName: `${rest.length} other suppliers`,
+        sharePct: Math.max(1, 100 - used),
+        spendCents: rest.reduce((s, x) => s + x.spendCents, 0),
+        orders: rest.reduce((s, x) => s + x.orders, 0),
+      });
+      return top3.map((item, i) => ({
+        ...item,
+        highlight: i === top3.length - 1,
+      }));
+    }
+    return top3.map((item, i) => ({ ...item, highlight: i === 0 }));
+  }, [d, fallbackOrders.data]);
+
+  // Real Invoice Audit Breakdown (server analytics OR live derivation from api.matchAudits)
+  const invoiceItems: InvoiceBarItem[] = useMemo(() => {
+    const serverBreakdown = d?.analytics?.invoiceBreakdown;
+    if (serverBreakdown?.length) {
+      return serverBreakdown;
+    }
+    const items: any[] = fallbackMatchAudits.data?.items ?? [];
+    return items.slice(0, 8).map((row: any) => {
+      const matchStatus = row.audit?.matchStatus ?? 'PENDING';
+      const flagged = matchStatus !== 'MATCHED';
+      const num = String(row.invoiceNumber ?? 'INV');
+      return {
+        id: row.invoiceId,
+        number: num,
+        shortLabel: num.replace(/^INV-\d{4}-/i, '#').slice(0, 10),
+        vendorName: row.vendor?.displayName ?? 'Unknown vendor',
+        totalCents: Number(row.totalCents ?? 0),
+        status: row.status ?? matchStatus,
+        matchStatus,
+        severity: row.audit?.severity ?? (flagged ? 'HIGH' : 'LOW'),
+        riskScore: row.audit?.riskScore ?? null,
+        preventedOverbillingCents: Number(
+          row.audit?.preventedOverbillingCents ?? 0,
+        ),
+        flagged,
+      };
+    });
+  }, [d, fallbackMatchAudits.data]);
+
+  const filteredInvoices = useMemo(() => {
+    if (invoiceFilter === 'FLAGGED') {
+      return invoiceItems.filter((i) => i.flagged);
+    }
+    if (invoiceFilter === 'CLEAN') {
+      return invoiceItems.filter((i) => !i.flagged);
+    }
+    return invoiceItems;
+  }, [invoiceItems, invoiceFilter]);
+
+  const flaggedCount = invoiceItems.filter((i) => i.flagged).length;
+  const cleanCount = invoiceItems.length - flaggedCount;
+
+  const totalPreventedCents =
+    d?.analytics?.totalPreventedCents !== undefined
+      ? Number(d.analytics.totalPreventedCents)
+      : Number(
+          fallbackMatchAudits.data?.summary?.preventedOverbillingCents ?? 0,
+        );
+
+  const totalInvoiceCents =
+    d?.analytics?.totalInvoiceCents !== undefined
+      ? Number(d.analytics.totalInvoiceCents)
+      : Number(
+          fallbackMatchAudits.data?.summary?.totalAuditedSpendCents ??
+            invoiceItems.reduce((s, i) => s + i.totalCents, 0),
+        );
+
+  const totalOrdersCount =
+    d?.analytics?.totalOrders !== undefined
+      ? Number(d.analytics.totalOrders)
+      : (fallbackOrders.data?.length ??
+        Number(d?.metrics?.activePurchaseOrders ?? 0));
+
+  const matchCompliancePct =
+    d?.analytics?.matchCompliancePct !== undefined
+      ? Number(d.analytics.matchCompliancePct)
+      : invoiceItems.length
+        ? Math.round((cleanCount / invoiceItems.length) * 100)
+        : 100;
 
   if (q.isLoading) {
     return (
       <div className="mx-auto max-w-[1400px] space-y-5">
         <div className="flex items-center justify-between gap-4">
-          <div className="pf-skeleton h-11 w-72" />
-          <div className="pf-skeleton h-10 w-44 rounded-full" />
+          <div className="pf-skeleton h-12 w-80" />
+          <div className="pf-skeleton h-10 w-52 rounded-full" />
         </div>
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,390px)_1fr_minmax(0,320px)]">
-          <div className="space-y-4">
-            <div className="pf-skeleton h-36 rounded-lg" />
-            <div className="grid grid-cols-2 gap-4">
-              <div className="pf-skeleton h-36 rounded-lg" />
-              <div className="pf-skeleton h-36 rounded-lg" />
-            </div>
-          </div>
-          <div className="hidden lg:block" />
-          <div className="pf-skeleton h-52 self-end rounded-lg" />
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="pf-skeleton h-52 rounded-lg lg:col-span-5" />
+          <div className="pf-skeleton h-52 rounded-lg lg:col-span-4" />
+          <div className="pf-skeleton h-52 rounded-lg lg:col-span-3" />
         </div>
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.38fr)_minmax(0,1fr)]">
-          <div className="pf-skeleton h-72 rounded-lg" />
-          <div className="pf-skeleton h-72 rounded-lg" />
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <div className="pf-skeleton h-80 rounded-lg" />
+          <div className="pf-skeleton h-80 rounded-lg" />
         </div>
       </div>
     );
@@ -567,128 +543,196 @@ export default function DashboardPage() {
     );
   }
 
-  const copy = roleCopy[d.role] ?? roleCopy.EMPLOYEE;
-  const analytics = d.analytics ?? {};
-  const spendCategories: any[] = analytics.spendByCategory ?? [];
-  const keySuppliers: Array<{
-    label: string;
-    sharePct: number;
-    spendCents: number;
-    orders: number;
-    highlight?: boolean;
-  }> = analytics.keySuppliers ?? [];
+  const copy = roleCopy[role] ?? roleCopy.EMPLOYEE;
+  const effectiveTableTab = isEmployee ? 'requests' : tableTab;
 
   const overviewItems = isEmployee
     ? [
         {
           value: formatCompactCount(d.metrics.visibleRequests ?? 0),
-          label: 'My requests',
-          delta: '+100%',
-          tone: 'emerald' as const,
+          label: 'Total requests',
+          sub: 'In your scope',
+          tone: 'neutral' as const,
         },
         {
           value: formatCompactCount(d.metrics.pendingApprovals ?? 0),
-          label: 'Pending approval',
-          delta: 'Review',
-          tone: 'amber' as const,
+          label: 'Awaiting approval',
+          sub: 'With manager',
+          tone:
+            (d.metrics.pendingApprovals ?? 0) > 0
+              ? ('amber' as const)
+              : ('emerald' as const),
         },
         {
           value: formatCompactCount(d.metrics.approvedRequests ?? 0),
           label: 'Approved',
-          delta: 'Ready',
+          sub: 'Ready for sourcing',
           tone: 'emerald' as const,
         },
       ]
     : [
         {
-          value: formatCompactCount(
-            analytics.totalOrders ?? d.metrics.activePurchaseOrders ?? 0,
-          ),
-          label: 'Total orders',
-          delta: `↑${Math.max(1, d.metrics.activePurchaseOrders ?? 0)}`,
-          tone: 'emerald' as const,
+          value: formatCompactCount(totalOrdersCount),
+          label: 'Purchase orders',
+          sub: `${d.metrics.activePurchaseOrders ?? 0} active`,
+          tone: 'neutral' as const,
         },
         {
-          value: formatCompactCount(
-            analytics.totalQuantityOrdered ?? d.metrics.visibleRequests ?? 0,
-          ),
-          label: 'Qty ordered',
-          delta: `↑${Math.max(1, d.metrics.budgetCount ?? 0)}`,
-          tone: 'emerald' as const,
+          value: formatCompactIdr(totalInvoiceCents),
+          label: 'Audited invoices',
+          sub: `${invoiceItems.length || d.metrics.invoicesNeedingAttention || 0} records`,
+          tone: 'neutral' as const,
         },
         {
-          value: `${analytics.matchCompliancePct ?? 100}%`,
-          label: 'Match rate',
-          delta:
-            (d.metrics.invoicesNeedingAttention ?? 0) > 0
-              ? `↓${d.metrics.invoicesNeedingAttention}`
-              : 'OK',
-          tone:
-            (d.metrics.invoicesNeedingAttention ?? 0) > 0
-              ? ('coral' as const)
-              : ('emerald' as const),
+          value: `${matchCompliancePct}%`,
+          label: '3-Way clean rate',
+          sub:
+            flaggedCount > 0
+              ? `${flaggedCount} flagged`
+              : 'All within tolerance',
+          tone: flaggedCount > 0 ? ('coral' as const) : ('emerald' as const),
         },
       ];
 
-  const poTotalVal = Math.max(
-    1,
-    analytics.totalOrders ?? d.metrics.activePurchaseOrders ?? 1,
-  );
-  const prTotalVal = Math.max(
-    1,
-    d.role === 'FINANCE'
-      ? d.metrics.invoicesNeedingAttention ?? 1
-      : d.metrics.visibleRequests ?? 1,
-  );
+  // Role-specific actionable queue (every row links directly to resolve work)
+  const actionQueue: Array<{
+    label: string;
+    detail: string;
+    count: number;
+    href: string;
+    urgentWhenPositive?: boolean;
+  }> =
+    role === 'EMPLOYEE'
+      ? [
+          {
+            label: 'Requests awaiting approval',
+            detail: 'Track manager review status',
+            count: d.metrics.pendingApprovals ?? 0,
+            href: '/requests',
+          },
+          {
+            label: 'Approved requests',
+            detail: 'Handed off to procurement team',
+            count: d.metrics.approvedRequests ?? 0,
+            href: '/requests',
+          },
+          {
+            label: 'Department budgets',
+            detail: 'Check available fiscal allocation',
+            count: d.metrics.budgetCount ?? 0,
+            href: '/budgets',
+          },
+        ]
+      : role === 'MANAGER'
+        ? [
+            {
+              label: 'Team PRs awaiting approval',
+              detail: 'Approve or reject direct-report demand',
+              count: d.metrics.pendingApprovals ?? 0,
+              href: '/requests',
+              urgentWhenPositive: true,
+            },
+            {
+              label: 'Draft POs awaiting sign-off',
+              detail: 'Review before issuance to suppliers',
+              count: d.metrics.pendingPurchaseOrders ?? 0,
+              href: '/orders',
+              urgentWhenPositive: true,
+            },
+            {
+              label: 'Active team POs',
+              detail: 'Issued orders currently in fulfillment',
+              count: d.metrics.activePurchaseOrders ?? 0,
+              href: '/orders',
+            },
+          ]
+        : role === 'PROCUREMENT'
+          ? [
+              {
+                label: 'Open supplier RFQs',
+                detail: 'Collect & evaluate vendor quotations',
+                count: d.metrics.openRfqs ?? 0,
+                href: '/rfqs',
+                urgentWhenPositive: true,
+              },
+              {
+                label: 'Quotes ready for award',
+                detail: 'Compare bids and issue POs',
+                count: d.metrics.quotesAwaitingAction ?? 0,
+                href: '/rfqs',
+                urgentWhenPositive: true,
+              },
+              {
+                label: 'POs awaiting goods receipt',
+                detail: 'Record deliveries to enable 3-way match',
+                count: d.metrics.receiptsDue ?? 0,
+                href: '/orders',
+                urgentWhenPositive: true,
+              },
+            ]
+          : role === 'FINANCE'
+            ? [
+                {
+                  label: 'Invoices needing 3-way review',
+                  detail: 'Inspect anomalies before payment',
+                  count: d.metrics.invoicesNeedingAttention ?? 0,
+                  href: '/three-way-match',
+                  urgentWhenPositive: true,
+                },
+                {
+                  label: 'Draft POs awaiting approval',
+                  detail: 'Verify budget commitment',
+                  count: d.metrics.pendingPurchaseOrders ?? 0,
+                  href: '/orders',
+                  urgentWhenPositive: true,
+                },
+                {
+                  label: 'Active fiscal budgets',
+                  detail: 'Track committed vs. verified spend',
+                  count: d.metrics.budgetCount ?? 0,
+                  href: '/budgets',
+                },
+              ]
+            : [
+                {
+                  label: 'Invoices needing 3-way review',
+                  detail: 'Resolve overbilling & quantity variances',
+                  count: d.metrics.invoicesNeedingAttention ?? 0,
+                  href: '/three-way-match',
+                  urgentWhenPositive: true,
+                },
+                {
+                  label: 'Pending PR approvals',
+                  detail: 'Demand waiting on manager decision',
+                  count: d.metrics.pendingApprovals ?? 0,
+                  href: '/requests',
+                  urgentWhenPositive: true,
+                },
+                {
+                  label: 'Open RFQs & receipts due',
+                  detail: `${d.metrics.openRfqs ?? 0} RFQs · ${d.metrics.receiptsDue ?? 0} deliveries due`,
+                  count:
+                    (d.metrics.openRfqs ?? 0) + (d.metrics.receiptsDue ?? 0),
+                  href: '/orders',
+                },
+              ];
 
-  const poCard = isEmployee
-    ? {
-        title: 'Awaiting Approval',
-        value: d.metrics.pendingApprovals ?? 0,
-        delta: 'In queue',
-        href: '/requests',
-        tone: 'coral' as const,
-        spark: [0.55, 0.72, 0.62, 0.85, 0.78, 0.94, 0.88, 1].map((f) =>
-          Math.max(1, Math.round(Math.max(2, d.metrics.pendingApprovals ?? 2) * f)),
-        ),
-      }
-    : {
-        title: 'PO Count',
-        value: analytics.totalOrders ?? d.metrics.activePurchaseOrders ?? 0,
-        delta: `${d.metrics.activePurchaseOrders ?? 0} open`,
-        href: '/orders',
-        tone: 'coral' as const,
-        spark: [0.52, 0.68, 0.61, 0.84, 0.91, 0.78, 0.86, 0.74].map((f) =>
-          Math.max(1, Math.round(poTotalVal * f)),
-        ),
-      };
+  const activeSupplier =
+    keySuppliers.find((s) => s.id === hoveredSupplierId) ??
+    keySuppliers[0] ??
+    null;
 
-  const prCard =
-    d.role === 'FINANCE'
-      ? {
-          title: 'Invoices Queue',
-          value: d.metrics.invoicesNeedingAttention ?? 0,
-          delta: `${analytics.totalInvoiceCount ?? 0} total`,
-          href: '/invoices',
-          tone: 'emerald' as const,
-          spark: [0.48, 0.64, 0.56, 0.72, 0.68, 0.82, 0.88, 0.96].map((f) =>
-            Math.max(1, Math.round(prTotalVal * f)),
-          ),
-        }
-      : {
-          title: 'PR Count',
-          value: d.metrics.visibleRequests ?? 0,
-          delta: `+${d.metrics.approvedRequests ?? 0} ok`,
-          href: '/requests',
-          tone: 'emerald' as const,
-          spark: [0.46, 0.62, 0.74, 0.58, 0.71, 0.84, 0.89, 1].map((f) =>
-            Math.max(1, Math.round(prTotalVal * f)),
-          ),
-        };
+  const refreshAll = () => {
+    q.refetch();
+    if (!isEmployee && !hasServerAnalytics) {
+      fallbackMatchAudits.refetch();
+      fallbackOrders.refetch();
+    }
+  };
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
-      {/* Quantix Command Header Row */}
+      {/* Clean Command Header: Search + Clear Title & Role Context + Refresh + 1 Primary CTA */}
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3.5">
           <button
@@ -701,41 +745,31 @@ export default function DashboardPage() {
             <SearchIcon size={17} />
           </button>
 
-          <h1 className="pf-page-title text-[22px] sm:text-xl md:text-2xl">
-            {copy.title}
-          </h1>
+          <div className="min-w-0">
+            <h1 className="pf-page-title text-[22px] sm:text-xl md:text-2xl">
+              {copy.title}
+            </h1>
+            <p className="mt-0.5 text-sm text-ink-secondary">{copy.subtitle}</p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            className="pf-btn pf-btn-obsidian"
-            onClick={() => q.refetch()}
+            className="pf-btn"
+            onClick={refreshAll}
             disabled={q.isFetching}
           >
-            <span>{q.isFetching ? 'Refreshing…' : 'Refresh'}</span>
             <RefreshCwIcon
               size={14}
               className={q.isFetching ? 'animate-spin' : ''}
             />
+            <span>{q.isFetching ? 'Refreshing…' : 'Refresh'}</span>
           </button>
 
-          <Link
-            href={copy.ctaHref}
-            className="pf-circle-obsidian"
-            aria-label={copy.ctaLabel}
-            title={copy.ctaLabel}
-          >
-            <DownloadIcon size={16} />
-          </Link>
-
-          <Link
-            href={isEmployee ? '/budgets' : '/audit'}
-            className="pf-circle-obsidian"
-            aria-label={isEmployee ? 'View budgets' : 'Open audit trail'}
-            title={isEmployee ? 'View budgets' : 'Open audit trail'}
-          >
-            <ShareIcon size={16} />
+          <Link href={copy.primaryHref} className="pf-btn pf-btn-obsidian">
+            <span>{copy.primaryLabel}</span>
+            <ChevronRightIcon size={15} />
           </Link>
         </div>
       </header>
@@ -791,199 +825,257 @@ export default function DashboardPage() {
         </section>
       ) : null}
 
-      {/* Upper Hero Band: Architectural Map Backdrop + Floating Smoked-Graphite Modules */}
-      <section className="relative py-1">
-        {!isEmployee ? (
-          <SupplyMapBackdrop hubs={analytics.regionalHubs ?? []} />
-        ) : null}
+      {/* Top Row: 3 Clean, Gimmick-Free Smoked-Graphite Telemetry Cards */}
+      <section className="grid gap-4 lg:grid-cols-12">
+        {/* Card 1: Overview (Real KPIs + Context) */}
+        <div className="pf-card-graphite flex flex-col justify-between p-5 lg:col-span-5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-medium text-ink-dark">Overview</h2>
+              <p className="text-xs text-ink-darkMuted">
+                Live operational metrics for your active role scope
+              </p>
+            </div>
+            <Link
+              href={isEmployee ? '/requests' : '/orders'}
+              className="pf-circle-obsidian-sm"
+              aria-label={
+                isEmployee ? 'Open purchase requests' : 'Open purchase orders'
+              }
+            >
+              <ArrowUpRightIcon size={14} />
+            </Link>
+          </div>
 
-        <div className="relative z-10 grid items-end gap-4 lg:grid-cols-[minmax(0,400px)_1fr_minmax(0,356px)]">
-          {/* Left Floating Stack: Overview + PO/PR Sparkline Cards */}
-          <div className="space-y-4">
-            {/* Overview Smoked-Graphite Card */}
-            <div className="pf-card-graphite p-5">
-              <div className="text-base font-medium text-ink-dark">Overview</div>
+          <div className="mt-5 grid grid-cols-3 gap-4">
+            {overviewItems.map((item) => (
+              <div key={item.label} className="min-w-0">
+                <div className="pf-num text-lg font-medium tracking-[-0.03em] text-ink-dark sm:text-xl">
+                  {item.value}
+                </div>
+                <div className="mt-1 text-xs font-medium text-ink-dark">
+                  {item.label}
+                </div>
+                <div
+                  className="pf-num mt-0.5 text-xs"
+                  style={{
+                    color:
+                      item.tone === 'coral'
+                        ? 'var(--danger-on-dark)'
+                        : item.tone === 'amber'
+                          ? 'var(--warning-on-dark)'
+                          : item.tone === 'emerald'
+                            ? 'var(--success-on-dark)'
+                            : 'var(--ink-on-dark-muted)',
+                  }}
+                >
+                  {item.sub}
+                </div>
+              </div>
+            ))}
+          </div>
 
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                {overviewItems.map((item) => (
-                  <div key={item.label} className="min-w-0">
-                    <div className="flex items-baseline gap-1.5 whitespace-nowrap">
-                      <span className="pf-num text-lg font-normal tracking-[-0.03em] text-ink-dark sm:text-xl">
-                        {item.value}
-                      </span>
-                      <span
-                        className="pf-num text-xs font-medium"
-                        style={{
-                          color:
-                            item.tone === 'coral'
-                              ? 'var(--danger-on-dark)'
-                              : item.tone === 'amber'
-                                ? 'var(--warning-on-dark)'
-                                : 'var(--success-on-dark)',
-                        }}
-                      >
-                        {item.delta}
-                      </span>
-                    </div>
-                    <div className="mt-1 text-xs leading-tight text-ink-darkMuted">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs text-ink-darkMuted">
+            <span>
+              {isEmployee
+                ? `${d.metrics.budgetCount ?? 0} department budgets active`
+                : totalPreventedCents > 0
+                  ? 'Flagged overbilling exposure'
+                  : '3-Way Match protection status'}
+            </span>
+            <span
+              className="pf-num font-semibold"
+              style={{
+                color:
+                  !isEmployee && totalPreventedCents > 0
+                    ? 'var(--danger-on-dark)'
+                    : 'var(--success-on-dark)',
+              }}
+            >
+              {isEmployee
+                ? 'Active'
+                : totalPreventedCents > 0
+                  ? formatCurrency(totalPreventedCents)
+                  : 'All audited items clean'}
+            </span>
+          </div>
+        </div>
+
+        {/* Card 2: Action Queue (Direct 1-Click Workflow Entry) */}
+        <div className="pf-card-graphite flex flex-col justify-between p-5 lg:col-span-4">
+          <div className="mb-3">
+            <h2 className="text-base font-medium text-ink-dark">
+              Action Queue
+            </h2>
+            <p className="text-xs text-ink-darkMuted">
+              Click any item below to jump straight into pending work
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            {actionQueue.map((item) => {
+              const isUrgent = item.urgentWhenPositive && item.count > 0;
+              const isClear = item.urgentWhenPositive && item.count === 0;
+              return (
+                <Link key={item.label} href={item.href} className="pf-action-row">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium text-ink-dark">
                       {item.label}
                     </div>
+                    <div className="truncate text-xs text-ink-darkMuted">
+                      {item.detail}
+                    </div>
                   </div>
-                ))}
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span
+                      className={`pf-action-count ${
+                        isUrgent
+                          ? 'pf-action-count-urgent'
+                          : isClear
+                            ? 'pf-action-count-clear'
+                            : ''
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                    <ChevronRightIcon
+                      size={14}
+                      className="text-ink-darkMuted"
+                    />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Card 3: Key Suppliers (100% Real Vendor Spend Share) */}
+        <div className="pf-card-graphite flex flex-col justify-between p-5 lg:col-span-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="text-base font-medium text-ink-dark">
+                {isEmployee ? 'Workflow Steps' : 'Key Suppliers'}
+              </h2>
+              <div className="pf-num mt-0.5 truncate text-xs text-ink-darkMuted">
+                {isEmployee ? (
+                  'Standard request lifecycle'
+                ) : activeSupplier ? (
+                  <>
+                    <span className="font-medium text-ink-dark">
+                      {activeSupplier.fullName}
+                    </span>{' '}
+                    · {activeSupplier.orders} POs
+                  </>
+                ) : (
+                  `${d.metrics.vendorCount ?? 0} active suppliers`
+                )}
               </div>
             </div>
 
-            {/* Side-by-Side Smoked-Graphite Sparkline Cards */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {[poCard, prCard].map((card) => (
-                <div key={card.title} className="pf-card-graphite p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-ink-dark">
-                      {card.title}
-                    </span>
-                    <Link
-                      href={card.href}
-                      className="pf-circle-obsidian-sm"
-                      aria-label={`Open ${card.title}`}
-                    >
-                      <ArrowUpRightIcon size={14} />
-                    </Link>
-                  </div>
+            <Link
+              href={isEmployee ? '/requests/new' : '/vendors'}
+              className="pf-circle-obsidian-sm"
+              aria-label={isEmployee ? 'Create request' : 'View all suppliers'}
+            >
+              <ArrowUpRightIcon size={14} />
+            </Link>
+          </div>
 
-                  <div className="mt-2.5 flex items-baseline gap-2">
-                    <span className="pf-num text-xl font-normal tracking-[-0.03em] text-ink-dark">
-                      {formatCompactCount(card.value)}
-                    </span>
-                    <span
-                      className="pf-num text-xs font-medium"
+          {!isEmployee && keySuppliers.length > 0 ? (
+            <div className="mt-4 grid h-[132px] grid-cols-4 items-end gap-2">
+              {keySuppliers.slice(0, 4).map((sup) => {
+                const barPct = Math.max(26, Math.min(100, sup.sharePct * 1.55));
+                const isAccent = Boolean(sup.highlight);
+                const isFocused = activeSupplier?.id === sup.id;
+
+                return (
+                  <button
+                    key={sup.id}
+                    type="button"
+                    onMouseEnter={() => setHoveredSupplierId(sup.id)}
+                    onFocus={() => setHoveredSupplierId(sup.id)}
+                    onClick={() => router.push('/vendors')}
+                    title={`${sup.fullName} · ${formatCurrency(sup.spendCents)} (${sup.sharePct}%)`}
+                    className="flex h-full min-w-0 flex-col justify-end border-0 bg-transparent p-0 text-left focus-visible:outline-none"
+                  >
+                    <div className="pf-num mb-1 text-base font-medium leading-none text-ink-dark">
+                      {sup.sharePct}%
+                    </div>
+                    <div
+                      className="relative flex w-full flex-col justify-end overflow-hidden rounded-sm px-1.5 pb-1.5 transition-opacity"
                       style={{
-                        color:
-                          card.tone === 'coral'
-                            ? 'var(--danger-on-dark)'
-                            : 'var(--success-on-dark)',
+                        height: `${barPct}%`,
+                        opacity: isFocused ? 1 : 0.84,
+                        background: isAccent
+                          ? 'linear-gradient(180deg, oklch(0.618 0.195 14 / 0.28) 0%, oklch(0.618 0.195 14 / 0.90) 100%)'
+                          : 'linear-gradient(180deg, oklch(0.95 0.004 255 / 0.62) 0%, oklch(0.55 0.006 255 / 0.22) 100%)',
+                        borderTop: isAccent
+                          ? '2px solid var(--accent)'
+                          : '2px solid oklch(0.98 0.002 255 / 0.85)',
                       }}
                     >
-                      {card.delta}
-                    </span>
-                  </div>
-
-                  <MiniSparkline points={card.spark} tone={card.tone} />
-                </div>
-              ))}
+                      <span className="truncate text-xs font-medium text-ink-dark">
+                        {sup.label}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-          </div>
-
-          {/* Center Open Canvas Spacer (Reveals Regional Map & Callouts on XL Desktop) */}
-          <div className="hidden min-h-[260px] lg:block" aria-hidden="true" />
-
-          {/* Right Floating Card: Key Suppliers Proportional Columns */}
-          <div className="pf-card-graphite p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="text-base font-medium text-ink-dark">
-                  {isEmployee ? 'Request Status' : 'Key Suppliers'}
-                </div>
-                <div className="pf-num mt-0.5 text-xs text-ink-darkMuted">
-                  <span
-                    className="font-semibold"
-                    style={{ color: 'var(--success-on-dark)' }}
-                  >
-                    {isEmployee
-                      ? d.metrics.visibleRequests ?? 0
-                      : d.metrics.vendorCount ?? keySuppliers.length}
-                  </span>{' '}
-                  {isEmployee ? 'Total Requests' : 'Total Suppliers'}
-                </div>
-              </div>
-
+          ) : isEmployee ? (
+            <ol className="mt-4 space-y-2 text-xs text-ink-darkMuted">
+              <li className="flex items-center justify-between rounded-sm bg-white/[0.06] px-3 py-2">
+                <span className="font-medium text-ink-dark">
+                  1. Submit request
+                </span>
+                <span>Line items &amp; budget</span>
+              </li>
+              <li className="flex items-center justify-between rounded-sm bg-white/[0.06] px-3 py-2">
+                <span className="font-medium text-ink-dark">
+                  2. Manager approval
+                </span>
+                <span>Policy check</span>
+              </li>
+              <li className="flex items-center justify-between rounded-sm bg-white/[0.06] px-3 py-2">
+                <span className="font-medium text-ink-dark">
+                  3. Sourcing &amp; PO
+                </span>
+                <span>Fulfillment</span>
+              </li>
+            </ol>
+          ) : (
+            <div className="mt-4 flex flex-1 flex-col items-center justify-center rounded-md border border-dashed border-white/20 p-4 text-center">
+              <p className="text-xs text-ink-darkMuted">
+                No supplier spend recorded yet.
+              </p>
               <Link
-                href={isEmployee ? '/requests' : '/vendors'}
-                className="pf-circle-obsidian-sm"
-                aria-label={isEmployee ? 'View requests' : 'View suppliers'}
+                href="/vendors"
+                className="mt-2 text-xs font-semibold text-ink-dark underline"
               >
-                <ArrowUpRightIcon size={14} />
+                Open supplier register
               </Link>
             </div>
-
-            {keySuppliers.length > 0 && !isEmployee ? (
-              <div className="mt-5 grid h-[138px] grid-cols-4 items-end gap-2">
-                {keySuppliers.slice(0, 4).map((sup) => {
-                  const barPct = Math.max(28, Math.min(100, sup.sharePct * 1.8));
-                  const isAccent = Boolean(sup.highlight);
-                  return (
-                    <div
-                      key={sup.label}
-                      className="flex h-full min-w-0 flex-col justify-end"
-                    >
-                      <div className="pf-num mb-1.5 text-lg font-normal leading-none text-ink-dark">
-                        {sup.sharePct}%
-                      </div>
-                      <div
-                        className="relative flex w-full flex-col justify-end overflow-hidden rounded-sm px-1.5 pb-2"
-                        style={{
-                          height: `${barPct}%`,
-                          background: isAccent
-                            ? 'linear-gradient(180deg, oklch(0.618 0.195 14 / 0.24) 0%, oklch(0.618 0.195 14 / 0.88) 100%)'
-                            : 'linear-gradient(180deg, oklch(0.95 0.004 255 / 0.65) 0%, oklch(0.55 0.006 255 / 0.25) 100%)',
-                          borderTop: isAccent
-                            ? '2px solid var(--accent)'
-                            : '2px solid oklch(0.98 0.002 255 / 0.85)',
-                        }}
-                      >
-                        <span
-                          className="truncate text-xs font-medium text-ink-dark"
-                          title={sup.label}
-                        >
-                          {sup.label}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="mt-5 space-y-2.5">
-                <div className="flex items-center justify-between rounded-md bg-obsidian/40 px-3 py-2 text-xs">
-                  <span className="text-ink-darkMuted">Approved requests</span>
-                  <span
-                    className="pf-num font-semibold"
-                    style={{ color: 'var(--success-on-dark)' }}
-                  >
-                    {d.metrics.approvedRequests ?? 0}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between rounded-md bg-obsidian/40 px-3 py-2 text-xs">
-                  <span className="text-ink-darkMuted">Pending approval</span>
-                  <span
-                    className="pf-num font-semibold"
-                    style={{ color: 'var(--warning-on-dark)' }}
-                  >
-                    {d.metrics.pendingApprovals ?? 0}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between rounded-md bg-obsidian/40 px-3 py-2 text-xs">
-                  <span className="text-ink-darkMuted">Active budgets</span>
-                  <span className="pf-num font-semibold text-ink-dark">
-                    {d.metrics.budgetCount ?? 0}
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
+          )}
         </div>
       </section>
 
-      {/* Lower Analytical Bento: 2-Column Deep Matte Obsidian Panels */}
-      <section className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1.38fr)_minmax(0,1fr)]">
-        {/* Left Deep Obsidian Panel: Spend by Category & Recent Requests */}
+      {/* Bottom Analytical Bento: 2-Column Deep Matte Obsidian Panels */}
+      <section className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        {/* Left Deep Obsidian Panel: Real Budget Utilization & Recent Requests */}
         <div className="pf-card-obsidian flex min-w-0 flex-col overflow-hidden p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-md font-medium tracking-[-0.015em] text-ink-dark">
-                {effectiveTableTab === 'categories'
-                  ? 'Spend by Category'
+                {effectiveTableTab === 'budgets'
+                  ? 'Budget & Spend Control'
                   : 'Recent Purchase Requests'}
               </h2>
+              <p className="mt-0.5 text-xs text-ink-darkMuted">
+                {effectiveTableTab === 'budgets'
+                  ? 'Verified + committed spend against fiscal department allocations'
+                  : 'Latest purchase requests visible in your role scope'}
+              </p>
             </div>
 
             <div className="flex items-center gap-2">
@@ -996,13 +1088,13 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     role="tab"
-                    aria-selected={effectiveTableTab === 'categories'}
+                    aria-selected={effectiveTableTab === 'budgets'}
                     className={`pf-dark-seg-btn ${
-                      effectiveTableTab === 'categories' ? 'is-active' : ''
+                      effectiveTableTab === 'budgets' ? 'is-active' : ''
                     }`}
-                    onClick={() => setTableTab('categories')}
+                    onClick={() => setTableTab('budgets')}
                   >
-                    Categories
+                    Budgets
                   </button>
                   <button
                     type="button"
@@ -1019,7 +1111,7 @@ export default function DashboardPage() {
               ) : null}
 
               <Link
-                href={effectiveTableTab === 'categories' ? '/budgets' : '/requests'}
+                href={effectiveTableTab === 'budgets' ? '/budgets' : '/requests'}
                 className="pf-dark-seg-btn"
               >
                 View all
@@ -1027,57 +1119,51 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {effectiveTableTab === 'categories' ? (
-            spendCategories.length > 0 ? (
+          {effectiveTableTab === 'budgets' ? (
+            budgetRows.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="pf-dark-table">
                   <thead>
                     <tr>
-                      <th>Category</th>
-                      <th>Spend</th>
-                      <th>Txns</th>
-                      <th>Suppliers</th>
+                      <th>Budget</th>
+                      <th className="text-right">Allocated</th>
+                      <th className="text-right">Used</th>
+                      <th className="text-right">Available</th>
                       <th>Utilization</th>
-                      <th className="w-8 text-right">
-                        <span className="sr-only">Open</span>
-                      </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {spendCategories.map((row: any) => {
-                      const pct = Number(row.utilizationPct ?? 0);
+                    {budgetRows.map((row) => {
+                      const pct = row.utilizationPct;
                       const dotColor =
-                        pct >= 80
+                        pct >= 85
                           ? 'var(--danger-on-dark)'
-                          : pct >= 55
+                          : pct >= 60
                             ? 'var(--warning-on-dark)'
                             : 'var(--success-on-dark)';
                       const clampedPos = Math.max(8, Math.min(94, pct));
 
                       return (
                         <tr key={row.id}>
-                          <td className="min-w-[160px]">
-                            <div className="font-medium text-ink-dark">
+                          <td className="min-w-[170px]">
+                            <Link
+                              href="/budgets"
+                              className="font-medium text-ink-dark transition-colors hover:text-accent"
+                            >
                               {row.category}
-                            </div>
+                            </Link>
                             <div className="text-xs text-ink-darkMuted">
                               {row.department} · FY {row.fiscalYear}
                             </div>
                           </td>
-                          <td className="pf-num whitespace-nowrap font-medium">
+                          <td className="pf-num whitespace-nowrap text-right text-ink-darkMuted">
+                            {formatCurrency(row.allocatedCents)}
+                          </td>
+                          <td className="pf-num whitespace-nowrap text-right font-medium text-ink-dark">
                             {formatCurrency(row.spendCents)}
                           </td>
-                          <td className="pf-num whitespace-nowrap text-ink-darkMuted">
-                            {row.transactions}
-                          </td>
-                          <td className="pf-num whitespace-nowrap">
-                            <span>{row.suppliers}</span>{' '}
-                            <span
-                              className="text-xs"
-                              style={{ color: 'var(--success-on-dark)' }}
-                            >
-                              (FY{String(row.fiscalYear).slice(-2)})
-                            </span>
+                          <td className="pf-num whitespace-nowrap text-right text-ink-darkMuted">
+                            {formatCurrency(row.availableCents)}
                           </td>
                           <td className="whitespace-nowrap">
                             <div className="flex items-center gap-3">
@@ -1106,15 +1192,6 @@ export default function DashboardPage() {
                                 {pct}%
                               </span>
                             </div>
-                          </td>
-                          <td className="text-right">
-                            <Link
-                              href="/budgets"
-                              aria-label={`Inspect ${row.category}`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-ink-darkMuted transition-colors hover:text-ink-dark"
-                            >
-                              <MoreIcon size={15} />
-                            </Link>
                           </td>
                         </tr>
                       );
@@ -1174,60 +1251,127 @@ export default function DashboardPage() {
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center rounded-md border border-dashed border-white/15 px-6 py-10 text-center">
               <p className="text-sm text-ink-darkMuted">
-                {d.role === 'FINANCE'
+                {role === 'FINANCE'
                   ? 'Invoice & 3-way match control is your primary queue.'
                   : 'No requests are currently visible in this workspace.'}
               </p>
-              <Link href={copy.ctaHref} className="pf-btn pf-btn-primary mt-3">
-                {copy.ctaLabel}
+              <Link
+                href={copy.primaryHref}
+                className="pf-btn pf-btn-primary mt-3"
+              >
+                {copy.primaryLabel}
               </Link>
             </div>
           )}
         </div>
 
-        {/* Right Column: Total Invoice & Variance Chart + Coral Accent Action Strip */}
+        {/* Right Column: Real Interactive Invoice Audit Chart + Contextual Action Banner */}
         <div className="flex min-w-0 flex-col gap-4">
           <div className="pf-card-obsidian flex-1 p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h2 className="text-md font-medium tracking-[-0.015em] text-ink-dark">
-                  Total Invoice, Variance %
+                  {isEmployee ? 'Active Budgets' : 'Invoice Audit Overview'}
                 </h2>
-                <p className="pf-num mt-0.5 text-xs text-ink-darkMuted">
-                  {formatCurrency(analytics.totalInvoiceCents ?? 0)} billed ·{' '}
-                  {formatCurrency(analytics.totalPreventedCents ?? 0)} flagged
+                <p className="mt-0.5 text-xs text-ink-darkMuted">
+                  {isEmployee
+                    ? 'Select a valid budget when creating a new request'
+                    : 'Click any invoice bar to open its 3-way match breakdown'}
                 </p>
               </div>
 
-              <div className="pf-dark-seg" role="group" aria-label="Chart range">
-                {(['All', 'Monthly', 'Yearly'] as const).map((win) => (
-                  <button
-                    key={win}
-                    type="button"
-                    className={`pf-dark-seg-btn ${
-                      chartWindow === win ? 'is-active' : ''
-                    }`}
-                    onClick={() => setChartWindow(win)}
-                  >
-                    {win}
-                  </button>
-                ))}
-              </div>
+              {!isEmployee ? (
+                <div
+                  className="pf-dark-seg"
+                  role="group"
+                  aria-label="Filter invoices by audit status"
+                >
+                  {(
+                    [
+                      ['ALL', `All (${invoiceItems.length})`],
+                      ['FLAGGED', `Flagged (${flaggedCount})`],
+                      ['CLEAN', `Clean (${cleanCount})`],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`pf-dark-seg-btn ${
+                        invoiceFilter === key ? 'is-active' : ''
+                      }`}
+                      onClick={() => {
+                        setInvoiceFilter(key);
+                        setSelectedInvoiceId(null);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
 
-            <InvoiceComboChart series={filteredSeries} />
+            {isEmployee ? (
+              <div className="mt-4 flex flex-col justify-between gap-4 rounded-md bg-white/[0.04] p-4">
+                <p className="text-sm text-ink-darkMuted">
+                  You have{' '}
+                  <strong className="text-ink-dark">
+                    {d.metrics.visibleRequests ?? 0}
+                  </strong>{' '}
+                  tracked requests across{' '}
+                  <strong className="text-ink-dark">
+                    {d.metrics.budgetCount ?? 0}
+                  </strong>{' '}
+                  active budgets. Approved requests automatically move to
+                  Procurement for supplier quoting.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Link href="/requests/new" className="pf-btn pf-btn-primary">
+                    Create purchase request
+                  </Link>
+                  <Link
+                    href="/budgets"
+                    className="pf-btn border-white/15 bg-transparent text-ink-dark hover:border-white/30"
+                  >
+                    Browse budgets
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <InvoiceAuditChart
+                items={filteredInvoices}
+                selectedId={selectedInvoiceId}
+                onSelect={setSelectedInvoiceId}
+                onOpenInvoice={(id) =>
+                  router.push(
+                    `/three-way-match?invoice=${encodeURIComponent(id)}`,
+                  )
+                }
+              />
+            )}
           </div>
 
-          {/* Signature Crimson-Coral Accent Action Banner */}
+          {/* Contextual Action Strip (Real Exposure / Next Step — Zero Gimmick) */}
           <div className="pf-cta-obsidian flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-            <p className="max-w-[34ch] text-sm font-medium text-ink-dark">
-              {copy.ctaText}
-            </p>
+            <div className="min-w-0">
+              <div className="text-sm font-medium text-ink-dark">
+                {!isEmployee && totalPreventedCents > 0
+                  ? `${formatCurrency(totalPreventedCents)} potential overbilling flagged`
+                  : copy.primaryLabel}
+              </div>
+              <p className="mt-0.5 text-xs text-ink-darkMuted">
+                {!isEmployee && totalPreventedCents > 0
+                  ? `${flaggedCount} invoice exception${flaggedCount === 1 ? '' : 's'} ready for 3-way reconciliation`
+                  : copy.subtitle}
+              </p>
+            </div>
             <Link
-              href={copy.ctaHref}
+              href={copy.primaryHref}
               className="pf-btn border-white/15 bg-obsidian text-ink-dark hover:border-white/30"
             >
-              {copy.ctaLabel}
+              {!isEmployee && totalPreventedCents > 0
+                ? 'Review Exceptions'
+                : copy.primaryLabel}
             </Link>
           </div>
         </div>

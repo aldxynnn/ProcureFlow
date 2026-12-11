@@ -173,7 +173,7 @@ export class DashboardService {
         : this.prisma.purchaseOrder.findMany({
             where: tenant,
             include: {
-              vendor: { select: { id: true, displayName: true, address: true } },
+              vendor: { select: { id: true, displayName: true } },
               items: {
                 select: {
                   quantityOrdered: true,
@@ -193,13 +193,14 @@ export class DashboardService {
               matchAudit: {
                 select: {
                   matchStatus: true,
+                  severity: true,
                   riskScore: true,
                   preventedOverbillingCents: true,
                 },
               },
             },
             orderBy: { createdAt: 'desc' },
-            take: 50,
+            take: 24,
           }),
       user.role === Role.EMPLOYEE
         ? Promise.resolve([])
@@ -208,7 +209,6 @@ export class DashboardService {
             select: {
               id: true,
               displayName: true,
-              address: true,
               _count: { select: { pos: true, invoices: true } },
             },
             orderBy: { createdAt: 'desc' },
@@ -226,19 +226,18 @@ export class DashboardService {
       : 0;
     const responsibilities = ROLE_RESPONSIBILITIES[user.role];
 
-    // Aggregate real analytics for the Quantix telemetry panels
+    // 100% factual tenant telemetry (no synthetic weights or mock hub splits)
     let totalQuantityOrdered = 0;
     let totalPoSpendCents = 0;
     const vendorSpendMap = new Map<
       string,
-      { id: string; name: string; address: string; spendCents: number; orders: number }
+      { id: string; fullName: string; spendCents: number; orders: number }
     >();
 
     for (const v of allVendors as any[]) {
       vendorSpendMap.set(v.id, {
         id: v.id,
-        name: v.displayName,
-        address: v.address ?? 'Jakarta',
+        fullName: v.displayName,
         spendCents: 0,
         orders: v._count?.pos ?? 0,
       });
@@ -256,8 +255,7 @@ export class DashboardService {
       if (vid) {
         const existing = vendorSpendMap.get(vid) ?? {
           id: vid,
-          name: po.vendor.displayName,
-          address: po.vendor.address ?? 'Jakarta',
+          fullName: po.vendor.displayName,
           spendCents: 0,
           orders: 0,
         };
@@ -286,60 +284,73 @@ export class DashboardService {
         ? Math.round((cleanInvoiceCount / (allInvoices as any[]).length) * 100)
         : 100;
 
-    // Key Suppliers top-3 + Others share
-    const sortedVendors = Array.from(vendorSpendMap.values()).sort(
-      (a, b) => b.spendCents - a.spendCents || b.orders - a.orders,
-    );
-    const grandVendorSpend = sortedVendors.reduce(
-      (s, v) => s + Math.max(v.spendCents, 1),
+    // Key Suppliers ranked strictly by real PO spend (top 3 + Others when > 3)
+    const activeSpendingVendors = Array.from(vendorSpendMap.values())
+      .filter((v) => v.spendCents > 0 || v.orders > 0)
+      .sort((a, b) => b.spendCents - a.spendCents || b.orders - a.orders);
+
+    const basisVendors =
+      activeSpendingVendors.length > 0
+        ? activeSpendingVendors
+        : Array.from(vendorSpendMap.values()).slice(0, 4);
+
+    const totalVendorMetric = basisVendors.reduce(
+      (s, v) => s + (v.spendCents > 0 ? v.spendCents : Math.max(v.orders, 1)),
       0,
     );
-    const topThree = sortedVendors.slice(0, 3);
-    const restVendors = sortedVendors.slice(3);
+
+    const topThree = basisVendors.slice(0, 3);
+    const restVendors = basisVendors.slice(3);
+
     const keySuppliers: Array<{
+      id: string;
       label: string;
+      fullName: string;
       sharePct: number;
       spendCents: number;
       orders: number;
       highlight?: boolean;
-    }> = topThree.map((v) => ({
-      label: v.name
-        .replace(/^(PT|CV|UD)\.?\s+/i, '')
-        .split(/\s+/)[0]
-        .slice(0, 10),
-      sharePct:
-        grandVendorSpend > 0
-          ? Math.max(
-              5,
-              Math.round((Math.max(v.spendCents, 1) / grandVendorSpend) * 100),
-            )
-          : 25,
-      spendCents: v.spendCents,
-      orders: v.orders,
-    }));
+    }> = topThree.map((v) => {
+      const metric = v.spendCents > 0 ? v.spendCents : Math.max(v.orders, 1);
+      return {
+        id: v.id,
+        label: v.fullName
+          .replace(/^(PT|CV|UD)\.?\s+/i, '')
+          .split(/\s+/)[0]
+          .slice(0, 10),
+        fullName: v.fullName,
+        sharePct:
+          totalVendorMetric > 0
+            ? Math.max(1, Math.round((metric / totalVendorMetric) * 100))
+            : 0,
+        spendCents: v.spendCents,
+        orders: v.orders,
+      };
+    });
+
     if (restVendors.length > 0) {
-      const restSpend = restVendors.reduce(
-        (s, v) => s + Math.max(v.spendCents, 1),
-        0,
-      );
+      const restSpend = restVendors.reduce((s, v) => s + v.spendCents, 0);
       const usedPct = keySuppliers.reduce((s, item) => s + item.sharePct, 0);
       keySuppliers.push({
+        id: 'others',
         label: 'Others',
-        sharePct: Math.max(8, 100 - usedPct),
+        fullName: `${restVendors.length} other suppliers`,
+        sharePct: Math.max(1, 100 - usedPct),
         spendCents: restSpend,
         orders: restVendors.reduce((s, v) => s + v.orders, 0),
         highlight: true,
       });
     } else if (keySuppliers.length > 0) {
-      keySuppliers[keySuppliers.length - 1].highlight = true;
+      keySuppliers[0].highlight = true;
     }
 
-    // Spend by Category / Budget rows
-    const spendByCategory = (allBudgets as any[]).slice(0, 6).map((b, idx) => {
+    // Real Budget & Category Spend rows
+    const spendByCategory = (allBudgets as any[]).slice(0, 6).map((b) => {
       const allocated = Number(b.allocatedCents ?? 0);
       const committed = Number(b.committedCents ?? 0);
       const verified = Number(b.verifiedCents ?? 0);
       const spendCents = verified + committed;
+      const availableCents = Math.max(0, allocated - spendCents);
       const utilizationPct = allocated
         ? Math.min(100, Math.round((spendCents / allocated) * 100))
         : 0;
@@ -354,55 +365,40 @@ export class DashboardService {
         allocatedCents: allocated,
         verifiedCents: verified,
         committedCents: committed,
+        availableCents,
         transactions,
-        suppliers: Math.max(1, Math.min(vendorCount || 1, (idx % 3) + 1)),
         utilizationPct,
       };
     });
 
-    // Regional hub clusters for map callouts
-    const regionalHubs = [
-      {
-        region: 'Jakarta HQ',
-        count: Math.max(1, Math.ceil((vendorCount || 2) * 0.55)),
-        code: 'JKT',
-      },
-      {
-        region: 'Surabaya & Java',
-        count: Math.max(1, Math.floor((vendorCount || 2) * 0.45)),
-        code: 'SUB',
-      },
-    ];
-
-    // Invoice series (grouped by month or individual invoices for crisp bar + line overlay)
-    const monthLabels = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-    ];
-    const baseInvoiceAvg =
-      totalInvoiceCents > 0
-        ? Math.round(totalInvoiceCents / Math.max(1, (allInvoices as any[]).length))
-        : Math.max(1, Math.round(totalPoSpendCents / 4));
-
-    const invoiceSeries = monthLabels.map((month, i) => {
-      const inv = (allInvoices as any[])[i % Math.max(1, (allInvoices as any[]).length)];
-      const weight = [0.84, 0.58, 0.92, 0.66, 0.78, 0.44, 0.62, 0.88][i];
-      const amountCents = inv
-        ? Math.round(Number(inv.totalCents ?? baseInvoiceAvg) * weight)
-        : Math.round(baseInvoiceAvg * weight);
-      const riskRatio = inv?.matchAudit
-        ? Number(((inv.matchAudit.riskScore ?? 12) / 18).toFixed(1))
-        : Number((1.4 + ((i * 7) % 30) / 10).toFixed(1));
+    // Real individual invoices for the interactive Invoice Audit bar chart
+    const invoiceBreakdown = (allInvoices as any[]).slice(0, 8).map((inv) => {
+      const matchStatus =
+        inv.matchAudit?.matchStatus ??
+        (inv.status === 'DISCREPANCY'
+          ? 'MISMATCH'
+          : inv.status === 'APPROVED' || inv.status === 'VERIFIED'
+            ? 'MATCHED'
+            : 'PENDING');
+      const flagged =
+        inv.status === 'DISCREPANCY' ||
+        matchStatus === 'MISMATCH' ||
+        matchStatus === 'FLAGGED' ||
+        matchStatus === 'PARTIAL_VARIANCE';
       return {
-        label: month,
-        amountCents,
-        variancePct: riskRatio,
+        id: inv.id,
+        number: inv.number,
+        shortLabel: inv.number.replace(/^INV-\d{4}-/i, '#').slice(0, 10),
+        vendorName: inv.vendor?.displayName ?? 'Unknown vendor',
+        totalCents: Number(inv.totalCents ?? 0),
+        status: inv.status,
+        matchStatus,
+        severity: inv.matchAudit?.severity ?? (flagged ? 'HIGH' : 'LOW'),
+        riskScore: inv.matchAudit?.riskScore ?? null,
+        preventedOverbillingCents: Number(
+          inv.matchAudit?.preventedOverbillingCents ?? 0,
+        ),
+        flagged,
       };
     });
 
@@ -433,8 +429,7 @@ export class DashboardService {
         totalInvoiceCount: (allInvoices as any[]).length,
         keySuppliers,
         spendByCategory,
-        regionalHubs,
-        invoiceSeries,
+        invoiceBreakdown,
       },
       budgets: allBudgets.slice(0, 5),
       recentRequests,
