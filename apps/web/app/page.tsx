@@ -220,7 +220,7 @@ export default function LoginPage() {
       <div className="pf-auth-frame pf-auth-frame-login">
         {/* LEFT SLAB: Matte Obsidian Architectural Instrumentation Stage */}
         <section
-          className="pf-auth-stage order-2 lg:order-1"
+          className="pf-auth-stage order-2 mx-auto w-full max-w-[520px] lg:order-1 lg:max-w-none"
           aria-label="ProcureFlow control plane preview"
         >
           <div className="space-y-4">
@@ -583,7 +583,7 @@ export default function LoginPage() {
                   type="button"
                   aria-expanded={showSlug}
                   onClick={() => setShowSlug((prev) => !prev)}
-                  className="inline-flex min-h-[28px] items-center text-xs font-medium text-ink-secondary transition-colors hover:text-accent sm:min-h-[24px]"
+                  className="inline-flex min-h-[38px] items-center text-xs font-medium text-ink-secondary transition-colors hover:text-accent sm:min-h-[24px]"
                 >
                   {showSlug
                     ? '− Hide workspace slug'
@@ -636,7 +636,7 @@ export default function LoginPage() {
               </span>
               <Link
                 href="/register"
-                className="pf-link inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold"
+                className="pf-link inline-flex min-h-[38px] shrink-0 items-center gap-1 whitespace-nowrap font-semibold sm:min-h-0"
               >
                 <span>
                   {isFirstRun

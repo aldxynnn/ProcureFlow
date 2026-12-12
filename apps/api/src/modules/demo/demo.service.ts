@@ -447,6 +447,17 @@ export class DemoService {
       const now = Date.now();
       const dayMs = 86_400_000;
 
+      // Ensure baseline clean-match POs/invoices always land on standard Mon-Fri UTC business days
+      // so resetting the demo sandbox on a weekend never triggers false-positive WEEKEND_RUSH_EXECUTION.
+      const businessDayAgo = (daysAgo: number, hourUtc = 10): Date => {
+        const dt = new Date(now - daysAgo * dayMs);
+        dt.setUTCHours(hourUtc, 0, 0, 0);
+        const day = dt.getUTCDay();
+        if (day === 0) dt.setUTCDate(dt.getUTCDate() - 2);
+        else if (day === 6) dt.setUTCDate(dt.getUTCDate() - 1);
+        return dt;
+      };
+
       // Operating Budgets (in IDR cents: 100 cents = Rp 1)
       const capexBudget = await tx.budget.create({
         data: {
@@ -901,9 +912,9 @@ export class DemoService {
           subtotalCents: 11_600_000_000n,
           taxCents: 1_276_000_000n,
           totalCents: 12_876_000_000n,
-          createdAt: new Date(now - 8 * dayMs),
-          approvedAt: new Date(now - 8 * dayMs + 3_600_000),
-          issuedAt: new Date(now - 7 * dayMs),
+          createdAt: businessDayAgo(9, 9),
+          approvedAt: businessDayAgo(9, 10),
+          issuedAt: businessDayAgo(8, 11),
           items: {
             create: [
               {
@@ -926,7 +937,7 @@ export class DemoService {
           organizationId,
           purchaseOrderId: po1.id,
           receiptNumber: `GRN-${fiscalYear}-501`,
-          receivedAt: new Date(now - 3 * dayMs),
+          receivedAt: businessDayAgo(3, 14),
           note: 'All 8 NVMe nodes inspected, serial tags logged into DCIM.',
           items: {
             create: [
@@ -947,13 +958,13 @@ export class DemoService {
           budgetId: capexBudget.id,
           createdById: procurement.id,
           invoiceNumber: `INV-${fiscalYear}-4101`,
-          invoiceDate: new Date(now - 2 * dayMs),
+          invoiceDate: businessDayAgo(2, 11),
           status: InvoiceStatus.SUBMITTED,
           matchResult: MatchResult.MATCH,
           subtotalCents: 11_600_000_000n,
           taxCents: 1_276_000_000n,
           totalCents: 12_876_000_000n,
-          submittedAt: new Date(now - 2 * dayMs),
+          submittedAt: businessDayAgo(2, 11),
           items: {
             create: [
               {
@@ -1146,10 +1157,10 @@ export class DemoService {
           subtotalCents: 7_400_000_000n, // Rp 74.000.000
           taxCents: 0n,
           totalCents: 7_400_000_000n,
-          createdAt: new Date(now - 14 * dayMs),
-          approvedAt: new Date(now - 14 * dayMs + 3_600_000),
-          issuedAt: new Date(now - 13 * dayMs),
-          closedAt: new Date(now - 6 * dayMs),
+          createdAt: businessDayAgo(15, 9),
+          approvedAt: businessDayAgo(15, 10),
+          issuedAt: businessDayAgo(14, 11),
+          closedAt: businessDayAgo(6, 15),
           items: {
             create: [
               {
@@ -1170,7 +1181,7 @@ export class DemoService {
           organizationId,
           purchaseOrderId: po4.id,
           receiptNumber: `GRN-${fiscalYear}-504`,
-          receivedAt: new Date(now - 10 * dayMs),
+          receivedAt: businessDayAgo(10, 14),
           note: 'Enterprise license entitlement provisioned and verified.',
           items: {
             create: [
@@ -1191,13 +1202,13 @@ export class DemoService {
           budgetId: capexBudget.id,
           createdById: finance.id,
           invoiceNumber: `INV-${fiscalYear}-4104`,
-          invoiceDate: new Date(now - 7 * dayMs),
+          invoiceDate: businessDayAgo(7, 11),
           status: InvoiceStatus.APPROVED,
           matchResult: MatchResult.MATCH,
           subtotalCents: 7_400_000_000n,
           taxCents: 0n,
           totalCents: 7_400_000_000n,
-          submittedAt: new Date(now - 7 * dayMs),
+          submittedAt: businessDayAgo(7, 11),
           verifiedAt: new Date(now - 6 * dayMs),
           approvedAt: new Date(now - 6 * dayMs),
           matchingNotes: 'PO, goods receipt and invoice quantities/prices match.',

@@ -402,6 +402,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [demoBusy, setDemoBusy] = useState<string | null>(null);
+  const [roleRedirecting, setRoleRedirecting] = useState(false);
   const [demoToast, setDemoToast] = useState<{
     text: string;
     tone: 'ok' | 'err';
@@ -484,6 +485,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setMobileOpen(false);
     setOpenPopover(null);
     setSearchOpen(false);
+    setRoleRedirecting(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [pathname]);
 
@@ -976,11 +978,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       onClick={async () => {
                         if (isCurrent || demoBusy) return;
                         setDemoBusy(roleKey);
+                        const needsDashboard = !canAccessPath(roleKey, pathname);
+                        const isScopedDetail =
+                          /^\/(orders|requests)\/[^/]+$/.test(pathname) &&
+                          pathname !== '/requests/new';
+                        if (needsDashboard) {
+                          setRoleRedirecting(true);
+                          router.replace('/dashboard');
+                        } else if (isScopedDetail) {
+                          setRoleRedirecting(true);
+                          router.replace(
+                            pathname.startsWith('/orders/')
+                              ? '/orders'
+                              : '/requests',
+                          );
+                        }
                         try {
                           await switchDemoRole(roleKey);
-                          if (!canAccessPath(roleKey, pathname)) {
-                            router.replace('/dashboard');
-                          }
                           showDemoToast(
                             `Switched active role to ${shortLabel}.`,
                             'ok',
@@ -1046,7 +1060,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ) : null}
 
           <main className="pf-content">
-            {canAccessPath(user.role, pathname) ? (
+            {!roleRedirecting && canAccessPath(user.role, pathname) ? (
               <div
                 key={`${user.organizationId}:${user.id}:${user.role}:${sessionEpoch}`}
               >

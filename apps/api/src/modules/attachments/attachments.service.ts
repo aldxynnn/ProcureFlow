@@ -77,6 +77,7 @@ export class AttachmentsService {
     user: AuthUser,
     entityType: string,
     entityId: string,
+    mode: 'read' | 'write' = 'read',
   ) {
     if (
       ![
@@ -140,11 +141,37 @@ export class AttachmentsService {
       return;
     }
 
-    if (
-      user.role === Role.EMPLOYEE ||
-      user.role === Role.MANAGER
-    ) {
+    if (user.role === Role.EMPLOYEE) {
       throw new ForbiddenException();
+    }
+
+    if (user.role === Role.MANAGER) {
+      if (entityType !== 'PurchaseOrder' || mode !== 'read') {
+        throw new ForbiddenException();
+      }
+      const po = await this.prisma.purchaseOrder.findFirst({
+        where: {
+          id: entityId,
+          organizationId: user.organizationId,
+          OR: [
+            { approvedById: user.id },
+            {
+              sourceQuote: {
+                rfq: {
+                  purchaseRequest: {
+                    requester: { managerId: user.id },
+                  },
+                },
+              },
+            },
+          ],
+        },
+        select: { id: true },
+      });
+      if (!po) {
+        throw new ForbiddenException();
+      }
+      return;
     }
 
     if (
@@ -208,6 +235,7 @@ export class AttachmentsService {
       user,
       entityType,
       entityId,
+      'write',
     );
 
     const safe = validated.safeName;
@@ -297,6 +325,7 @@ export class AttachmentsService {
       user,
       entityType,
       entityId,
+      'read',
     );
 
     const attachments =

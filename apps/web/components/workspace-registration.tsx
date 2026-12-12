@@ -211,7 +211,7 @@ export function WorkspaceRegistration() {
       <div className="pf-auth-frame pf-auth-frame-register">
         {/* LEFT SLAB: Matte Obsidian Live Provisioning Blueprint */}
         <aside
-          className="pf-auth-stage order-2 lg:order-1"
+          className="pf-auth-stage order-2 mx-auto w-full max-w-[620px] lg:order-1 lg:max-w-none"
           aria-label="Live workspace provisioning preview"
         >
           <div className="space-y-5">

@@ -12,7 +12,6 @@ import {
   ArrowUpRightIcon,
   ChevronRightIcon,
   RefreshCwIcon,
-  SearchIcon,
   XIcon,
 } from '../../../components/icons';
 import { formatCurrency, formatDate } from '../../../lib/format';
@@ -431,7 +430,7 @@ export default function DashboardPage() {
       });
       return top3.map((item, i) => ({
         ...item,
-        highlight: i === top3.length - 1,
+        highlight: i === 0,
       }));
     }
     return top3.map((item, i) => ({ ...item, highlight: i === 0 }));
@@ -685,11 +684,14 @@ export default function DashboardPage() {
                 urgentWhenPositive: true,
               },
             ]
-          : role === 'FINANCE'
+              : role === 'FINANCE'
             ? [
                 {
-                  label: 'Invoices needing 3-way review',
-                  detail: 'Inspect anomalies before payment',
+                  label: 'Open invoices awaiting review',
+                  detail:
+                    flaggedCount > 0
+                      ? `${flaggedCount} flagged anomalies · resolve before payment`
+                      : 'Inspect anomalies and approve verified payables',
                   count: d.metrics.invoicesNeedingAttention ?? 0,
                   href: '/three-way-match',
                   urgentWhenPositive: true,
@@ -710,8 +712,11 @@ export default function DashboardPage() {
               ]
             : [
                 {
-                  label: 'Invoices needing 3-way review',
-                  detail: 'Resolve overbilling & quantity variances',
+                  label: 'Open invoices awaiting review',
+                  detail:
+                    flaggedCount > 0
+                      ? `${flaggedCount} flagged anomalies · resolve before payment`
+                      : 'Resolve overbilling & verify clean payables',
                   count: d.metrics.invoicesNeedingAttention ?? 0,
                   href: '/three-way-match',
                   urgentWhenPositive: true,
@@ -747,25 +752,13 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
-      {/* Clean Command Header: Search + Clear Title & Role Context + Refresh + 1 Primary CTA */}
+      {/* Clean Command Header: Clear Title & Role Context + Refresh + 1 Primary CTA */}
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3.5">
-          <button
-            type="button"
-            className="pf-circle-obsidian"
-            aria-label="Search workspace"
-            title="Search workspace (⌘K)"
-            onClick={() => window.dispatchEvent(new Event('pf:open-search'))}
-          >
-            <SearchIcon size={17} />
-          </button>
-
-          <div className="min-w-0">
-            <h1 className="pf-page-title text-[22px] sm:text-xl md:text-2xl">
-              {copy.title}
-            </h1>
-            <p className="mt-0.5 text-sm text-ink-secondary">{copy.subtitle}</p>
-          </div>
+        <div className="min-w-0">
+          <h1 className="pf-page-title text-[22px] sm:text-xl md:text-2xl">
+            {copy.title}
+          </h1>
+          <p className="mt-0.5 text-sm text-ink-secondary">{copy.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -841,9 +834,9 @@ export default function DashboardPage() {
       ) : null}
 
       {/* Top Row: 3 Clean, Gimmick-Free Smoked-Graphite Telemetry Cards */}
-      <section className="grid gap-4 lg:grid-cols-12">
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
         {/* Card 1: Overview (Real KPIs + Context) */}
-        <div className="pf-card-graphite flex flex-col justify-between p-5 lg:col-span-4">
+        <div className="pf-card-graphite flex min-w-0 flex-col justify-between p-5 xl:col-span-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-medium text-ink-dark">Overview</h2>
@@ -862,29 +855,33 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          <div className="mt-5 grid grid-cols-3 gap-4">
+          <div className="mt-5 grid grid-cols-3 gap-2.5 sm:gap-4">
             {overviewItems.map((item) => (
               <div key={item.label} className="min-w-0">
-                <div className="pf-num text-lg font-medium tracking-[-0.03em] text-ink-dark sm:text-xl">
+                <div className="pf-num text-base font-medium tracking-[-0.03em] text-ink-dark sm:text-xl">
                   {item.value}
                 </div>
                 <div className="mt-1 text-xs font-medium text-ink-dark">
                   {item.label}
                 </div>
-                <div
-                  className="pf-num mt-0.5 text-xs"
-                  style={{
-                    color:
-                      item.tone === 'coral'
-                        ? 'var(--danger-on-dark)'
-                        : item.tone === 'amber'
-                          ? 'var(--warning-on-dark)'
-                          : item.tone === 'emerald'
-                            ? 'var(--success-on-dark)'
-                            : 'var(--ink-on-dark-muted)',
-                  }}
-                >
-                  {item.sub}
+                <div className="mt-1">
+                  {item.tone === 'neutral' ? (
+                    <span className="pf-num block text-xs text-ink-darkMuted">
+                      {item.sub}
+                    </span>
+                  ) : (
+                    <span
+                      className={`pf-num pf-graphite-chip ${
+                        item.tone === 'coral'
+                          ? 'pf-graphite-chip-danger'
+                          : item.tone === 'amber'
+                            ? 'pf-graphite-chip-warning'
+                            : 'pf-graphite-chip-success'
+                      }`}
+                    >
+                      {item.sub}
+                    </span>
+                  )}
                 </div>
               </div>
             ))}
@@ -899,13 +896,11 @@ export default function DashboardPage() {
                   : '3-Way Match protection status'}
             </span>
             <span
-              className="pf-num font-semibold"
-              style={{
-                color:
-                  !isEmployee && (totalPreventedCents > 0 || flaggedCount > 0)
-                    ? 'var(--danger-on-dark)'
-                    : 'var(--success-on-dark)',
-              }}
+              className={`pf-num pf-graphite-chip ${
+                !isEmployee && (totalPreventedCents > 0 || flaggedCount > 0)
+                  ? 'pf-graphite-chip-danger'
+                  : 'pf-graphite-chip-success'
+              }`}
             >
               {isEmployee
                 ? 'Active'
@@ -921,7 +916,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Card 2: Action Queue (Direct 1-Click Workflow Entry) */}
-        <div className="pf-card-graphite flex flex-col justify-between p-5 lg:col-span-4">
+        <div className="pf-card-graphite flex min-w-0 flex-col justify-between p-5 xl:col-span-4">
           <div className="mb-3">
             <h2 className="text-base font-medium text-ink-dark">
               Action Queue
@@ -970,7 +965,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Card 3: Key Suppliers (100% Real Vendor Spend Share) */}
-        <div className="pf-card-graphite flex flex-col justify-between p-5 lg:col-span-4">
+        <div className="pf-card-graphite flex min-w-0 flex-col justify-between p-5 md:col-span-2 xl:col-span-4">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h2 className="text-base font-medium text-ink-dark">
@@ -1080,7 +1075,7 @@ export default function DashboardPage() {
       </section>
 
       {/* Bottom Analytical Bento: 2-Column Deep Matte Obsidian Panels */}
-      <section className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1.44fr)_minmax(0,1fr)]">
+      <section className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1.44fr)_minmax(0,1fr)]">
         {/* Left Deep Obsidian Panel: Real Budget Utilization & Recent Requests */}
         <div className="pf-card-obsidian flex min-w-0 flex-col overflow-hidden p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -1386,7 +1381,11 @@ export default function DashboardPage() {
               </p>
             </div>
             <Link
-              href={copy.primaryHref}
+              href={
+                !isEmployee && totalPreventedCents > 0
+                  ? '/three-way-match'
+                  : copy.primaryHref
+              }
               className="pf-btn border-white/15 bg-obsidian text-ink-dark hover:border-white/30"
             >
               {!isEmployee && totalPreventedCents > 0

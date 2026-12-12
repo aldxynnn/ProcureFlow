@@ -86,11 +86,11 @@ All colors live as OKLCH custom properties in `apps/web/app/globals.css` and are
 ## 6. Layout & spacing
 
 - **Base unit**: 4px (`4 / 8 / 12 / 16 / 20 / 24 / 32`)
-- **Shell Grid (Desktop ≥ 1024px)**:
-  - **Top Horizontal Navigation Bar** (`68px` height): Brand mark left, horizontal pill nav center-left (`aria-label="Primary navigation"`), dual-mode theme capsule + circular notification bell + circular avatar right.
-  - **Detached Left Circular Utility Rail** (`56px` wide, sticky vertical column of `42px` circular icon buttons + bottom Sign Out button).
-  - **Main Fluid Canvas**: Max-width `1400px` centered with generous breathing room (`24px`–`32px` padding).
-- **Mobile (< 1024px)**: Clean top bar with menu drawer trigger, brand mark, search, theme toggle, notifications; zero horizontal overflow at `390×844`.
+- **Shell Grid (Desktop ≥ 1200px)**:
+  - **Top Horizontal Navigation Bar** (`66px` height): Brand mark left, horizontal pill nav center-left (`aria-label="Primary navigation"`), dual-mode theme capsule + circular notification bell + circular avatar right. All 10 Admin pills fit without horizontal clipping at `≥ 1200px`.
+  - **Detached Left Circular Utility Rail** (`72px` wide, sticky vertical column of `42px` circular icon buttons + bottom Sign Out button).
+  - **Main Fluid Canvas**: Max-width `1400px` centered with generous breathing room (`18px`–`26px` padding).
+- **Tablet & Mobile (< 1200px)**: Clean sticky top bar with menu drawer trigger, brand mark, search, theme toggle, notifications; zero horizontal overflow at `1024×768`, `768×1024`, and `375×812`.
 
 ## 7. Shape & elevation
 
@@ -144,3 +144,4 @@ All colors live as OKLCH custom properties in `apps/web/app/globals.css` and are
 | 2026-12-12 | Removed decorative regional map backdrop, synthetic sparklines, and synthetic monthly invoice weights; replaced with 100% factual Action Queue, interactive real Invoice Audit bar chart (deep-linking to `/three-way-match?invoice=<id>`), and real Budget Allocated/Used/Available utilization rows | User requested an even cleaner, gimmick-free UI where every chart and control carries real operational meaning and maximizes UX clarity | Keeping decorative map/sparklines for aesthetic resemblance |
 | 2026-12-12 | Upgraded Login (`/`) and Workspace Registration (`/register`, `/setup`) from a lonely centered white card to an asymmetric Quantix Dual-Tone Split (`58%` Matte Obsidian interactive instrumentation stage × `42%` crisp Auth Desk on Login; `40%` Matte Obsidian Live Provisioning Blueprint × `60%` structured Setup Desk on Register), strictly single-viewport at `1280×720` and `1440×900` | User noted the entry screens felt flat and disconnected from the executive Quantix dashboard inside; bringing the Dual-Tone Obsidian & Coral visual grammar and a real interactive 3-Way Match specimen + live tenant provisioning blueprint creates an unmistakable, non-slop first impression | Generic centered auth card or SaaS marketing split with icon cards (both rejected as boilerplate) |
 | 2026-12-12 | Set default initial theme to Light Mode (`data-theme="light"`) instead of automatically inheriting OS `prefers-color-scheme: dark` | User requested Light Mode (Platinum Canvas × Matte Obsidian instrumentation) as the default out-of-the-box experience while keeping manual Dark Mode toggle in `pf_theme` | Following OS dark preference on first load (caused users on dark OS to miss the default light platinum contrast) |
+| 2026-12-12 | Shifted desktop top-nav + left-rail breakpoint from `1024px` to `1200px`, added WCAG AA+ obsidian telemetry chips (`.pf-graphite-chip`) on smoked-graphite KPI cards, constrained dashboard grids with `grid-cols-1` / `md:grid-cols-2 xl:grid-cols-12`, and moved Audit Copilot to the primary left column on `/three-way-match` | Live audit caught top-nav clipping & KPI text collision at `1024×768`, page-level table overflow at `375×812`, low contrast of bare coral text on mid-gray graphite, and vertical height imbalance on `/three-way-match` | Keeping 1024px horizontal top nav with hidden scroll (rejected: clipped Audit trail & Administration silently) |

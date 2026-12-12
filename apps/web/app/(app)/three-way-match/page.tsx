@@ -978,6 +978,17 @@ export default function ThreeWayMatchAuditPage() {
               </section>
             ) : null}
 
+            {/* Interactive Audit Copilot (Full-width reading measure in left column) */}
+            {selected ? (
+              <AuditCopilotPanel
+                key={selected.invoiceId}
+                invoiceId={selected.invoiceId}
+                invoiceNumber={selected.invoiceNumber}
+                defaultEngine={selected.audit.aiSource || activeAiEngine}
+                onCopied={notifyToast}
+              />
+            ) : null}
+
             {/* Immutable Audit Trail */}
             {selected ? (
               <section className="pf-panel p-5">
@@ -1024,9 +1035,9 @@ export default function ThreeWayMatchAuditPage() {
             ) : null}
           </div>
 
-          {/* Right Column: Risk Inspector, Decision Controls & Audit Copilot */}
+          {/* Right Column: Sticky Risk Inspector & Decision Controls */}
           {selected ? (
-            <aside className="min-w-0 space-y-5">
+            <aside className="min-w-0 space-y-5 xl:sticky xl:top-[84px]">
               <section className="pf-panel overflow-hidden">
                 <div className="flex items-start justify-between gap-3 border-b border-line-subtle px-5 py-4">
                   <div className="min-w-0">
@@ -1282,14 +1293,6 @@ export default function ThreeWayMatchAuditPage() {
                   </div>
                 </div>
               </section>
-
-              <AuditCopilotPanel
-                key={selected.invoiceId}
-                invoiceId={selected.invoiceId}
-                invoiceNumber={selected.invoiceNumber}
-                defaultEngine={selected.audit.aiSource || activeAiEngine}
-                onCopied={notifyToast}
-              />
             </aside>
           ) : null}
         </div>

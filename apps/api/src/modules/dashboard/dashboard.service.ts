@@ -339,9 +339,9 @@ export class DashboardService {
         sharePct: Math.max(1, 100 - usedPct),
         spendCents: restSpend,
         orders: restVendors.reduce((s, v) => s + v.orders, 0),
-        highlight: true,
       });
-    } else if (keySuppliers.length > 0) {
+    }
+    if (keySuppliers.length > 0) {
       keySuppliers[0].highlight = true;
     }
 

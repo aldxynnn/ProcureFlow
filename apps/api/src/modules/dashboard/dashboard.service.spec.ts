@@ -89,7 +89,72 @@ describe('DashboardService', () => {
       expect.objectContaining({
         id: 'v-1',
         label: 'Nusantara',
+        highlight: true,
       }),
     );
+  });
+
+  it('highlights the leading supplier instead of Others when more than 3 vendors have spend', async () => {
+    const prisma: any = {
+      purchaseRequest: {
+        count: jest.fn().mockResolvedValue(0),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      rfq: { count: jest.fn().mockResolvedValue(0) },
+      vendorQuote: { count: jest.fn().mockResolvedValue(0) },
+      purchaseOrder: {
+        count: jest.fn().mockResolvedValue(4),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'po-1',
+            vendor: { id: 'v-1', displayName: 'PT Alpha' },
+            items: [{ quantityOrdered: 4, unitPriceCents: BigInt(10_000_000_00) }],
+          },
+          {
+            id: 'po-2',
+            vendor: { id: 'v-2', displayName: 'PT Beta' },
+            items: [{ quantityOrdered: 3, unitPriceCents: BigInt(10_000_000_00) }],
+          },
+          {
+            id: 'po-3',
+            vendor: { id: 'v-3', displayName: 'PT Gamma' },
+            items: [{ quantityOrdered: 2, unitPriceCents: BigInt(10_000_000_00) }],
+          },
+          {
+            id: 'po-4',
+            vendor: { id: 'v-4', displayName: 'PT Delta' },
+            items: [{ quantityOrdered: 1, unitPriceCents: BigInt(10_000_000_00) }],
+          },
+        ]),
+      },
+      invoice: {
+        count: jest.fn().mockResolvedValue(0),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      budget: {
+        count: jest.fn().mockResolvedValue(0),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      user: { count: jest.fn().mockResolvedValue(1) },
+      vendor: {
+        count: jest.fn().mockResolvedValue(4),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+    };
+
+    const service = new DashboardService(prisma);
+    const result = await service.get({
+      id: 'u-1',
+      organizationId: 'org-1',
+      role: Role.ADMIN,
+      email: 'admin@demo.local',
+      name: 'Admin',
+      departmentId: undefined,
+    });
+
+    expect(result.analytics.keySuppliers[0]?.id).toBe('v-1');
+    expect(result.analytics.keySuppliers[0]?.highlight).toBe(true);
+    const others = result.analytics.keySuppliers.find((s: any) => s.id === 'others');
+    expect(others?.highlight).toBeUndefined();
   });
 });
