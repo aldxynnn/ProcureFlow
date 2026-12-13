@@ -1,73 +1,66 @@
 <div align="left">
-  <img src="apps/web/public/procureflow-wordmark.svg" alt="ProcureFlow — Procurement & 3-Way Match Control" height="46" />
-  <p><strong>Enterprise multi-tenant Source-to-Pay, Spend Governance, and Gemini 4 AI 3-Way Match &amp; Anomaly Audit platform.</strong></p>
+  <img src="apps/web/public/procureflow-wordmark.svg" alt="ProcureFlow" height="44" />
+  <p><strong>Multi-tenant procurement workflow, spend control, and 3-way invoice matching platform built with Next.js, NestJS, PostgreSQL, and Redis.</strong></p>
 </div>
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-procureflow--hq.vercel.app-0F172A?style=flat-square&logo=vercel&logoColor=white)](https://procureflow-hq.vercel.app)
-[![ProcureFlow CI](https://img.shields.io/github/actions/workflow/status/aldxynnn/ProcureFlow/ci.yml?branch=main&style=flat-square&label=CI%20Pipeline)](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/Release-v2.0.0-0F172A?style=flat-square)](https://github.com/aldxynnn/ProcureFlow/releases/tag/v2.0.0)
-[![Tests](https://img.shields.io/badge/Tests-46%20Unit%20%2B%20E2E-16A34A?style=flat-square)](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml)
-[![Gemini 4 AI](https://img.shields.io/badge/AI-Gemini%204%20Hydrogen-2563EB?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev)
+[![ProcureFlow CI](https://img.shields.io/github/actions/workflow/status/aldxynnn/ProcureFlow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/badge/Release-v2.1.0-0F172A?style=flat-square)](https://github.com/aldxynnn/ProcureFlow/releases/tag/v2.1.0)
+[![Tests](https://img.shields.io/badge/Tests-54%20CI%20%2851%20Unit%20%2B%203%20API%20E2E%29-16A34A?style=flat-square)](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml)
 [![Next.js](https://img.shields.io/badge/Next.js-16.5-0F172A?style=flat-square&logo=next.js)](https://nextjs.org)
 [![NestJS](https://img.shields.io/badge/NestJS-11.2-0F172A?style=flat-square&logo=nestjs)](https://nestjs.org)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20Prisma-0F172A?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563EB?style=flat-square)](LICENSE)
 
-> **Instant Evaluator Experience:** Open **[procureflow-hq.vercel.app](https://procureflow-hq.vercel.app)** and click **Try Live Demo (One-Click)** — zero signup, zero email verification, and zero credentials required. Test the full **AI OCR PDF upload → Instant 3-Way Match Preview**, **Interactive AI Audit Copilot**, **Async Batch Audit Queue**, and live **RBAC role switching** across **Admin**, **Finance Approver**, **Procurement**, **Manager**, and **Requester** in an isolated enterprise sandbox.
+ProcureFlow models an end-to-end Source-to-Pay workflow — Purchase Requests, Manager Approvals, RFQs and Vendor Quotes, Purchase Orders, Goods Receipts, Budget Commitments, and 3-Way Invoice Verification — inside a multi-tenant modular monolith.
+
+A live sandbox is available at **[procureflow-hq.vercel.app](https://procureflow-hq.vercel.app)** using the **Try Live Demo (One-Click)** button on the sign-in page. It opens an isolated demo tenant with live role switching (`ADMIN`, `FINANCE`, `PROCUREMENT`, `MANAGER`, `EMPLOYEE`), pre-seeded match anomalies, sample PDF OCR extraction, and a transactional data reset.
 
 ---
 
-## Product Tour
+## Interface Overview
 
-| Executive Overview & Spend Control | AI 3-Way Match & Anomaly Audit |
+| Spend Overview & Action Queue | 3-Way Match & Anomaly Audit |
 | --- | --- |
-| ![Executive Overview Dashboard](docs/screenshots/dashboard.png)<br />*Quantix Obsidian & Coral command workspace with smoked-graphite KPI & Action Queue cards, live vendor spend share, matte obsidian budget control table, and interactive invoice audit bar chart.* | ![AI 3-Way Match and Anomaly Audit](docs/screenshots/ai-three-way-match.png)<br />*High-density exception queue, inline PO ↔ GRN ↔ Invoice reconciliation tape, linear risk meter (`0–100`), anomaly flags, and safety-first finance controls.* |
+| ![Spend Overview Dashboard](docs/screenshots/dashboard.png)<br />*Role-scoped overview with open approvals, vendor spend share, department budget utilization, and invoice audit distribution.* | ![3-Way Match Audit Workspace](docs/screenshots/ai-three-way-match.png)<br />*Line-level PO ↔ GRN ↔ Invoice comparison table, risk score (`0–100`), anomaly flags, and finance approve/hold/dispute controls.* |
 
-| Multimodal Invoice OCR & AI Audit Copilot | Purchase Orders & Goods Receipt Execution |
+| Invoice OCR Upload & Audit Copilot | Purchase Orders & Goods Receipts |
 | --- | --- |
-| ![Multimodal Invoice OCR and Audit Copilot](docs/screenshots/ai-ocr-copilot.png)<br />*One-click sample anomaly PDF OCR extraction via `gemini-4-hydrogen` with per-field confidence scores, instant 3-way variance preview, and editable PO line mapping.* | ![Procurement Workflow and Purchase Orders](docs/screenshots/procurement-workflow.png)<br />*Master-detail PO register and selected order workbench with segregation-of-duties approval, delivery balance tracking, and partial/full GRN capture.* |
+| ![Invoice OCR Upload and Copilot](docs/screenshots/ai-ocr-copilot.png)<br />*PDF/image invoice extraction with field confidence, variance preview against PO/GRN lines, and grounded Q&A drawer.* | ![Purchase Order Workbench](docs/screenshots/procurement-workflow.png)<br />*PO approval, segregation-of-duties enforcement, and partial/full goods receipt capture.* |
 
-| One-Click Demo & Multi-Tenant Sign-In | Self-Service Workspace Provisioning |
+| Sign-In & Role Scope Preview | Multi-Tenant Workspace Registration |
 | --- | --- |
-| ![One-Click Demo Login](docs/screenshots/demo-login.png)<br />*Single-viewport Quantix dual-tone sign-in with an interactive 3-Way Match specimen (`Anomaly Hold` / `Clean Match`), 5-role RBAC scope explorer, Light/Dark toggle, and one-click sandbox entry.* | ![Workspace Registration and Live Tenant Blueprint](docs/screenshots/workspace-register.png)<br />*Structured 3-step multi-tenant onboarding (`Organization`, `Administrator`, `Initial department`) paired with a real-time matte obsidian Tenant Blueprint and readiness dot-track gauge.* |
+| ![Sign-In View](docs/screenshots/demo-login.png)<br />*Email/password sign-in, optional workspace slug, role permission preview, and one-click demo launcher (`/login` redirects to `/`).* | ![Workspace Registration](docs/screenshots/workspace-register.png)<br />*Self-service tenant creation (`Organization`, `Administrator`, `Initial department`) with optional sample data seeding.* |
 
 ---
 
-## What's New in v2.0 Golden Release
+## Core Engineering Scope
 
-- **Live Gemini 4 AI Suite with Multi-Model Fallback Chain**: Defaults to `gemini-4-hydrogen` with automatic failover on `429`/rate-limit, timeout, schema validation error, or transient failure:
-  `gemini-4-hydrogen` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` → `deterministic-engine`.
-- **Multimodal Invoice PDF/Image OCR (`POST /api/match-audit/extract-invoice`)**: Accepts PDF, PNG, and JPG up to `5 MB` with strict magic-byte + MIME verification. Extracts structured invoice metadata, line items, taxes, totals, and per-field confidence scores, runs an instant **3-Way Match Variance & Risk Preview**, and provides a one-click **"Test with Sample Anomaly Invoice PDF"** and **"Save & Run Audit"** flow.
-- **Interactive AI Audit Copilot (`POST /api/match-audit/:id/copilot`)**: Tenant-scoped, RBAC-enforced, prompt-injection-guarded copilot grounded strictly in the selected invoice's PO, GRN, variance findings, vendor anomaly history, and immutable audit trail — featuring 3 one-click starter chips, **Copy to Clipboard**, and subtle active engine status.
-- **Async Background Batch Audit Queue (`POST /api/match-audit/batch-jobs`, `GET /api/match-audit/batch-jobs/:jobId`)**: Powered by BullMQ + Redis with a graceful **in-process async fallback** preserving the exact API contract (`queued` → `processing` → `completed` / `failed`, `progress`, `processedCount`) when `REDIS_URL` is absent or unreachable.
-- **Production Observability & Telemetry**: End-to-end `x-request-id` correlation headers across Next.js ↔ NestJS, structured single-line JSON request logs (`timestamp`, `level`, `requestId`, `method`, `path`, `statusCode`, `durationMs`, `orgId`), public `/health/ready` readiness probe, Admin-only `/api/audit/system-health` dashboard panel, and zero-overhead optional Sentry hooks (`SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN`).
+### 1. Transactional Source-to-Pay Workflow
+- **Purchase Requests & Approvals**: Department-scoped requests routed to direct-report managers with segregation-of-duties (SoD) checks so requesters cannot approve their own spend.
+- **RFQs & Supplier Quotes**: Convert approved requests into RFQs, invite vendors, record itemized quotes, and award a winning quote while rejecting competing bids atomically.
+- **Purchase Orders & Goods Receipts**: PO issuance locks the target `Budget` row (`SELECT ... FOR UPDATE`) to verify remaining funds and increment `committedCents`. Partial or full Goods Receipt Notes (GRNs) lock the PO row before updating received quantities.
+- **Integer Money Accounting**: Monetary amounts are stored as `BIGINT` integer cents to avoid floating-point rounding drift; quantities use `DECIMAL(18,4)`.
 
----
+### 2. Deterministic 7-Category 3-Way Match Engine
+Reconciles **Purchase Orders (PO)**, **Goods Receipt Notes (GRN)**, and **Vendor Invoices** in `apps/api/src/modules/match-audit/match-engine.ts`:
+- **Quantity Variances**: Invoiced quantity exceeding received quantity (`Invoiced > GRN`), exceeding ordered quantity (`Invoiced > PO`), or warehouse over-delivery (`GRN > PO`).
+- **Unit Price Tolerances**: Configurable warning (`> 2%`) and critical (`> 5%`) thresholds with fair-payable and prevented-overbilling totals.
+- **Tax & Arithmetic Integrity**: Verifies line extensions, subtotals, gross totals, and effective tax rate deviation against the PO.
+- **Duplicate Billing**: Normalized invoice-stem matching (e.g., `-DUP` / `-A` resubmissions) and identical vendor/amount submissions within 14 days.
+- **Split-PO Detection**: Flags multiple POs issued to the same vendor just below single-order approval thresholds within a 7-day rolling window.
+- **Vendor Master Compliance**: Checks missing Tax IDs on material spend, unverified bank accounts, and inactive suppliers.
+- **Governance & SoD**: Flags PO self-approval, missing approver references, retroactive POs (`Invoice Date < PO Issue Date`), and weekend execution.
 
-## Core Capabilities
+The `MatchAuditService` delegates database context loading and transient disconnect retries (`match-audit-db.helper.ts`), response formatting and KPI aggregation (`match-audit-presenter.ts`), and transactional finance decisions (`match-audit-decision.helper.ts`) into focused modules.
 
-### 1. Deterministic 7-Category 3-Way Match & Anomaly Engine
-Reconciles **Purchase Orders (PO)** ↔ **Goods Receipt Notes (GRN)** ↔ **Vendor Invoices** across:
-- **Quantity Variances**: Unreceived partial-delivery overbilling (`Invoiced > GRN`), unauthorized excess billing (`Invoiced > PO`), and warehouse over-delivery (`GRN > PO`).
-- **Unit Price & Subtotal Tolerances**: Configurable tolerance bands (`> 2%` warning, `> 5%` critical inflation) with exact fair-payable and prevented-overbilling calculations.
-- **Tax & Arithmetic Integrity**: Verifies extended line sums, header subtotals, gross totals, and effective tax rate deviations against contracted PO terms.
-- **Duplicate Billing Detection**: Normalized invoice stem collisions (e.g., `-DUP` / `-A` resubmissions) and identical vendor + amount submissions within a 14-day window.
-- **Split-PO Threshold Evasion**: Identifies multiple POs issued to the same supplier just below single-order approval limits within a 7-day rolling window.
-- **Supplier Master Compliance**: Flags missing Tax IDs (NPWP) on material spend, unverified beneficiary bank accounts, and suspended vendor records.
-- **Governance & Segregation of Duties (SoD)**: Detects PO self-approval, missing approver sign-offs, retroactive POs (`Invoice Date < PO Issue Date`), and off-hours weekend execution.
+### 3. Optional AI Assistance with Deterministic Fallback
+- **Model Fallback Chain**: When `GEMINI_API_KEY` is configured, invoice narratives, OCR extraction (`POST /api/match-audit/extract-invoice`), and the grounded Audit Copilot (`POST /api/match-audit/:id/copilot`) cascade through `gemini-4-hydrogen` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` → `deterministic-engine` on timeouts, `429` rate limits, or Zod schema failures.
+- **Strict Grounding & Validation**: Uploaded OCR files (`<= 5 MB`) undergo magic-byte inspection (`%PDF-`, PNG, JPEG) and MIME allowlist checks. LLM outputs are parsed against Zod schemas, and prompt-injection patterns on the Copilot endpoint are refused deterministically.
 
-Outputs a normalized **Risk Score (`0–100`)**, severity (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`), match classification (`MATCHED`, `PARTIAL_VARIANCE`, `MISMATCH`, `FLAGGED`), and recommended action (`APPROVE`, `HOLD_FOR_REVIEW`, `DISPUTE_VENDOR`), backed by **CSV Export** and **Printable Audit Reports**.
-
-### 2. Zero-Friction One-Click Demo Mode
-- **Single-Click Entry**: Evaluators enter a pre-seeded enterprise tenant (*Meridian Global Manufacturing*) directly from the login screen.
-- **Instant Live RBAC Switcher**: Toggle across `ADMIN`, `FINANCE`, `PROCUREMENT`, `MANAGER`, and `EMPLOYEE` (`Requester`) in real time using signed JWT sessions.
-- **Curated Enterprise Scenarios**: Pre-populated with clean 3-way matches plus high-value anomalies (`+18%` unit price inflation, over-billed partial HSM delivery, duplicate license invoice, split-PO freight evasion) and a bundled `sample-anomaly-invoice.pdf` for 1-click OCR testing.
-- **Cryptographic Sandbox Isolation**: Role-switching and transactional **Reset Demo Data** enforce `Organization.isDemo = true` with PostgreSQL `FOR UPDATE` row locks, isolating real customer tenants (`403 Forbidden`).
-
-### 3. Transactional Source-to-Pay Lifecycle
-- **Demand & Approval Routing**: Department-scoped purchase requests with direct-report manager approval workflows, status filters, search, and SoD enforcement.
-- **Competitive Sourcing (RFQs)**: Convert approved requests into RFQs, invite approved suppliers, compare line-item quotations, and award winning bids.
-- **Row-Locked Budget Control**: PostgreSQL `SELECT ... FOR UPDATE` locks commit funds upon PO issuance and transition committed spend to verified spend upon invoice approval.
+### 4. Async Batch Audit Queue & Observability
+- **BullMQ + Graceful Fallback**: `POST /api/match-audit/batch-jobs` queues multi-invoice re-audits via BullMQ + Redis 7. When `REDIS_URL` is unset or unreachable, `BatchAuditQueueService` falls back to an in-process async runner that preserves the same polling contract (`GET /api/match-audit/batch-jobs/:jobId`) and tenant isolation (`404` on cross-tenant lookups).
+- **Operational Telemetry**: End-to-end `x-request-id` correlation headers (CRLF-sanitized), structured JSON request logging, `/health` liveness, `/health/ready` dependency readiness probe, Admin-only `/api/audit/system-health`, and optional Sentry envelope reporting (`SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN`).
 
 ---
 
@@ -76,97 +69,101 @@ Outputs a normalized **Risk Score (`0–100`)**, severity (`LOW`, `MEDIUM`, `HIG
 ```mermaid
 flowchart LR
   subgraph Web["Next.js 16 App Router (apps/web)"]
-    UI["Enterprise UI · tabular-nums · Filters"]
-    DemoBar["One-Click Demo & Live RBAC Switcher"]
-    OcrModal["Invoice OCR Upload Modal + Sample PDF"]
-    AuditUI["3-Way Match Matrix · Progress Bar · Copilot Drawer"]
+    UI["Procurement & Budget Views"]
+    AuditUI["3-Way Match Matrix · OCR Modal · Copilot Drawer"]
+    DemoBar["Demo Sandbox & RBAC Role Switcher"]
   end
 
   subgraph API["NestJS 11 Modular Monolith (apps/api)"]
-    MW["x-request-id · JSON Logs · Helmet + CSP"]
+    MW["RequestIdMiddleware · Helmet · CORS · ValidationPipe"]
     Guards["JwtGuard · RolesGuard · RateLimitGuard"]
-    S2P["PR -> RFQ -> Quote -> PO -> GRN -> Invoice"]
-    Engine["Deterministic 7-Category 3-Way Match Engine"]
-    Queue["Batch Audit Queue (BullMQ / In-Process Fallback)"]
-    Health["/health/ready & Admin /api/audit/system-health"]
-    subgraph AI["Gemini 4 Fallback Chain (Zod Validated)"]
-      G4["gemini-4-hydrogen"]
-      G38["gemini-3.8-flash"]
-      G35["gemini-3.5-flash-lite"]
-      DET["deterministic-engine"]
-      G4 -->|"429 / timeout"| G38 -->|"429 / timeout"| G35 -->|"fallback"| DET
-    end
+    S2P["PR -> RFQ -> PO -> GRN -> Invoice Modules"]
+    Audit["MatchAuditService + DB / Presenter / Decision Helpers"]
+    Engine["Deterministic 7-Category Match Engine"]
+    Queue["BatchAuditQueueService (BullMQ / In-Process Fallback)"]
+    AI["GeminiClientService (Fallback Chain + Zod Validation)"]
   end
 
-  subgraph Data["Persistence & Optional Telemetry"]
-    PG[("PostgreSQL 16 + Prisma ORM")]
-    Redis[("Redis 7 / BullMQ (Optional)")]
-    S3[("S3 / Local Object Storage")]
-    Sentry["Sentry Envelope Hook (Optional)"]
+  subgraph Infra["Persistence & Services"]
+    PG[("PostgreSQL 16 + Prisma")]
+    Redis[("Redis 7 (Optional)")]
+    Storage[("S3 / Local Object Storage")]
   end
 
-  UI -->|"REST + x-request-id + HttpOnly Cookie"| MW
-  DemoBar -->|"Isolated isDemo Session"| MW
-  OcrModal -->|"Multipart PDF/PNG/JPG <= 5MB"| MW
-  AuditUI -->|"Batch Jobs · Copilot · Decisions"| MW
+  UI -->|"REST + Bearer JWT + HttpOnly Cookie"| MW
+  AuditUI --> MW
+  DemoBar --> MW
   MW --> Guards
   Guards --> S2P
-  Guards --> Engine
+  Guards --> Audit
   Guards --> Queue
-  Guards --> Health
-  Engine --> AI
-  Queue --> Engine
+  Audit --> Engine
+  Audit --> AI
+  Queue --> Audit
   Queue -.-> Redis
   S2P -->|"Row-Locked Transactions"| PG
-  Engine -->|"InvoiceMatchAudit + AuditLog"| PG
-  S2P --> S3
-  MW -.->|"5xx when SENTRY_DSN set"| Sentry
+  Audit -->|"InvoiceMatchAudit + AuditLog"| PG
+  S2P --> Storage
 ```
 
 ---
 
-## Security Hardening Summary
+## Architecture Decisions & Trade-offs
 
-| Control Domain | Implementation Details |
-| --- | --- |
-| **Authentication** | Short-lived signed JWT access tokens (`15m`) paired with rotating `HttpOnly` HMAC-SHA256 hashed refresh tokens stored in PostgreSQL with revocation on logout/deactivation. |
-| **RBAC & Tenant Isolation** | Every query and async batch job lookup is scoped strictly by `organizationId` from verified JWT claims (cross-tenant job/invoice probes return `404`). `RolesGuard` enforces strict separation across `EMPLOYEE`, `MANAGER`, `PROCUREMENT`, `FINANCE`, and `ADMIN`. |
-| **Demo Sandbox Boundary** | `POST /api/demo/switch-role` and `POST /api/demo/reset` verify `Organization.isDemo === true` (`FOR UPDATE`) and reject non-demo tenants with `403 Forbidden`. |
-| **File Upload Defense** | Strict magic-byte signature verification (`%PDF-`, PNG, JPEG) + MIME allowlist + `5 MB` OCR cap (`10 MB` attachments) + filename sanitization + resolved path-traversal boundary checks. |
-| **AI & Prompt-Injection Guardrails** | `GEMINI_API_KEY` is read strictly from env vars and sent via `x-goog-api-key` header (never query string or logs). Strict `zod` output schema validation, control-character sanitization, and prompt-injection refusal guardrails on OCR & Copilot endpoints. |
-| **DTO & Input Validation** | Global `ValidationPipe` (`whitelist: true`, `forbidNonWhitelisted: true`, `transform: true`), `@MaxLength`, `@ArrayMaxSize`, `@Min` / `@Max` numeric bounds across all endpoints, `512kb` JSON cap, and parameterized Prisma queries. |
-| **HTTP Security Headers** | Enforced on both Next.js (`next.config.ts`) and NestJS (`main.ts` + Helmet): `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and disabled `X-Powered-By`. |
-| **Rate Limiting & Telemetry** | Sliding-window per-IP rate limiting (`429` + `Retry-After`) across auth, setup, demo, attachments, OCR (`15/min`), Copilot (`25/min`), single audit (`30/min`), and batch jobs (`12/min`). Sanitized `x-request-id` prevents CRLF/log injection. |
-| **Dependency & Secrets Hygiene** | Zero hardcoded secrets, zero tracked `.env` files, and **`0` npm vulnerabilities** across root and all workspaces. |
+| Decision | Rationale | Trade-off |
+| --- | --- | --- |
+| **NestJS modular monolith over microservices** | Procurement state transitions (PO issuance + budget lock, GRN updates, invoice approval + commitment release) require single-database ACID transactions. | Modules share one runtime process and deployment unit; horizontal scaling scales the entire API rather than individual domains. |
+| **Shared PostgreSQL schema with `organizationId` scoping** | Simplifies migrations, connection pooling, and cross-module Prisma queries for a multi-tenant app. | Tenant isolation relies on disciplined service-layer `organizationId` predicates and automated tests rather than separate per-tenant databases or PostgreSQL RLS. |
+| **Deterministic rules engine first, LLM second** | Financial variance scores, prevented-overbilling amounts, and SoD flags must be reproducible and auditable even without external AI availability. | Deterministic templates produce less varied prose than live LLM summaries when running without `GEMINI_API_KEY`. |
+| **In-process fallback when Redis is unavailable** | Keeps local development, CI, and single-instance deployments functional without requiring Redis as a hard boot dependency. | In-process batch jobs are ephemeral and bound to a single Node.js instance; production multi-replica deployments should provide `REDIS_URL`. |
+| **Bounded list queries (`take: 100–150`)** | Prevents unbounded table scans and keeps dashboard/audit overview responses predictable. | High-volume tenants would eventually need cursor-based pagination and server-side filtering across all list endpoints. |
 
-See [SECURITY.md](SECURITY.md), [docs/security.md](docs/security.md), and [docs/architecture.md](docs/architecture.md) for the vulnerability disclosure policy, threat model, and module architecture.
+---
+
+## Known Limitations
+
+- **Single-process rate limiting**: `RateLimitGuard` tracks sliding windows in memory per API instance. Multi-replica deployments should place a Redis-backed limiter or edge WAF in front of the API.
+- **No SSO/OIDC or MFA**: Authentication supports email/password + JWT access tokens (`15m`) + rotating `HttpOnly` refresh cookies (`14d`), without enterprise SSO/SCIM or per-user 2FA.
+- **Serverless database cold starts**: On managed serverless PostgreSQL tiers, the first request after an idle period can hit a transient socket close before reconnecting; `match-audit-db.helper.ts` retries transient Prisma disconnects (`P1001`/`P1002`/`P1017`/`P2024`), and `/health/ready` reports `503` until the connection succeeds.
+- **No attachment malware scanning**: Uploaded files are validated by magic bytes, MIME allowlist, extension, and size cap, but are not scanned by an external antivirus service.
+- **Procurement spend control, not a general ledger**: Budget commitments and verified spend track operational procurement approvals rather than double-entry accounting or ERP payment settlement.
+
+---
+
+## Security Summary
+
+- **Auth & Sessions**: `bcryptjs` password hashes, short-lived JWT access tokens (`15m`), and opaque rotating refresh tokens stored as HMAC-SHA256 hashes in PostgreSQL and delivered via `HttpOnly` cookies.
+- **Tenant & Role Boundaries**: `JwtGuard` + `RolesGuard` enforce `EMPLOYEE`, `MANAGER`, `PROCUREMENT`, `FINANCE`, and `ADMIN` permissions; every read/write and batch job lookup scopes to the JWT's `organizationId`.
+- **Demo Sandbox Isolation**: `POST /api/demo/switch-role` and `POST /api/demo/reset` check `Organization.isDemo === true` under `SELECT ... FOR UPDATE` and reject non-demo organizations with `403 Forbidden`.
+- **Input & Upload Defense**: Global NestJS `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`, `transform`), `512kb` JSON body limit, magic-byte upload checks (`5 MB` OCR / `10 MB` attachments), path-traversal checks, and strict CSP/HSTS/Helmet headers.
+- **Dependency Hygiene**: `npm audit --omit=dev` reports **0 production vulnerabilities** across root and workspace packages.
+
+Additional details live in [SECURITY.md](SECURITY.md), [docs/architecture.md](docs/architecture.md), [docs/database.md](docs/database.md), [docs/api.md](docs/api.md), and [docs/security.md](docs/security.md).
 
 ---
 
 ## Tech Stack
 
-| Layer | Stack |
+| Layer | Technologies |
 | --- | --- |
-| **Frontend** | Next.js 16.5 (App Router, Turbopack), React 19, TypeScript 5.8, Tailwind CSS, TanStack Query v5 |
-| **Backend** | NestJS 11.2, TypeScript 5.8, JWT / Cookie Auth, `class-validator`, Zod v4, Helmet, Swagger (`/docs`) |
-| **Database** | PostgreSQL 16+, Prisma ORM 6.16 |
-| **AI Suite** | Google Gemini API (`gemini-4-hydrogen` → `gemini-3.8-flash` → `gemini-3.5-flash-lite`) + deterministic PDF/audit fallback |
-| **Async & Storage** | BullMQ 5 + Redis 7 (with in-process async fallback), S3-compatible object storage or local disk adapter |
-| **Observability** | `x-request-id` correlation headers, structured JSON request logs, `/health/ready`, optional Sentry hooks |
-| **Quality & CI** | Jest 30, Supertest, React Testing Library, Playwright, GitHub Actions CI |
+| **Web** | Next.js 16.5 (App Router, Turbopack), React 19, TypeScript 5.8, Tailwind CSS, TanStack Query v5 |
+| **API** | NestJS 11.2, TypeScript 5.8, Prisma 6.16, JWT + Cookie Auth, `class-validator`, Zod v4, Helmet, Swagger (`/docs`) |
+| **Data & Queue** | PostgreSQL 16, Redis 7 + BullMQ 5 (with in-process fallback), S3-compatible or local file storage |
+| **Optional AI** | Google Gemini API (`gemini-4-hydrogen` fallback chain) + deterministic engine |
+| **Testing & CI** | Jest 30, Supertest, React Testing Library, Playwright, GitHub Actions CI |
 
 ---
 
 ## Quick Start
 
-### Option 1: Docker Compose (Full Stack)
+### Option 1: Docker Compose
 
 ```bash
 docker compose up --build
 ```
 
-- **Web App**: `http://localhost:3000` (click **Try Live Demo (One-Click)** or **Create a workspace**)
-- **API & Swagger Docs**: `http://localhost:4000/docs`
+- **Web**: `http://localhost:3000`
+- **API & Swagger**: `http://localhost:4000/docs`
 - **Readiness Probe**: `http://localhost:4000/health/ready`
 
 ### Option 2: Local Node.js Development
@@ -178,11 +175,9 @@ npm install
 cp .env.example .env
 node scripts/generate-secrets.mjs
 
-# Generate Prisma client and apply migrations
 npm run db:generate
 npm run db:deploy
 
-# Start NestJS API (port 4000) and Next.js Web (port 3000)
 npm --workspace apps/api run start:dev
 npm --workspace apps/web run dev
 ```
@@ -191,48 +186,45 @@ npm --workspace apps/web run dev
 
 ## Environment Variables
 
-All variables match [`.env.example`](.env.example):
+All keys match [`.env.example`](.env.example):
 
-| Variable | Scope | Default / Example | Description |
+| Variable | Scope | Default / Example | Purpose |
 | --- | --- | --- | --- |
-| `NODE_ENV` | API / Web | `development` | Runtime environment (`development`, `test`, `production`) |
-| `API_PORT` / `PORT` | API | `4000` | HTTP listening port (`PORT` takes precedence on PaaS hosts) |
+| `NODE_ENV` | API / Web | `development` | Runtime mode (`development`, `test`, `production`) |
+| `API_PORT` / `PORT` | API | `4000` | HTTP port (`PORT` takes precedence on PaaS hosts) |
 | `WEB_PORT` | Web | `3000` | Next.js server port |
 | `DATABASE_URL` | API | `postgresql://procureflow:...@localhost:5432/procureflow?schema=public` | PostgreSQL connection string |
-| `REDIS_URL` | API | `redis://localhost:6379` | Optional; leave empty to use graceful in-process async batch audit fallback |
-| `JWT_SECRET` | API | — | Required signing secret for short-lived access tokens |
-| `JWT_REFRESH_SECRET` | API | — | Required HMAC secret for rotating refresh token hashes |
+| `REDIS_URL` | API | `redis://localhost:6379` | Optional; omit to use the in-process async batch queue fallback |
+| `JWT_SECRET` | API | — | Signing secret for JWT access tokens |
+| `JWT_REFRESH_SECRET` | API | — | HMAC secret for hashed refresh tokens |
 | `ACCESS_TOKEN_TTL` | API | `15m` | Access token lifetime |
-| `REFRESH_TOKEN_DAYS` | API | `14` | Refresh token cookie & DB validity in days |
-| `FRONTEND_ORIGIN` | API | `http://localhost:3000` | Comma-separated allowed CORS origins (`FRONTEND_URL` is also merged if set) |
-| `COOKIE_SECURE` | API | `false` | Set `true` in HTTPS production deployments |
-| `COOKIE_SAME_SITE` | API | `lax` | Set `none` when frontend and API run on separate HTTPS origins |
-| `COOKIE_DOMAIN` | API | *(empty)* | Optional cookie domain override |
-| `ALLOW_PUBLIC_REGISTRATION` | API | `true` | Allow self-service `/register` workspace creation |
-| `STORAGE_DRIVER` | API | `local` | Attachment storage driver (`local` or `s3`) |
-| `S3_REGION` / `S3_BUCKET` / `S3_ENDPOINT` | API | `ap-southeast-1` / `procureflow` | S3-compatible bucket settings when `STORAGE_DRIVER=s3` |
+| `REFRESH_TOKEN_DAYS` | API | `14` | Refresh token cookie and DB validity window |
+| `FRONTEND_ORIGIN` | API | `http://localhost:3000` | Comma-separated CORS origins (`FRONTEND_URL` also merged if set) |
+| `COOKIE_SECURE` | API | `false` | Set `true` over HTTPS |
+| `COOKIE_SAME_SITE` | API | `lax` | Set `none` for cross-origin HTTPS frontend/API deployments |
+| `ALLOW_PUBLIC_REGISTRATION` | API | `true` | Toggle self-service `/register` workspace creation |
+| `STORAGE_DRIVER` | API | `local` | Attachment driver (`local` or `s3`) |
+| `S3_REGION` / `S3_BUCKET` / `S3_ENDPOINT` | API | `ap-southeast-1` / `procureflow` | S3-compatible bucket config when `STORAGE_DRIVER=s3` |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | API | *(empty)* | S3 credentials when `STORAGE_DRIVER=s3` |
-| `GEMINI_API_KEY` | API | *(empty)* | Optional Google Gemini API key for live multimodal OCR, Audit Copilot & narratives (falls back deterministically when omitted) |
-| `GEMINI_MODEL` | API | `gemini-4-hydrogen` | Primary Gemini model (auto-fallback chain: `gemini-4-hydrogen` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` → `deterministic-engine`) |
-| `SENTRY_DSN` | API | *(empty)* | Optional Sentry DSN for server 5xx telemetry (zero overhead when unset) |
-| `NEXT_PUBLIC_SENTRY_DSN` | Web | *(empty)* | Optional Sentry DSN for client error boundary telemetry (zero overhead when unset) |
-| `NEXT_PUBLIC_API_URL` | Web | `http://localhost:4000` | Public NestJS API base URL consumed by the Next.js frontend |
+| `GEMINI_API_KEY` | API | *(empty)* | Optional Gemini API key (falls back deterministically when omitted) |
+| `GEMINI_MODEL` | API | `gemini-4-hydrogen` | Primary Gemini model in the fallback chain |
+| `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` | API / Web | *(empty)* | Optional Sentry error telemetry |
+| `NEXT_PUBLIC_API_URL` | Web | `http://localhost:4000` | Public API base URL for Next.js client requests |
 | `NEXT_PUBLIC_CURRENCY` | Web | `IDR` | Display currency code |
-| `LOG_LEVEL` | API | `info` | Application log verbosity |
 
 ---
 
 ## Testing & Verification
 
 ```bash
-node scripts/preflight.mjs                  # Static import graph & API client contract check
-npm run lint                                # ESLint across apps/api and apps/web (0 errors, 0 warnings)
-npm run typecheck                           # TypeScript strict check across workspaces (0 errors)
-npm test                                    # Unit suites (OCR, Gemini 4 fallback, Copilot, Queue, RBAC, Correlation IDs, UI)
-npm run build                               # Production builds for NestJS and Next.js
-npm --workspace apps/api run test:e2e       # Supertest + PostgreSQL end-to-end API, OCR, Copilot, Queue & RBAC tests
-npm --workspace apps/web run test:e2e       # Playwright headless browser E2E suite (desktop + mobile)
-npm audit                                   # Dependency vulnerability audit (0 vulnerabilities)
+node scripts/preflight.mjs                  # Static import graph & web API client contract check
+npm run lint                                # ESLint across apps/api and apps/web
+npm run typecheck                           # TypeScript strict check across workspaces
+npm test                                    # 51 unit tests (47 API Jest + 4 Web RTL)
+npm run build                               # Production NestJS + Next.js builds
+npm --workspace apps/api run test:e2e       # 3 Supertest E2E suites against PostgreSQL + Redis (runs in CI)
+npm --workspace apps/web run test:e2e       # Playwright browser E2E suite (desktop + mobile)
+npm audit --omit=dev                        # Production dependency vulnerability check
 ```
 
 ---
