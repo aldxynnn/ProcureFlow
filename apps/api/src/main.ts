@@ -101,7 +101,7 @@ async function bootstrap() {
     .setDescription(
       'Enterprise Procurement, Spend Control & Gemini 4 AI 3-Way Match Audit Platform API',
     )
-    .setVersion('2.0.0')
+    .setVersion('2.1.0')
     .addBearerAuth()
     .build();
   SwaggerModule.setup(
@@ -120,7 +120,7 @@ async function bootstrap() {
   }
   await app.listen(port, '0.0.0.0');
   Logger.log(
-    `ProcureFlow API v2.0.0 listening on 0.0.0.0:${port} (CORS origins: ${allowedOrigins.join(', ')})`,
+    `ProcureFlow API v2.1.0 listening on 0.0.0.0:${port} (CORS origins: ${allowedOrigins.join(', ')})`,
     'Bootstrap',
   );
 }

@@ -90,4 +90,9 @@ test('user can open login page and navigate to workspace creation without deskto
       `Register horizontal overflow at ${viewport.width}x${viewport.height}`,
     ).toBeLessThanOrEqual(fit.innerWidth);
   }
+
+  // Confirm /login redirects cleanly to the root sign-in view
+  await page.goto('/login');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText('Open your workspace')).toBeVisible();
 });

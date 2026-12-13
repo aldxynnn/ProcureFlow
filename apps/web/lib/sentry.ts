@@ -58,7 +58,7 @@ export function captureClientException(
       timestamp: Math.floor(Date.now() / 1000),
       platform: 'javascript',
       level: 'error',
-      release: 'procureflow-web@2.0.0',
+      release: 'procureflow-web@2.1.0',
       exception: {
         values: [
           {
@@ -79,7 +79,7 @@ export function captureClientException(
     method: 'POST',
     headers: {
       'Content-Type': 'application/x-sentry-envelope',
-      'X-Sentry-Auth': `Sentry sentry_version=7, sentry_client=procureflow-web/2.0.0, sentry_key=${parsed.publicKey}`,
+      'X-Sentry-Auth': `Sentry sentry_version=7, sentry_client=procureflow-web/2.1.0, sentry_key=${parsed.publicKey}`,
     },
     body: envelope,
     keepalive: true,

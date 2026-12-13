@@ -26,7 +26,7 @@ export class HealthController {
     return {
       status: 'ok',
       service: 'procureflow-api',
-      version: '2.0.0',
+      version: '2.1.0',
       timestamp: new Date().toISOString(),
     };
   }
@@ -75,7 +75,7 @@ export class HealthController {
       status: overallStatus,
       ready: isReady,
       service: 'procureflow-api',
-      version: '2.0.0',
+      version: '2.1.0',
       timestamp: new Date().toISOString(),
       checks: {
         database: {

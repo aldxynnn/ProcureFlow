@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini 4 AI OCR, Copilot & Async Queue E2E', () => {
-  test('Full Golden Release E2E: One-Click Demo, OCR PDF -> 3-Way Match, Copilot, Batch Queue, CSV Export, All 5 RBAC Roles, Reset, and Responsive 0-Error Check', async ({
+test.describe('ProcureFlow E2E: Demo Workspace, Invoice OCR, Copilot & Batch Audit Queue', () => {
+  test('Full workflow: one-click demo, OCR -> 3-way match, copilot, batch queue, CSV export, RBAC roles, reset, and responsive layout', async ({
     page,
     request,
   }) => {
@@ -136,7 +136,7 @@ test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini 4 AI OCR, Copilot & Asyn
     await expect(page.getByText('Total audited spend')).toBeVisible();
     await expect(page.getByText('Prevented overbilling')).toBeVisible();
 
-    // Phase 1A: Sample Invoice PDF OCR -> Instant 3-Way Match Preview -> Save & Run Audit
+    // Sample Invoice PDF OCR -> Instant 3-Way Match Preview -> Save & Run Audit
     await page
       .getByRole('button', { name: /Upload Invoice \(AI OCR\)/i })
       .click();
@@ -155,7 +155,7 @@ test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini 4 AI OCR, Copilot & Asyn
       page.getByText(/Extracted invoice INV-2026-4109-OCR saved & audited/i),
     ).toBeVisible({ timeout: aiTimeout });
 
-    // Phase 1B: Interactive AI Audit Copilot quick prompt + Copy to Clipboard
+    // Interactive AI Audit Copilot quick prompt + Copy to Clipboard
     const copilotSection = page.getByRole('region', {
       name: /Ask Audit Copilot/i,
     });
@@ -168,7 +168,7 @@ test.describe('ProcureFlow v2.0 Enterprise Demo, Gemini 4 AI OCR, Copilot & Asyn
     ).toBeVisible({ timeout: aiTimeout });
     await copilotSection.getByRole('button', { name: /^Copy$/i }).click();
 
-    // Phase 2: Async Batch AI Audit queue job progress + completion toast
+    // Async Batch AI Audit queue job progress + completion toast
     const runAuditBtn = page.getByRole('button', { name: 'Run AI Audit' });
     await expect(runAuditBtn).toBeVisible();
     await runAuditBtn.click();

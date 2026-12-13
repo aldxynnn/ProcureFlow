@@ -32,7 +32,7 @@ describe('ProcureFlow API', () => {
       .expect('x-request-id', 'e2e-health-check-01')
       .expect(({ body }) => {
         expect(body.status).toBe('ok');
-        expect(body.version).toBe('2.0.0');
+        expect(body.version).toBe('2.1.0');
       });
   });
 
