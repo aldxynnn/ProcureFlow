@@ -1,5 +1,7 @@
 import {
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
@@ -66,6 +68,7 @@ interface BullBatchJobData {
 }
 
 const MAX_RETAINED_JOBS = 200;
+const MAX_ACTIVE_JOBS_PER_ORG = 5;
 const JOB_TTL_MS = 30 * 60_000;
 const REDIS_ENQUEUE_TIMEOUT_MS = 2500;
 const REDIS_STATUS_TIMEOUT_MS = 3000;
@@ -256,6 +259,14 @@ export class BatchAuditQueueService implements OnModuleInit, OnModuleDestroy {
     this.sweepLocalJobs();
     let count = 0;
     for (const job of this.localJobs.values()) {
+      if (
+        job.organizationId === organizationId &&
+        (job.status === 'queued' || job.status === 'processing')
+      ) {
+        count++;
+      }
+    }
+    for (const job of this.bullJobSnapshots.values()) {
       if (
         job.organizationId === organizationId &&
         (job.status === 'queued' || job.status === 'processing')
@@ -454,6 +465,18 @@ export class BatchAuditQueueService implements OnModuleInit, OnModuleDestroy {
     if (!QUEUE_RUN_ROLES.includes(user.role)) {
       throw new ForbiddenException(
         'Only Finance, Procurement, and Administrator roles can enqueue batch AI audits',
+      );
+    }
+
+    if (
+      this.countActiveJobsForOrg(user.organizationId) >= MAX_ACTIVE_JOBS_PER_ORG
+    ) {
+      throw new HttpException(
+        {
+          message:
+            'Too many concurrent batch audit jobs are active for this workspace. Wait for a running job to complete.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
       );
     }
 
