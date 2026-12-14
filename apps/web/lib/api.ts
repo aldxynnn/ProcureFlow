@@ -2,6 +2,34 @@ const API = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000')
   .trim()
   .replace(/\/+$/, '');
 
+export class ApiHttpError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiHttpError';
+  }
+}
+
+export type DemoWakeupInfo = {
+  attempt: number;
+  maxAttempts: number;
+  delayMs: number;
+};
+
+export function isTransientServerWakeupError(err: unknown): boolean {
+  if (err instanceof ApiHttpError) {
+    return err.status === 502 || err.status === 503 || err.status === 504;
+  }
+  if (err instanceof Error) {
+    return /failed to fetch|networkerror|load failed|aborted|timeout|503|502|504/i.test(
+      err.message,
+    );
+  }
+  return false;
+}
+
 export type User = {
   id: string;
   name: string;
@@ -115,23 +143,52 @@ async function refreshAccessToken(requestId: string): Promise<string | null> {
   return data.accessToken ?? null;
 }
 
-async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  retried = false,
+  timeoutMs?: number,
+): Promise<T> {
   const requestId = createRequestId();
   const headers = new Headers(init.headers);
   headers.set('Content-Type', 'application/json');
   headers.set('x-request-id', requestId);
   const token = tokenStore.get();
   if (token) headers.set('Authorization', `Bearer ${token}`);
-  const res = await fetch(`${API}${path}`, { ...init, headers, credentials: 'include' });
+
+  let controller: AbortController | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let signal = init.signal;
+  if (!signal && timeoutMs && typeof AbortController !== 'undefined') {
+    controller = new AbortController();
+    signal = controller.signal;
+    timer = setTimeout(() => controller?.abort(), timeoutMs);
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${API}${path}`, {
+      ...init,
+      headers,
+      credentials: 'include',
+      ...(signal ? { signal } : {}),
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+
   if (res.status === 401 && !retried && !SKIP_REFRESH_PATHS.has(path)) {
     const nextToken = await refreshAccessToken(requestId);
     if (nextToken) {
-      return request<T>(path, init, true);
+      return request<T>(path, init, true, timeoutMs);
     }
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(extractErrorMessage(body, `Request failed (${res.status})`));
+    throw new ApiHttpError(
+      extractErrorMessage(body, `Request failed (${res.status})`),
+      res.status,
+    );
   }
   return res.json();
 }
@@ -365,17 +422,51 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  startDemo: (role?: string) =>
-    request<{
-      accessToken: string;
-      user: User;
-      isDemo: boolean;
-      organization: { id: string; name: string; slug: string; isDemo: boolean };
-      availableRoles: Array<{ role: string; name: string; email: string; label: string }>;
-    }>('/api/demo/start', {
-      method: 'POST',
-      body: JSON.stringify(role ? { role } : {}),
-    }),
+  startDemo: async (
+    role?: string,
+    onWakeup?: (info: DemoWakeupInfo) => void,
+  ) => {
+    const retryDelaysMs = [1500, 2500, 3500, 4500];
+    const maxAttempts = retryDelaysMs.length + 1;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        return await request<{
+          accessToken: string;
+          user: User;
+          isDemo: boolean;
+          organization: {
+            id: string;
+            name: string;
+            slug: string;
+            isDemo: boolean;
+          };
+          availableRoles: Array<{
+            role: string;
+            name: string;
+            email: string;
+            label: string;
+          }>;
+        }>(
+          '/api/demo/start',
+          {
+            method: 'POST',
+            body: JSON.stringify(role ? { role } : {}),
+          },
+          false,
+          15_000,
+        );
+      } catch (err) {
+        if (attempt >= maxAttempts || !isTransientServerWakeupError(err)) {
+          throw err;
+        }
+        const delayMs = retryDelaysMs[attempt - 1] ?? 3000;
+        onWakeup?.({ attempt: attempt + 1, maxAttempts, delayMs });
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
+    throw new Error('Demo server did not respond in time.');
+  },
   demoStatus: () =>
     request<{
       isDemo: boolean;

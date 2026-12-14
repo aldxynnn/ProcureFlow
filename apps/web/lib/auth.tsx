@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   api,
   tokenStore,
+  type DemoWakeupInfo,
   type RegisterWorkspacePayload,
   type RegisterWorkspaceResponse,
   type User,
@@ -42,7 +43,10 @@ type AuthContextValue = {
   sessionEpoch: number;
   login: (email: string, password: string, slug?: string) => Promise<void>;
   registerWorkspace: (payload: RegisterWorkspacePayload) => Promise<RegisterWorkspaceResponse>;
-  startDemo: (role?: string) => Promise<void>;
+  startDemo: (
+    role?: string,
+    onWakeup?: (info: DemoWakeupInfo) => void,
+  ) => Promise<void>;
   switchDemoRole: (role: string) => Promise<void>;
   resetDemoData: () => Promise<void>;
   logout: () => Promise<void>;
@@ -139,8 +143,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         return res;
       },
-      startDemo: async (role) => {
-        const res = await api.startDemo(role);
+      startDemo: async (role, onWakeup) => {
+        const res = await api.startDemo(role, onWakeup);
         tokenStore.set(res.accessToken);
         setSessionHint(true);
         queryClient.clear();

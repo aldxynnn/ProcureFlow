@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 import { LAST_ORG_SLUG_KEY, useAuth } from '../lib/auth';
-import { api } from '../lib/api';
+import { api, isTransientServerWakeupError } from '../lib/api';
 import { BrandLogo } from '../components/brand-logo';
 import { ThemeToggle } from '../components/theme-toggle';
 import {
@@ -20,6 +20,9 @@ import {
 } from '../components/icons';
 
 function formatConnectionError(err: unknown, fallback: string): string {
+  if (isTransientServerWakeupError(err)) {
+    return 'The backend server is still waking up from an idle sleep (free-tier cold start). Wait a few seconds and click Try Live Demo again.';
+  }
   if (err instanceof Error) {
     if (/failed to fetch|networkerror|load failed/i.test(err.message)) {
       return 'Could not reach the API server. Start the backend service and try again.';
@@ -135,6 +138,7 @@ export default function LoginPage() {
   const [showSlug, setShowSlug] = useState(false);
   const [formError, setFormError] = useState('');
   const [demoError, setDemoError] = useState('');
+  const [demoWakeup, setDemoWakeup] = useState('');
   const [busy, setBusy] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
 
@@ -187,11 +191,17 @@ export default function LoginPage() {
     if (busy || demoLoading) return;
     setDemoLoading(true);
     setDemoError('');
+    setDemoWakeup('');
     setFormError('');
     try {
-      await startDemo('ADMIN');
+      await startDemo('ADMIN', ({ attempt, maxAttempts }) => {
+        setDemoWakeup(
+          `Waking up demo server (attempt ${attempt}/${maxAttempts})… Free-tier containers sleep when idle and usually respond in 15–30 seconds.`,
+        );
+      });
       router.replace('/dashboard');
     } catch (err) {
+      setDemoWakeup('');
       setDemoError(
         formatConnectionError(
           err,
@@ -200,6 +210,7 @@ export default function LoginPage() {
       );
     } finally {
       setDemoLoading(false);
+      setDemoWakeup('');
     }
   }
 
@@ -497,17 +508,37 @@ export default function LoginPage() {
                 <span className="flex items-center gap-2">
                   <LayersMatchIcon size={15} />
                   <span>
-                    {demoLoading
-                      ? 'Opening demo sandbox…'
-                      : 'Try Live Demo (One-Click)'}
+                    {demoWakeup
+                      ? 'Waking demo server…'
+                      : demoLoading
+                        ? 'Opening demo sandbox…'
+                        : 'Try Live Demo (One-Click)'}
                   </span>
                 </span>
-                <ChevronRightIcon size={15} />
+                {demoLoading ? (
+                  <span className="pf-spinner shrink-0" aria-hidden="true" />
+                ) : (
+                  <ChevronRightIcon size={15} />
+                )}
               </button>
               <p className="mt-1.5 text-xs text-ink-tertiary">
                 Preloaded procurement ledger with 5 RBAC roles · No signup
                 required
               </p>
+
+              {demoWakeup ? (
+                <div
+                  className="pf-notice pf-notice-info mt-2.5"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span className="pf-spinner mt-0.5 shrink-0" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <strong>Starting demo environment</strong>
+                    <p>{demoWakeup}</p>
+                  </div>
+                </div>
+              ) : null}
 
               {demoError ? (
                 <div className="pf-notice pf-notice-error mt-2.5" role="alert">
@@ -515,9 +546,18 @@ export default function LoginPage() {
                     size={15}
                     className="mt-0.5 shrink-0 text-danger"
                   />
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <strong>Demo sandbox unavailable</strong>
                     <p>{demoError}</p>
+                    <button
+                      type="button"
+                      onClick={launchDemo}
+                      disabled={demoLoading}
+                      className="pf-link mt-1.5 inline-flex items-center gap-1 text-xs font-semibold"
+                    >
+                      <span>Retry Live Demo</span>
+                      <ChevronRightIcon size={12} />
+                    </button>
                   </div>
                 </div>
               ) : null}

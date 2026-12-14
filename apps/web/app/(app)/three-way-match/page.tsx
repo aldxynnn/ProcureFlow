@@ -341,8 +341,11 @@ export default function ThreeWayMatchAuditPage() {
       'Anomaly Codes',
     ];
     const escapeCell = (val: unknown) => {
-      const str = String(val ?? '');
-      return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+      const raw = String(val ?? '');
+      const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+      return /[",\n\r]/.test(neutralized)
+        ? `"${neutralized.replace(/"/g, '""')}"`
+        : neutralized;
     };
     const rows = items.map((row) => [
       row.invoiceNumber,
