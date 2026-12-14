@@ -1,10 +1,16 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Optional,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes, createHmac } from 'node:crypto';
 import { CookieOptions, Response } from 'express';
 import { compare } from 'bcryptjs';
 import { PrismaService } from '../../common/database/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { UsersService } from '../users/users.service';
 import { CreateWorkspaceInput, SetupService } from '../setup/setup.service';
 
@@ -16,6 +22,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly setup: SetupService,
+    @Optional() private readonly audit?: AuditService,
   ) {}
 
   async login(
@@ -71,17 +78,101 @@ export class AuthService {
 
   async refresh(raw: string | undefined, response: Response) {
     if (!raw) throw new UnauthorizedException('Missing refresh token');
-    const token = await this.prisma.refreshToken.findFirst({
-      where: { tokenHash: this.hashRefresh(raw), revokedAt: null, expiresAt: { gt: new Date() } },
-      include: { user: true },
+    const tokenHash = this.hashRefresh(raw);
+    const now = new Date();
+
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      const token = await tx.refreshToken.findFirst({
+        where: { tokenHash },
+        include: { user: true },
+      });
+
+      if (!token) {
+        return { status: 'invalid' as const };
+      }
+
+      if (token.revokedAt) {
+        await tx.refreshToken.updateMany({
+          where: { userId: token.userId, revokedAt: null },
+          data: { revokedAt: now },
+        });
+        return {
+          status: 'reused' as const,
+          userId: token.userId,
+          organizationId: token.user.organizationId,
+          tokenId: token.id,
+        };
+      }
+
+      if (token.expiresAt <= now) {
+        await tx.refreshToken.updateMany({
+          where: { id: token.id, revokedAt: null },
+          data: { revokedAt: now },
+        });
+        return { status: 'expired' as const };
+      }
+
+      if (!token.user.isActive) {
+        await tx.refreshToken.updateMany({
+          where: { userId: token.userId, revokedAt: null },
+          data: { revokedAt: now },
+        });
+        return { status: 'inactive' as const };
+      }
+
+      const rotated = await tx.refreshToken.updateMany({
+        where: { id: token.id, revokedAt: null },
+        data: { revokedAt: now },
+      });
+
+      if (rotated.count !== 1) {
+        await tx.refreshToken.updateMany({
+          where: { userId: token.userId, revokedAt: null },
+          data: { revokedAt: now },
+        });
+        return {
+          status: 'reused' as const,
+          userId: token.userId,
+          organizationId: token.user.organizationId,
+          tokenId: token.id,
+        };
+      }
+
+      const session = await this.issueSession(token.user, response, tx);
+      return { status: 'ok' as const, session };
     });
-    if (!token) throw new UnauthorizedException('Invalid refresh token');
-    if (!token.user.isActive) {
-      await this.prisma.refreshToken.update({ where: { id: token.id }, data: { revokedAt: new Date() } });
+
+    if (outcome.status === 'invalid') {
+      response.clearCookie('procureflow_refresh', this.cookieOptions(false));
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    if (outcome.status === 'reused') {
+      response.clearCookie('procureflow_refresh', this.cookieOptions(false));
+      await this.audit
+        ?.record({
+          organizationId: outcome.organizationId,
+          actorId: outcome.userId,
+          action: 'AUTH_REFRESH_REUSE_DETECTED',
+          entityType: 'User',
+          entityId: outcome.userId,
+          metadata: { revokedTokenId: outcome.tokenId },
+        })
+        .catch(() => undefined);
+      throw new UnauthorizedException('Refresh token reuse detected');
+    }
+
+    if (outcome.status === 'expired') {
+      response.clearCookie('procureflow_refresh', this.cookieOptions(false));
+      throw new UnauthorizedException('Refresh token expired');
+    }
+
+    if (outcome.status === 'inactive') {
+      response.clearCookie('procureflow_refresh', this.cookieOptions(false));
       throw new UnauthorizedException('Account is inactive');
     }
-    await this.prisma.refreshToken.update({ where: { id: token.id }, data: { revokedAt: new Date() } });
-    return this.issueSession(token.user, response);
+
+    return outcome.session;
   }
 
   async logout(raw: string | undefined, response: Response) {
@@ -99,7 +190,11 @@ export class AuthService {
     return this.issueSession(user, response);
   }
 
-  private async issueSession(user: any, response: Response) {
+  private async issueSession(
+    user: any,
+    response: Response,
+    db: Pick<PrismaService, 'refreshToken'> = this.prisma,
+  ) {
     const accessToken = await this.jwt.signAsync({
       sub: user.id,
       organizationId: user.organizationId,
@@ -109,7 +204,7 @@ export class AuthService {
       departmentId: user.departmentId,
     });
     const refreshToken = randomBytes(48).toString('base64url');
-    await this.prisma.refreshToken.create({
+    await db.refreshToken.create({
       data: {
         userId: user.id,
         tokenHash: this.hashRefresh(refreshToken),

@@ -63,7 +63,24 @@ export class PurchaseOrdersService {
     if (po.status !== PurchaseOrderStatus.DRAFT || po.approvedAt) throw new BadRequestException('Only a pending draft purchase order can be approved');
     if (po.createdById === user.id) throw new ForbiddenException('The creator cannot approve their own purchase order');
     if (user.role === Role.MANAGER && po.sourceQuote?.rfq.purchaseRequest.requester.managerId !== user.id) throw new ForbiddenException('Purchase order is outside manager scope');
-    const updated = await this.prisma.purchaseOrder.update({ where: { id }, data: { approvedAt: new Date(), approvedById: user.id }, include: { vendor: true, items: true, approvedBy: { select: { id: true, name: true, role: true } } } });
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.purchaseOrder.updateMany({
+        where: {
+          id,
+          organizationId: user.organizationId,
+          status: PurchaseOrderStatus.DRAFT,
+          approvedAt: null,
+        },
+        data: { approvedAt: new Date(), approvedById: user.id },
+      });
+      if (claimed.count !== 1) {
+        throw new BadRequestException('Only a pending draft purchase order can be approved');
+      }
+      return tx.purchaseOrder.findUniqueOrThrow({
+        where: { id },
+        include: { vendor: true, items: true, approvedBy: { select: { id: true, name: true, role: true } } },
+      });
+    });
     await this.audit.record({ organizationId: user.organizationId, actorId: user.id, action: 'APPROVE_PURCHASE_ORDER', entityType: 'PurchaseOrder', entityId: id, oldValue: { approvedAt: null }, newValue: { approvedAt: updated.approvedAt, approvedById: user.id } });
     return serializeBigInt(updated);
   }
@@ -71,6 +88,7 @@ export class PurchaseOrdersService {
   async issue(user: AuthUser, id: string) {
     if (![Role.PROCUREMENT, Role.ADMIN].includes(user.role as any)) throw new ForbiddenException();
     const result = await this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM "PurchaseOrder" WHERE id = ${id} AND "organizationId" = ${user.organizationId} FOR UPDATE`;
       const po = await tx.purchaseOrder.findFirst({ where: { id, organizationId: user.organizationId }, include: { sourceQuote: { include: { rfq: { include: { purchaseRequest: { include: { budget: true } } } } } } } });
       if (!po) throw new NotFoundException('Purchase order not found');
       if (po.status !== PurchaseOrderStatus.DRAFT) throw new BadRequestException('Only draft purchase orders can be issued');

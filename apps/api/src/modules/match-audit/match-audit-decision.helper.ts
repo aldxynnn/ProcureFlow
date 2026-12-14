@@ -55,6 +55,7 @@ async function approveInvoiceDecision(ctx: MatchDecisionContext) {
 
   const previousStatus = inv.status;
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${invoiceId} AND "organizationId" = ${user.organizationId} FOR UPDATE`;
     const current = await tx.invoice.findFirst({
       where: { id: invoiceId, organizationId: user.organizationId },
     });

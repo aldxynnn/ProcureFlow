@@ -26,6 +26,7 @@ interface WindowEntry {
 
 @Injectable()
 export class RateLimitGuard implements CanActivate {
+  private static readonly MAX_STORE_ENTRIES = 10_000;
   private static readonly store = new Map<string, WindowEntry>();
   private static lastSweep = Date.now();
 
@@ -35,12 +36,22 @@ export class RateLimitGuard implements CanActivate {
     RateLimitGuard.store.clear();
   }
 
-  private sweepExpired(now: number) {
-    if (now - RateLimitGuard.lastSweep < 30_000) return;
+  private sweepExpired(now: number, force = false) {
+    if (!force && now - RateLimitGuard.lastSweep < 30_000) return;
     RateLimitGuard.lastSweep = now;
     for (const [key, entry] of RateLimitGuard.store.entries()) {
       if (entry.expiresAt <= now) {
         RateLimitGuard.store.delete(key);
+      }
+    }
+    if (RateLimitGuard.store.size >= RateLimitGuard.MAX_STORE_ENTRIES) {
+      const overflow =
+        RateLimitGuard.store.size - RateLimitGuard.MAX_STORE_ENTRIES + 1;
+      let removed = 0;
+      for (const key of RateLimitGuard.store.keys()) {
+        RateLimitGuard.store.delete(key);
+        removed += 1;
+        if (removed >= overflow) break;
       }
     }
   }
@@ -97,6 +108,13 @@ export class RateLimitGuard implements CanActivate {
     }
 
     activeTimestamps.push(now);
+    if (
+      !RateLimitGuard.store.has(key) &&
+      RateLimitGuard.store.size >= RateLimitGuard.MAX_STORE_ENTRIES
+    ) {
+      this.sweepExpired(now, true);
+    }
+    RateLimitGuard.store.delete(key);
     RateLimitGuard.store.set(key, {
       timestamps: activeTimestamps,
       expiresAt: now + options.windowMs,

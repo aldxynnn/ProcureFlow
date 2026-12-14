@@ -995,9 +995,9 @@ export class DemoService {
           subtotalCents: 18_000_000_000n, // Rp 180.000.000
           taxCents: 0n,
           totalCents: 18_000_000_000n,
-          createdAt: new Date(now - 9 * dayMs),
-          approvedAt: new Date(now - 9 * dayMs + 7_200_000),
-          issuedAt: new Date(now - 8 * dayMs),
+          createdAt: businessDayAgo(9, 9),
+          approvedAt: businessDayAgo(9, 10),
+          issuedAt: businessDayAgo(8, 11),
           items: {
             create: [
               {
@@ -1075,9 +1075,9 @@ export class DemoService {
           subtotalCents: 19_000_000_000n, // Rp 190.000.000
           taxCents: 0n,
           totalCents: 19_000_000_000n,
-          createdAt: new Date(now - 10 * dayMs),
-          approvedAt: new Date(now - 10 * dayMs + 5_400_000),
-          issuedAt: new Date(now - 9 * dayMs),
+          createdAt: businessDayAgo(10, 9),
+          approvedAt: businessDayAgo(10, 10),
+          issuedAt: businessDayAgo(9, 11),
           items: {
             create: [
               {
@@ -1270,9 +1270,9 @@ export class DemoService {
           subtotalCents: 6_400_000_000n, // Rp 64.000.000
           taxCents: 0n,
           totalCents: 6_400_000_000n,
-          createdAt: new Date(now - 5 * dayMs),
-          approvedAt: new Date(now - 5 * dayMs + 1_800_000),
-          issuedAt: new Date(now - 5 * dayMs + 3_600_000),
+          createdAt: businessDayAgo(5, 9),
+          approvedAt: businessDayAgo(5, 10),
+          issuedAt: businessDayAgo(5, 11),
           items: {
             create: [
               {
@@ -1299,9 +1299,9 @@ export class DemoService {
           subtotalCents: 6_200_000_000n, // Rp 62.000.000 (Combined Rp 126M in 48h!)
           taxCents: 0n,
           totalCents: 6_200_000_000n,
-          createdAt: new Date(now - 3 * dayMs),
-          approvedAt: new Date(now - 3 * dayMs + 1_800_000),
-          issuedAt: new Date(now - 3 * dayMs + 3_600_000),
+          createdAt: businessDayAgo(3, 9),
+          approvedAt: businessDayAgo(3, 10),
+          issuedAt: businessDayAgo(3, 11),
           items: {
             create: [
               {

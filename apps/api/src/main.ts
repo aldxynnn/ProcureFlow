@@ -96,20 +96,27 @@ async function bootstrap() {
   );
   app.useGlobalFilters(new HttpExceptionFilter());
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('ProcureFlow API')
-    .setDescription(
-      'Enterprise Procurement, Spend Control & Gemini 4 AI 3-Way Match Audit Platform API',
-    )
-    .setVersion('2.1.0')
-    .addBearerAuth()
-    .build();
-  SwaggerModule.setup(
-    'docs',
-    app,
-    SwaggerModule.createDocument(app, swaggerConfig),
-    { swaggerOptions: { persistAuthorization: true } },
-  );
+  const nodeEnv = (config.get<string>('NODE_ENV') ?? 'development').trim().toLowerCase();
+  const rawOpenApi = config.get<string>('OPENAPI_ENABLED')?.trim().toLowerCase();
+  const openApiEnabled =
+    rawOpenApi === 'true' || (nodeEnv !== 'production' && rawOpenApi !== 'false');
+
+  if (openApiEnabled) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('ProcureFlow API')
+      .setDescription(
+        'Enterprise Procurement, Spend Control & Gemini 4 AI 3-Way Match Audit Platform API',
+      )
+      .setVersion('2.1.0')
+      .addBearerAuth()
+      .build();
+    SwaggerModule.setup(
+      'docs',
+      app,
+      SwaggerModule.createDocument(app, swaggerConfig),
+      { swaggerOptions: { persistAuthorization: true } },
+    );
+  }
   const rawPort =
     config.get<string>('PORT')?.trim() ||
     config.get<string>('API_PORT')?.trim() ||

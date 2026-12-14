@@ -64,7 +64,23 @@ export class PurchaseRequestsService {
     const target = request.requester.managerId;
     if (!target) throw new BadRequestException('Requester has no assigned manager');
     const submittedAt = new Date();
-    const updated = await this.prisma.purchaseRequest.update({ where: { id: request.id }, data: { status: PurchaseRequestStatus.PENDING_APPROVAL, submittedAt }, include: { requester: true, items: true } });
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.purchaseRequest.updateMany({
+        where: {
+          id: request.id,
+          organizationId: user.organizationId,
+          status: PurchaseRequestStatus.DRAFT,
+        },
+        data: { status: PurchaseRequestStatus.PENDING_APPROVAL, submittedAt },
+      });
+      if (claimed.count !== 1) {
+        throw new BadRequestException('Only drafts can be submitted');
+      }
+      return tx.purchaseRequest.findUniqueOrThrow({
+        where: { id: request.id },
+        include: { requester: true, items: true },
+      });
+    });
     await this.audit.record({ organizationId: user.organizationId, actorId: user.id, action: 'SUBMIT_PURCHASE_REQUEST', entityType: 'PurchaseRequest', entityId: id, oldValue: { status: request.status }, newValue: { status: PurchaseRequestStatus.PENDING_APPROVAL, submittedAt } });
     await this.notifications.notify({ organizationId: user.organizationId, userId: target, type: NotificationType.APPROVAL_REQUESTED, title: 'Purchase request needs approval', body: `${request.title} is waiting for your review.` });
     try { await this.jobs.enqueueApprovalReminder({ organizationId: user.organizationId, requestId: id, userId: target }); } catch { /* background reminder is non-blocking */ }

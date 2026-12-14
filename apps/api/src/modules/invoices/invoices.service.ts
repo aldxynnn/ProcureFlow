@@ -103,6 +103,7 @@ export class InvoicesService {
   async approve(user: AuthUser, id: string) {
     if (user.role !== Role.FINANCE && user.role !== Role.ADMIN) throw new ForbiddenException();
     const result = await this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${id} AND "organizationId" = ${user.organizationId} FOR UPDATE`;
       const invoice = await tx.invoice.findFirst({ where: { id, organizationId: user.organizationId } });
       if (!invoice) throw new NotFoundException('Invoice not found');
       if (invoice.status !== InvoiceStatus.VERIFIED) throw new BadRequestException('Invoice must be verified before approval');
