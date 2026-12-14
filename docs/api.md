@@ -45,4 +45,4 @@ A version prefix is omitted in the initial release because the API serves the Pr
 
 ## OpenAPI
 
-Swagger UI is available at `/docs`.
+Swagger UI is available at `/docs` in local development (`NODE_ENV !== 'production'`). In production it is disabled by default and requires `OPENAPI_ENABLED=true` to enable.
