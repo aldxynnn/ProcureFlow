@@ -276,4 +276,76 @@ describe('AiNarrativeService (Gemini 4 Fallback Chain & Deterministic Engine)', 
     // First call probes all 3 models; second call skips them while cooling down
     expect(fetchSpy).toHaveBeenCalledTimes(3);
   });
+
+  it('falls back to next model when primary returns malformed JSON failing Zod schema validation', async () => {
+    const config: any = {
+      get: jest.fn((key: string) =>
+        key === 'GEMINI_API_KEY' ? 'test-gemini-key' : undefined,
+      ),
+    };
+    const fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [{ text: JSON.stringify({ executiveSummary: 'short' }) }],
+              },
+            },
+          ],
+        }),
+      } as any)
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      executiveSummary:
+                        'Recovered via gemini-3.8-flash after Zod rejection.',
+                      rootCauseAnalysis:
+                        '1. Unit price inflated 18% above PO-2026-1002.',
+                      vendorDisputeNote:
+                        'Dear Apex Hardware, please issue a revised invoice.',
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      } as any);
+
+    const service = new AiNarrativeService(config);
+    const narrative = await service.generateNarrative(sampleEval, ctx);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(narrative.aiSource).toBe('gemini-3.8-flash');
+    expect(narrative.fallbackUsed).toBe(true);
+  });
+
+  it('aborts immediately to deterministic-engine on 401 invalid API key without calling fallback models', async () => {
+    const config: any = {
+      get: jest.fn((key: string) =>
+        key === 'GEMINI_API_KEY' ? 'bad-api-key' : undefined,
+      ),
+    };
+    const fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue({ ok: false, status: 401 } as any);
+
+    const service = new AiNarrativeService(config);
+    const narrative = await service.generateNarrative(sampleEval, ctx);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(narrative.aiSource).toBe(DETERMINISTIC_ENGINE_ID);
+    expect(narrative.fallbackUsed).toBe(true);
+  });
 });

@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { hash } from 'bcryptjs';
 import { AuthService } from './auth.service';
@@ -15,13 +15,17 @@ describe('AuthService', () => {
       findByLogin: jest.fn(),
       findActiveByEmail: jest.fn(),
     };
+    const refreshTokenDelegate = {
+      create: jest.fn().mockResolvedValue({ id: 'rt-1' }),
+      findFirst: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    };
     const prisma: any = {
-      refreshToken: {
-        create: jest.fn().mockResolvedValue({ id: 'rt-1' }),
-        findFirst: jest.fn(),
-        update: jest.fn(),
-        updateMany: jest.fn(),
-      },
+      refreshToken: refreshTokenDelegate,
+      $transaction: jest.fn(async (fn: any) =>
+        fn({ refreshToken: refreshTokenDelegate }),
+      ),
     };
     const jwt: any = {
       signAsync: jest.fn().mockResolvedValue('jwt-token'),
@@ -33,11 +37,16 @@ describe('AuthService', () => {
     const setup: any = {
       initialize: jest.fn(),
     };
+    const audit: any = {
+      record: jest.fn().mockResolvedValue({}),
+    };
 
     return {
-      service: new AuthService(users, prisma, jwt, config, setup),
+      service: new AuthService(users, prisma, jwt, config, setup, audit),
       users,
       prisma,
+      refreshTokenDelegate,
+      audit,
     };
   }
 
@@ -117,5 +126,151 @@ describe('AuthService', () => {
     await expect(
       service.login('shared@company.com', 'Password123!', '', makeResponse()),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('atomically rotates valid refresh tokens and issues a new cookie', async () => {
+    const { service, refreshTokenDelegate } = makeService();
+    refreshTokenDelegate.findFirst.mockResolvedValue({
+      id: 'rt-old',
+      userId: 'u1',
+      revokedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+      user: {
+        id: 'u1',
+        name: 'Alice',
+        email: 'alice@acme.com',
+        role: Role.ADMIN,
+        organizationId: 'org-1',
+        departmentId: 'dept-1',
+        isActive: true,
+      },
+    });
+    const res = makeResponse();
+
+    const session = await service.refresh('raw-refresh-token', res);
+
+    expect(session.accessToken).toBe('jwt-token');
+    expect(refreshTokenDelegate.updateMany).toHaveBeenCalledWith({
+      where: { id: 'rt-old', revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
+    expect(refreshTokenDelegate.create).toHaveBeenCalledTimes(1);
+    expect(res.cookie).toHaveBeenCalledWith(
+      'procureflow_refresh',
+      expect.any(String),
+      expect.objectContaining({ httpOnly: true }),
+    );
+  });
+
+  it('detects refresh token reuse, revokes all active tokens for the user, and records an audit event', async () => {
+    const { service, refreshTokenDelegate, audit } = makeService();
+    refreshTokenDelegate.findFirst.mockResolvedValue({
+      id: 'rt-reused',
+      userId: 'u1',
+      revokedAt: new Date(Date.now() - 5_000),
+      expiresAt: new Date(Date.now() + 60_000),
+      user: {
+        id: 'u1',
+        organizationId: 'org-1',
+        isActive: true,
+      },
+    });
+    const res = makeResponse();
+
+    await expect(
+      service.refresh('replayed-token', res),
+    ).rejects.toThrow('Refresh token reuse detected');
+
+    expect(refreshTokenDelegate.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'u1', revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
+    expect(res.clearCookie).toHaveBeenCalledWith(
+      'procureflow_refresh',
+      expect.any(Object),
+    );
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: 'org-1',
+        actorId: 'u1',
+        action: 'AUTH_REFRESH_REUSE_DETECTED',
+      }),
+    );
+  });
+
+  it('revokes all active tokens when concurrent refresh race loses atomic claim', async () => {
+    const { service, refreshTokenDelegate, audit } = makeService();
+    refreshTokenDelegate.findFirst.mockResolvedValue({
+      id: 'rt-race',
+      userId: 'u1',
+      revokedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+      user: {
+        id: 'u1',
+        organizationId: 'org-1',
+        isActive: true,
+      },
+    });
+    refreshTokenDelegate.updateMany
+      .mockResolvedValueOnce({ count: 0 })
+      .mockResolvedValueOnce({ count: 2 });
+    const res = makeResponse();
+
+    await expect(service.refresh('raced-token', res)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(refreshTokenDelegate.updateMany).toHaveBeenNthCalledWith(2, {
+      where: { userId: 'u1', revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'AUTH_REFRESH_REUSE_DETECTED' }),
+    );
+  });
+
+  it('rejects expired or inactive user refresh tokens and clears the cookie', async () => {
+    const { service, refreshTokenDelegate } = makeService();
+    refreshTokenDelegate.findFirst.mockResolvedValueOnce({
+      id: 'rt-exp',
+      userId: 'u1',
+      revokedAt: null,
+      expiresAt: new Date(Date.now() - 10_000),
+      user: { id: 'u1', organizationId: 'org-1', isActive: true },
+    });
+    const res1 = makeResponse();
+    await expect(service.refresh('expired-token', res1)).rejects.toThrow(
+      'Refresh token expired',
+    );
+    expect(res1.clearCookie).toHaveBeenCalled();
+
+    refreshTokenDelegate.findFirst.mockResolvedValueOnce({
+      id: 'rt-inactive',
+      userId: 'u2',
+      revokedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+      user: { id: 'u2', organizationId: 'org-1', isActive: false },
+    });
+    const res2 = makeResponse();
+    await expect(service.refresh('inactive-token', res2)).rejects.toThrow(
+      'Account is inactive',
+    );
+    expect(res2.clearCookie).toHaveBeenCalled();
+  });
+
+  it('revokes refresh token on logout and clears cookie', async () => {
+    const { service, refreshTokenDelegate } = makeService();
+    const res = makeResponse();
+
+    const result = await service.logout('raw-refresh-token', res);
+
+    expect(result).toEqual({ success: true });
+    expect(refreshTokenDelegate.updateMany).toHaveBeenCalledWith({
+      where: { tokenHash: expect.any(String), revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
+    expect(res.clearCookie).toHaveBeenCalledWith(
+      'procureflow_refresh',
+      expect.any(Object),
+    );
   });
 });

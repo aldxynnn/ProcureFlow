@@ -17,6 +17,7 @@ describe('InvoicesService', () => {
       },
       $transaction: jest.fn(async (callback: any) =>
         callback({
+          $queryRaw: jest.fn().mockResolvedValue([]),
           invoice: {
             findFirst: jest.fn().mockResolvedValue({
               id: 'i1',
