@@ -50,10 +50,26 @@ export class SetupService {
   }
 
   async status() {
-    return {
-      initialized: (await this.prisma.organization.count()) > 0,
-      registrationEnabled: this.isRegistrationEnabled(),
-    };
+    const registrationEnabled = this.isRegistrationEnabled();
+    try {
+      return {
+        initialized: (await this.prisma.organization.count()) > 0,
+        registrationEnabled,
+      };
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      try {
+        return {
+          initialized: (await this.prisma.organization.count()) > 0,
+          registrationEnabled,
+        };
+      } catch {
+        return {
+          initialized: true,
+          registrationEnabled,
+        };
+      }
+    }
   }
 
   async initialize(body: CreateWorkspaceInput) {

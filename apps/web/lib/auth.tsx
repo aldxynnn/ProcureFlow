@@ -15,7 +15,7 @@ export const LAST_ORG_SLUG_KEY = 'pf_last_org_slug';
 export const STARTER_WORKSPACE_KEY = 'pf_starter_workspace';
 export const HAS_SESSION_HINT_KEY = 'pf_has_session';
 
-const PUBLIC_AUTH_ROUTES = new Set(['/', '/register', '/setup']);
+const PUBLIC_AUTH_ROUTES = new Set(['/', '/login', '/register', '/setup']);
 
 function setSessionHint(active: boolean) {
   try {

@@ -129,6 +129,7 @@ const SKIP_REFRESH_PATHS = new Set([
   '/api/auth/refresh',
   '/api/auth/register',
   '/api/demo/start',
+  '/api/setup/status',
 ]);
 
 async function refreshAccessToken(requestId: string): Promise<string | null> {
