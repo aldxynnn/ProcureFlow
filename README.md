@@ -6,7 +6,7 @@ Employees submit purchase requests that route to managers for approval, convert 
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-procureflow--hq.vercel.app-0F172A?style=flat-square&logo=vercel&logoColor=white)](https://procureflow-hq.vercel.app)
 [![ProcureFlow CI](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/Release-v2.1.0-0F172A?style=flat-square)](https://github.com/aldxynnn/ProcureFlow/releases/tag/v2.1.0)
+[![Release](https://img.shields.io/badge/Release-v2.2.0-0F172A?style=flat-square)](https://github.com/aldxynnn/ProcureFlow/releases/tag/v2.2.0)
 [![Tests](https://img.shields.io/badge/Tests-67%20CI%20(64%20Unit%20%2B%203%20API%20E2E)-16A34A?style=flat-square)](.github/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563EB?style=flat-square)](LICENSE)
 
@@ -61,7 +61,7 @@ Choose **ID** for Bahasa Indonesia or **EN** for English. The browser remembers 
 
 ---
 
-## What I built
+## Product features
 
 ### Source-to-Pay workflow & budget control
 - **Purchase requests & approvals:** Department-scoped requests routed to direct-report managers with segregation-of-duties (SoD) checks so requesters cannot approve their own spend.
@@ -90,7 +90,7 @@ Detailed module layout, architecture trade-offs, and environment variable refere
 
 ---
 
-## Problems I ran into
+## Engineering decisions
 
 - **Cold starts and idle database drops.** On free-tier hosting, opening the demo right after an idle period initially flashed a raw `503` error, and serverless PostgreSQL occasionally closed idle sockets (`P1017`) mid-batch. I added progressive wake-up retries with a clear status banner on the landing page and transient reconnect retries in `match-audit-db.helper.ts`.
 - **Refresh token replay races and budget double-releases.** Non-atomic refresh token lookups allowed concurrent requests to reuse a token before revocation, and unlocked invoice approvals risked double-releasing `committedCents`. Moving rotation into a conditional `updateMany` inside `$transaction` with token-family revocation (`AUTH_REFRESH_REUSE_DETECTED`) and adding `SELECT ... FOR UPDATE` row locks on PO/Invoice/Budget fixed both.
@@ -109,14 +109,14 @@ Detailed module layout, architecture trade-offs, and environment variable refere
 
 ## Tests & CI
 
-GitHub Actions runs every push and PR via [`.github/workflows/ci.yml`](.github/workflows/ci.yml) against real PostgreSQL 16 and Redis 7 containers.
+GitHub Actions runs the unit and API integration suites on pull requests and pushes to `main` via [`.github/workflows/ci.yml`](.github/workflows/ci.yml) against real PostgreSQL 16 and Redis 7 containers.
 
 | Suite | What is tested | Tests |
 | :--- | :--- | :---: |
-| API unit (`apps/api`) | 7-category match engine, auth refresh rotation & reuse detection, RBAC & tenant isolation, OCR PDF parser, Copilot guardrails, Gemini fallback & Zod validation, BullMQ/in-process queue, budget/GRN locks | 57 |
+| API unit (`apps/api`) | 7-category match engine, auth refresh rotation & reuse detection, RBAC & tenant isolation, OCR PDF parser, Copilot guardrails, Gemini fallback & Zod validation, BullMQ/in-process queue, budget/GRN locks | 58 |
 | API E2E (`apps/api`) | Health/readiness probes and full Source-to-Pay + OCR + Copilot + Batch Queue + Demo isolation lifecycle against PostgreSQL & Redis | 3 |
 | Web unit (`apps/web`) | Status badges, brand SVG rendering, and `503` cold-start demo wake-up recovery | 6 |
-| Web E2E (`apps/web`) | Playwright desktop (`1440×900` / `1280×720`) and mobile (`390×844`) smoke & full live workflow | 2 specs |
+| Web E2E (`apps/web`) | Local Playwright checks for language switching, registration, invoice review and the procurement workflow on desktop and mobile | 5 |
 
 ---
 
@@ -131,16 +131,20 @@ docker compose up --build
 
 ```bash
 # Option 2: Local Node.js workspaces
-npm install
-cp .env.example .env
+npm ci
+cp .env.example apps/api/.env
 node scripts/generate-secrets.mjs
+# Paste both generated values into apps/api/.env. Set DATABASE_URL and clear REDIS_URL if using the in-process queue.
 
 npm run db:generate
 npm run db:deploy
 
 npm --workspace apps/api run start:dev
+# In a second terminal at the repository root
 npm --workspace apps/web run dev
 ```
+
+Set any custom public web settings such as `NEXT_PUBLIC_API_URL` in `apps/web/.env.local`.
 
 Open `http://localhost:3000` (API at `http://localhost:4000`, Swagger UI at `http://localhost:4000/docs` in development). All environment variables are listed in [`.env.example`](.env.example) and documented in [docs/architecture.md](docs/architecture.md).
 

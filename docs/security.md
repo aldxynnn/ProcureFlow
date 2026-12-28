@@ -1,6 +1,6 @@
 # Security Model & Threat Assumptions
 
-## Implemented Controls (v2.1.0)
+## Implemented Controls (v2.2.0)
 
 - **Password & Credential Storage**: Salted `bcryptjs` password hashing; secrets supplied exclusively through environment variables (`JWT_SECRET`, `JWT_REFRESH_SECRET`, `GEMINI_API_KEY`, S3 keys).
 - **Authentication & Token Lifecycle**: Short-lived signed JWT access tokens (`15m`) paired with atomically rotated, revocable opaque refresh tokens stored as HMAC-SHA256 hashes in PostgreSQL and delivered via `HttpOnly` cookies. Replaying a revoked refresh token triggers reuse detection, revokes all active refresh tokens for that user, and logs `AUTH_REFRESH_REUSE_DETECTED`.

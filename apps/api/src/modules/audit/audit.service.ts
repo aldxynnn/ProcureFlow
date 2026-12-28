@@ -158,7 +158,7 @@ export class AuditService {
           : redis.status === 'degraded'
             ? 'degraded'
             : 'healthy',
-      version: '2.1.0',
+      version: '2.2.0',
       timestamp: new Date().toISOString(),
       runtime: {
         nodeVersion: process.version,

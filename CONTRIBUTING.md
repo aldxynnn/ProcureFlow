@@ -8,10 +8,10 @@ Thank you for contributing to ProcureFlow.
 2. Install workspace dependencies:
 
    ```bash
-   npm install
+   npm ci
    ```
 
-3. Copy `.env.example` to `.env` and configure `DATABASE_URL`, `JWT_SECRET`, and `JWT_REFRESH_SECRET`.
+3. Copy `.env.example` to `apps/api/.env` and configure `DATABASE_URL`, `JWT_SECRET`, and `JWT_REFRESH_SECRET`.
 4. Generate the Prisma client and apply migrations:
 
    ```bash
