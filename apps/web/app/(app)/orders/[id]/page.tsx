@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from '../../../../components/language';
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -21,6 +22,7 @@ import {
 } from '../../../../components/icons';
 
 export default function OrderDetailPage() {
+  const { tr, lang } = useLanguage();
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
   const q = useQuery({
@@ -33,7 +35,7 @@ export default function OrderDetailPage() {
     return (
       <div className="pf-loading-screen">
         <div className="pf-spinner" />
-        <span>Loading purchase order…</span>
+        <span>{tr('Loading purchase order…')}</span>
       </div>
     );
   }
@@ -50,7 +52,7 @@ export default function OrderDetailPage() {
   if (!po) {
     return (
       <div className="max-w-[960px]">
-        <ErrorNotice message="Purchase order not found." />
+        <ErrorNotice message={tr('Purchase order not found.')} />
       </div>
     );
   }
@@ -58,13 +60,18 @@ export default function OrderDetailPage() {
   return (
     <div className="max-w-[1260px]">
       <PageHeader
-        eyebrow="Purchase orders · Detail"
+        eyebrow={tr('Purchase orders · Detail')}
         title={po.number}
-        description={`${po.vendor.displayName} · ${formatCurrency(po.totalCents)} · created ${formatDate(po.createdAt)}`}
+        description={tr(
+          '{0} · {1} · created {2}',
+          po.vendor.displayName,
+          formatCurrency(po.totalCents),
+          formatDate(po.createdAt, lang),
+        )}
         meta={<StatusBadge value={po.status} />}
         action={
           <Link href="/orders" className="pf-btn">
-            Back to orders
+            {tr('Back to orders')}
           </Link>
         }
       />
@@ -73,26 +80,26 @@ export default function OrderDetailPage() {
         <section className="pf-panel min-w-0 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-5 py-4">
             <div>
-              <div className="pf-card-title">Ordered line items</div>
+              <div className="pf-card-title">{tr('Ordered line items')}</div>
               <div className="pf-card-subtitle">{po.vendor.displayName}</div>
             </div>
             <ShoppingCartIcon size={16} className="text-ink-tertiary" />
           </div>
 
-          <Table flat>
+          <Table flat className="pf-records pf-records-lines">
             <thead>
               <tr>
-                <Th>Description</Th>
-                <Th className="text-right">Ordered</Th>
-                <Th className="text-right">Received</Th>
-                <Th className="text-right">Unit price</Th>
-                <Th className="text-right">Line total</Th>
+                <Th>{tr('Description')}</Th>
+                <Th className="text-right">{tr('Ordered')}</Th>
+                <Th className="text-right">{tr('Received')}</Th>
+                <Th className="text-right">{tr('Unit price')}</Th>
+                <Th className="text-right">{tr('Line total')}</Th>
               </tr>
             </thead>
             <tbody>
               {po.items.map((item: any) => (
                 <tr key={item.id}>
-                  <Td>
+                  <Td label={tr('Item')}>
                     <div className="font-semibold text-ink">
                       {item.description}
                     </div>
@@ -100,16 +107,22 @@ export default function OrderDetailPage() {
                       {item.unit}
                     </div>
                   </Td>
-                  <Td className="pf-num text-right">
+                  <Td label={tr('Ordered')} className="pf-num text-right">
                     {Number(item.quantityOrdered)}
                   </Td>
-                  <Td className="pf-num text-right">
+                  <Td label={tr('Received')} className="pf-num text-right">
                     {Number(item.quantityReceived)}
                   </Td>
-                  <Td className="pf-num whitespace-nowrap text-right">
+                  <Td
+                    label={tr('Unit price')}
+                    className="pf-num whitespace-nowrap text-right"
+                  >
                     {formatCurrency(item.unitPriceCents)}
                   </Td>
-                  <Td className="pf-num whitespace-nowrap text-right font-semibold text-ink">
+                  <Td
+                    label={tr('Line total')}
+                    className="pf-num whitespace-nowrap text-right font-semibold text-ink"
+                  >
                     {formatCurrency(
                       Math.round(
                         Number(item.quantityOrdered) *
@@ -125,32 +138,32 @@ export default function OrderDetailPage() {
 
         <aside className="min-w-0 space-y-5">
           <section className="pf-panel p-5">
-            <h2 className="pf-card-title">Control timeline</h2>
+            <h2 className="pf-card-title">{tr('Order timeline')}</h2>
             <div className="mt-4 space-y-3 text-sm">
               <div className="flex justify-between gap-3">
-                <span className="text-ink-tertiary">Created</span>
+                <span className="text-ink-tertiary">{tr('Created')}</span>
                 <strong className="pf-num text-ink">
-                  {formatDateTime(po.createdAt)}
+                  {formatDateTime(po.createdAt, lang)}
                 </strong>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-ink-tertiary">Approved</span>
+                <span className="text-ink-tertiary">{tr('Approved')}</span>
                 <strong className="pf-num text-right text-ink">
                   {po.approvedBy?.name
-                    ? `${po.approvedBy.name} · ${formatDateTime(po.approvedAt)}`
-                    : 'Pending'}
+                    ? `${po.approvedBy.name} · ${formatDateTime(po.approvedAt, lang)}`
+                    : tr('Pending')}
                 </strong>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-ink-tertiary">Issued</span>
+                <span className="text-ink-tertiary">{tr('Issued')}</span>
                 <strong className="pf-num text-ink">
-                  {formatDateTime(po.issuedAt)}
+                  {formatDateTime(po.issuedAt, lang)}
                 </strong>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-ink-tertiary">Closed</span>
+                <span className="text-ink-tertiary">{tr('Closed')}</span>
                 <strong className="pf-num text-ink">
-                  {formatDateTime(po.closedAt)}
+                  {formatDateTime(po.closedAt, lang)}
                 </strong>
               </div>
             </div>
@@ -167,10 +180,11 @@ export default function OrderDetailPage() {
           />
 
           <section className="pf-panel-soft p-4">
-            <div className="pf-label">Commercial source</div>
+            <div className="pf-label">{tr('Commercial source')}</div>
             <p className="mt-1.5 text-sm text-ink-secondary">
-              Generated from the awarded supplier quotation in the sourcing
-              workbench.
+              {tr(
+                'Generated from the awarded supplier quotation in the sourcing workbench.',
+              )}
             </p>
             {po.sourceQuote?.rfq?.purchaseRequest?.id &&
             user?.role !== 'FINANCE' ? (
@@ -178,7 +192,7 @@ export default function OrderDetailPage() {
                 href={`/requests/${po.sourceQuote.rfq.purchaseRequest.id}`}
                 className="pf-link mt-2.5 inline-flex items-center gap-1"
               >
-                <span>Open purchase request</span>
+                <span>{tr('Open purchase request')}</span>
                 <ChevronRightIcon size={14} />
               </Link>
             ) : null}

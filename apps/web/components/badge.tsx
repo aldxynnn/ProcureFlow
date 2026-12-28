@@ -1,6 +1,9 @@
+'use client';
+import { useLanguage } from './language';
 const label = (value: string) => value.replaceAll('_', ' ');
 
 export function StatusBadge({ value }: { value: string }) {
+  const { tr, lang } = useLanguage();
   const upper = String(value ?? '').toUpperCase();
   const danger =
     upper.includes('REJECT') ||
@@ -60,7 +63,9 @@ export function StatusBadge({ value }: { value: string }) {
   return (
     <span className={toneClass}>
       <span className="pf-badge-dot" aria-hidden="true" />
-      {label(upper)}
+      <span>
+        {lang === 'id' && tr(upper) !== upper ? tr(upper) : label(upper)}
+      </span>
     </span>
   );
 }

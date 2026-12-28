@@ -47,15 +47,19 @@ test.describe('ProcureFlow E2E: Demo Workspace, Invoice OCR, Copilot & Batch Aud
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
 
-    await expect(page.getByText('Open your workspace')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Procurement in sync/ }),
+    ).toBeVisible();
     const demoBtn = page.getByRole('button', {
-      name: /try live demo \(one-click\)/i,
+      name: /explore demo/i,
     });
     await expect(demoBtn).toBeVisible();
 
     // Launch One-Click Demo Mode (Admin)
     await demoBtn.click();
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: remoteActionTimeout });
+    await expect(page).toHaveURL(/\/dashboard/, {
+      timeout: remoteActionTimeout,
+    });
     const demoBar = page.getByRole('region', {
       name: /live demo mode controls/i,
     });
@@ -84,31 +88,33 @@ test.describe('ProcureFlow E2E: Demo Workspace, Invoice OCR, Copilot & Batch Aud
     ).toBe(false);
 
     // Ensure clean baseline before running OCR Save & Audit (idempotent across reruns)
+    await demoBar.getByRole('button', { name: 'Demo options' }).click();
     await demoBar.getByRole('button', { name: 'Reset Demo Data' }).click();
     await expect(
       page.getByText(/Demo workspace reset to clean baseline data/i),
     ).toBeVisible({ timeout: remoteActionTimeout });
 
     // Navigate across core enterprise modules (no console/API errors)
-    await page.getByRole('link', { name: 'Purchase orders' }).click();
+    const navigation = page.getByRole('navigation', {
+      name: 'Primary navigation',
+    });
+    await navigation.getByRole('link', { name: 'Purchase orders' }).click();
     await expect(page).toHaveURL(/\/orders/);
     await expect(
       page.getByRole('heading', { name: 'Purchase orders' }),
     ).toBeVisible();
 
-    await page.getByRole('link', { name: 'Vendors' }).click();
+    await navigation.getByRole('link', { name: 'Vendors' }).click();
     await expect(page).toHaveURL(/\/vendors/);
     await expect(
       page.getByText('Nusantara Cloud Systems').first(),
     ).toBeVisible();
 
-    await page.getByRole('link', { name: 'Invoices' }).click();
+    await navigation.getByRole('link', { name: 'Invoices' }).click();
     await expect(page).toHaveURL(/\/invoices/);
-    await expect(
-      page.getByRole('heading', { name: 'Invoices' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Invoices' })).toBeVisible();
 
-    await page.getByRole('link', { name: 'Audit trail' }).click();
+    await navigation.getByRole('link', { name: 'Audit trail' }).click();
     await expect(page).toHaveURL(/\/audit/);
     await expect(
       page.getByRole('heading', { name: 'Audit trail' }),
@@ -131,10 +137,10 @@ test.describe('ProcureFlow E2E: Demo Workspace, Invoice OCR, Copilot & Batch Aud
       .click();
     await expect(page).toHaveURL(/\/three-way-match/);
     await expect(
-      page.getByRole('heading', { name: 'AI 3-Way Match & Anomaly Audit' }),
+      page.getByRole('heading', { name: '3-Way Match Audit' }),
     ).toBeVisible();
     await expect(page.getByText('Total audited spend')).toBeVisible();
-    await expect(page.getByText('Prevented overbilling')).toBeVisible();
+    await expect(page.getByText('Potential overbilling')).toBeVisible();
 
     // Sample Invoice PDF OCR -> Instant 3-Way Match Preview -> Save & Run Audit
     await page
@@ -172,9 +178,9 @@ test.describe('ProcureFlow E2E: Demo Workspace, Invoice OCR, Copilot & Batch Aud
     const runAuditBtn = page.getByRole('button', { name: 'Run AI Audit' });
     await expect(runAuditBtn).toBeVisible();
     await runAuditBtn.click();
-    await expect(
-      page.getByText(/AI 3-Way Match Audit completed/i),
-    ).toBeVisible({ timeout: isRemote ? 90_000 : 60_000 });
+    await expect(page.getByText(/AI 3-Way Match Audit completed/i)).toBeVisible(
+      { timeout: isRemote ? 90_000 : 60_000 },
+    );
 
     // Export CSV triggers a real download
     const [download] = await Promise.all([
@@ -191,9 +197,13 @@ test.describe('ProcureFlow E2E: Demo Workspace, Invoice OCR, Copilot & Batch Aud
     });
     await expect(disputeBtn).toBeVisible();
     await disputeBtn.click();
-    await expect(
-      page.getByText(/Draft vendor dispute notice/i),
-    ).toBeVisible({ timeout: 15_000 });
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Confirm dispute' })
+      .click();
+    await expect(page.getByText(/Draft vendor dispute notice/i)).toBeVisible({
+      timeout: 15_000,
+    });
 
     // Check zero desktop overflow on /three-way-match
     expect(
@@ -204,18 +214,23 @@ test.describe('ProcureFlow E2E: Demo Workspace, Invoice OCR, Copilot & Batch Aud
 
     // Test all remaining RBAC roles in Demo Bar:
     // 1. Procurement (read-only finance decisions)
+    await demoBar.getByRole('button', { name: 'Demo options' }).click();
     await demoBar.getByRole('button', { name: 'Procurement' }).click();
     await expect(
       page.getByText(/restricted to Finance and Administrator roles/i),
     ).toBeVisible({ timeout: 15_000 });
 
     // 2. Manager (read-only on /three-way-match, approves PRs on /requests)
+    await demoBar.getByRole('button', { name: 'Demo options' }).click();
     await demoBar.getByRole('button', { name: 'Manager' }).click();
     await expect(
-      page.getByText(/Viewing as Manager/i),
+      demoBar
+        .getByRole('button', { name: 'Demo options' })
+        .filter({ hasText: 'Manager' }),
     ).toBeVisible({ timeout: 15_000 });
 
     // 3. Requester (auto-redirects out of restricted /three-way-match to /dashboard)
+    await demoBar.getByRole('button', { name: 'Demo options' }).click();
     await demoBar.getByRole('button', { name: 'Requester' }).click();
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
     await expect(
@@ -223,11 +238,13 @@ test.describe('ProcureFlow E2E: Demo Workspace, Invoice OCR, Copilot & Batch Aud
     ).toBeVisible();
 
     // 4. Finance Approver + Reset Demo Data back to clean baseline
+    await demoBar.getByRole('button', { name: 'Demo options' }).click();
     await demoBar.getByRole('button', { name: 'Finance Approver' }).click();
     await expect(
       page.getByRole('heading', { name: 'Finance workspace' }),
     ).toBeVisible({ timeout: 15_000 });
 
+    await demoBar.getByRole('button', { name: 'Demo options' }).click();
     await demoBar.getByRole('button', { name: 'Reset Demo Data' }).click();
     await expect(
       page.getByText(/Demo workspace reset to clean baseline data/i),

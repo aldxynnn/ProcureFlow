@@ -1,10 +1,12 @@
 'use client';
+import { useLanguage } from '../../../components/language';
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../lib/auth';
 import { api } from '../../../lib/api';
+import { Ribbons } from '../../../components/ribbons';
 import { PageHeader } from '../../../components/page-header';
 import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
@@ -19,6 +21,7 @@ import {
 import { formatCurrency, formatDate } from '../../../lib/format';
 
 export default function RequestsPage() {
+  const { tr, lang } = useLanguage();
   const { user } = useAuth();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['requests'], queryFn: () => api.requests() });
@@ -81,25 +84,25 @@ export default function RequestsPage() {
   });
 
   const title = isManager
-    ? 'Approval queue'
+    ? tr('Approval queue')
     : isProcurement
-      ? 'Approved demand'
-      : 'Purchase requests';
+      ? tr('Approved demand')
+      : tr('Purchase requests');
   const description = isManager
-    ? 'Review purchase requests submitted by your direct reports.'
+    ? tr('Review purchase requests submitted by your direct reports.')
     : isProcurement
-      ? 'Approved internal demand ready to enter competitive sourcing.'
-      : 'Create and track purchase requests from draft through manager approval and sourcing.';
+      ? tr('Approved requests ready for supplier quotes.')
+      : tr('Follow requests from draft to approval and sourcing.');
 
   return (
     <div className="max-w-[1380px]">
       <PageHeader
         eyebrow={
           isManager
-            ? 'Manager · Approvals'
+            ? tr('Approvals')
             : isProcurement
-              ? 'Procurement · Demand Intake'
-              : 'Workspace · Demand'
+              ? tr('Sourcing')
+              : tr('Purchasing')
         }
         title={title}
         description={description}
@@ -108,12 +111,12 @@ export default function RequestsPage() {
             {canCreate ? (
               <Link href="/requests/new" className="pf-btn pf-btn-primary">
                 <FileTextIcon size={14} />
-                <span>New request</span>
+                <span>{tr('New request')}</span>
               </Link>
             ) : null}
             {isProcurement ? (
               <Link href="/rfqs" className="pf-btn pf-btn-primary">
-                <span>Open sourcing</span>
+                <span>{tr('Open sourcing')}</span>
                 <ChevronRightIcon size={14} />
               </Link>
             ) : null}
@@ -125,20 +128,22 @@ export default function RequestsPage() {
         <section className="pf-panel mb-5 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-5 py-4">
             <div>
-              <h2 className="pf-card-title">Requests awaiting your decision</h2>
+              <h2 className="pf-card-title">
+                {tr('Requests awaiting your decision')}
+              </h2>
               <p className="pf-card-subtitle">
-                Direct-report requests pending manager approval.
+                {tr('Direct-report requests pending manager approval.')}
               </p>
             </div>
             <span className="pf-badge pf-badge-warning">
               <span className="pf-badge-dot" aria-hidden="true" />
-              {pending.length} pending
+              {pending.length} {tr('pending')}
             </span>
           </div>
           {!pending.length ? (
             <div className="p-5">
               <EmptyNotice>
-                No direct-report requests are waiting for approval.
+                {tr('No direct-report requests are waiting for approval.')}
               </EmptyNotice>
             </div>
           ) : (
@@ -175,7 +180,7 @@ export default function RequestsPage() {
                       href={`/requests/${r.id}`}
                       className="pf-btn pf-btn-sm"
                     >
-                      Review
+                      {tr('Review')}
                     </Link>
                     <button
                       type="button"
@@ -186,7 +191,7 @@ export default function RequestsPage() {
                       }
                     >
                       <CheckIcon size={13} />
-                      <span>Approve</span>
+                      <span>{tr('Approve')}</span>
                     </button>
                     <button
                       type="button"
@@ -198,7 +203,7 @@ export default function RequestsPage() {
                       }}
                     >
                       <XIcon size={13} />
-                      <span>Reject</span>
+                      <span>{tr('Reject')}</span>
                     </button>
                   </div>
                 </div>
@@ -212,21 +217,24 @@ export default function RequestsPage() {
         {isProcurement ? (
           <>
             <div className="pf-metric-cell">
-              <div className="pf-metric-label">Approved demand</div>
+              <Ribbons compact />
+              <div className="pf-metric-label">{tr('Approved demand')}</div>
               <div className="pf-metric-value">{requests.length}</div>
               <div className="pf-metric-note">
-                Requests eligible for sourcing
+                {tr('Requests eligible for sourcing')}
               </div>
             </div>
             <div className="pf-metric-cell">
-              <div className="pf-metric-label">Linked to RFQ</div>
+              <div className="pf-metric-label">{tr('Linked to RFQ')}</div>
               <div className="pf-metric-value">
                 {requests.filter((r: any) => (r.rfqs?.length ?? 0) > 0).length}
               </div>
-              <div className="pf-metric-note">Active sourcing linkage</div>
+              <div className="pf-metric-note">
+                {tr('Active sourcing linkage')}
+              </div>
             </div>
             <div className="pf-metric-cell">
-              <div className="pf-metric-label">Ready to source</div>
+              <div className="pf-metric-label">{tr('Ready to source')}</div>
               <div className="pf-metric-value text-success">
                 {
                   requests.filter((r: any) => (r.rfqs?.length ?? 0) === 0)
@@ -234,26 +242,33 @@ export default function RequestsPage() {
                 }
               </div>
               <div className="pf-metric-note">
-                Approved requests without an RFQ
+                {tr('Approved requests without an RFQ')}
               </div>
             </div>
           </>
         ) : (
           <>
             <div className="pf-metric-cell">
-              <div className="pf-metric-label">Visible requests</div>
+              <Ribbons compact />
+              <div className="pf-metric-label">{tr('Visible requests')}</div>
               <div className="pf-metric-value">{requests.length}</div>
-              <div className="pf-metric-note">Within current role scope</div>
+              <div className="pf-metric-note">
+                {tr('Within current role scope')}
+              </div>
             </div>
             <div className="pf-metric-cell">
-              <div className="pf-metric-label">Pending approval</div>
+              <div className="pf-metric-label">{tr('Pending approval')}</div>
               <div className="pf-metric-value">{pending.length}</div>
-              <div className="pf-metric-note">Awaiting manager decision</div>
+              <div className="pf-metric-note">
+                {tr('Awaiting manager decision')}
+              </div>
             </div>
             <div className="pf-metric-cell">
-              <div className="pf-metric-label">Approved</div>
+              <div className="pf-metric-label">{tr('Approved')}</div>
               <div className="pf-metric-value text-success">{approved}</div>
-              <div className="pf-metric-note">Eligible for sourcing</div>
+              <div className="pf-metric-note">
+                {tr('Eligible for sourcing')}
+              </div>
             </div>
           </>
         )}
@@ -262,22 +277,27 @@ export default function RequestsPage() {
       <section className="pf-panel overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-line-subtle px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="pf-card-title">Request register</h2>
-            <p className="pf-card-subtitle">Sorted by most recently created.</p>
+            <h2 className="pf-card-title">{tr('Request register')}</h2>
+            <p className="pf-card-subtitle">
+              {tr('Sorted by most recently created.')}
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <select
               className="pf-select-inline"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              aria-label="Filter requests by status"
+              aria-label={tr('Filter requests by status')}
             >
-              <option value="ALL">All statuses ({requests.length})</option>
-              <option value="PENDING_APPROVAL">Pending approval</option>
-              <option value="APPROVED">Approved</option>
-              <option value="DRAFT">Draft</option>
-              <option value="REJECTED">Rejected</option>
-              <option value="CANCELLED">Cancelled</option>
+              <option value="ALL">
+                {tr('All statuses (')}
+                {requests.length})
+              </option>
+              <option value="PENDING_APPROVAL">{tr('Pending approval')}</option>
+              <option value="APPROVED">{tr('Approved')}</option>
+              <option value="DRAFT">{tr('Draft')}</option>
+              <option value="REJECTED">{tr('Rejected')}</option>
+              <option value="CANCELLED">{tr('Cancelled')}</option>
             </select>
             <label className="relative w-full sm:w-[220px]">
               <SearchIcon
@@ -288,8 +308,8 @@ export default function RequestsPage() {
                 className="pf-input pl-8 text-sm"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search title, requester…"
-                aria-label="Search purchase requests"
+                placeholder={tr('Search title, requester…')}
+                aria-label={tr('Search purchase requests')}
               />
             </label>
           </div>
@@ -308,23 +328,23 @@ export default function RequestsPage() {
           <div className="p-5">
             <EmptyNotice>
               {requests.length
-                ? 'No purchase requests match the current filter.'
+                ? tr('No purchase requests match the current filter.')
                 : isProcurement
-                  ? 'No approved requests are ready for sourcing.'
-                  : 'No purchase requests yet.'}
+                  ? tr('No approved requests are ready for sourcing.')
+                  : tr('No purchase requests yet.')}
             </EmptyNotice>
           </div>
         ) : (
-          <Table flat>
+          <Table flat className="pf-records pf-records-requests">
             <thead>
               <tr>
-                <Th>Request</Th>
-                <Th>Requester</Th>
-                <Th>Department</Th>
-                <Th className="text-right">Estimated value</Th>
-                <Th>Status</Th>
-                <Th>Created</Th>
-                <Th className="text-right">Action</Th>
+                <Th>{tr('Request')}</Th>
+                <Th>{tr('Requester')}</Th>
+                <Th>{tr('Department')}</Th>
+                <Th className="text-right">{tr('Estimated value')}</Th>
+                <Th>{tr('Status')}</Th>
+                <Th>{tr('Created')}</Th>
+                <Th className="text-right">{tr('Action')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -340,7 +360,7 @@ export default function RequestsPage() {
                   r.requesterId !== user?.id;
                 return (
                   <tr key={r.id}>
-                    <Td>
+                    <Td label={tr('Request')}>
                       <Link
                         className="font-semibold text-ink hover:text-accent"
                         href={`/requests/${r.id}`}
@@ -351,26 +371,36 @@ export default function RequestsPage() {
                         REQ-{String(r.id).slice(-6).toUpperCase()}
                       </div>
                     </Td>
-                    <Td className="whitespace-nowrap">{r.requester.name}</Td>
-                    <Td className="whitespace-nowrap">{r.department.name}</Td>
-                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-ink">
+                    <Td label={tr('Requester')} className="whitespace-nowrap">
+                      {r.requester.name}
+                    </Td>
+                    <Td label={tr('Department')} className="whitespace-nowrap">
+                      {r.department.name}
+                    </Td>
+                    <Td
+                      label={tr('Estimated')}
+                      className="pf-num whitespace-nowrap text-right font-semibold text-ink"
+                    >
                       {formatCurrency(value)}
                     </Td>
-                    <Td>
+                    <Td label={tr('Status')}>
                       <StatusBadge value={r.status} />
                     </Td>
-                    <Td className="pf-num whitespace-nowrap text-ink-tertiary">
-                      {formatDate(r.createdAt)}
+                    <Td
+                      label={tr('Created')}
+                      className="pf-num whitespace-nowrap text-ink-tertiary"
+                    >
+                      {formatDate(r.createdAt, lang)}
                     </Td>
-                    <Td className="text-right">
+                    <Td label={tr('Action')} className="text-right">
                       <Link
                         href={`/requests/${r.id}`}
                         className="pf-link inline-flex items-center gap-0.5"
                         aria-label={
-                          actionable ? 'Review request' : 'Open request'
+                          actionable ? tr('Review request') : tr('Open request')
                         }
                       >
-                        <span>{actionable ? 'Review' : 'Open'}</span>
+                        <span>{actionable ? tr('Review') : tr('Open')}</span>
                         <ChevronRightIcon size={14} />
                       </Link>
                     </Td>
@@ -406,19 +436,20 @@ export default function RequestsPage() {
               id="reject-request-title"
               className="text-md font-semibold text-ink"
             >
-              Reject purchase request
+              {tr('Reject purchase request')}
             </h3>
             <p className="mt-1.5 text-sm text-ink-secondary">
-              A rejection reason is required and retained in the approval
-              history and audit trail.
+              {tr(
+                'A rejection reason is required and retained in the approval history and audit trail.',
+              )}
             </p>
             <label className="pf-field mt-4">
-              <span>Rejection reason</span>
+              <span>{tr('Rejection reason')}</span>
               <textarea
                 className="pf-input min-h-[110px] resize-y"
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
-                placeholder="Explain the reason for rejection…"
+                placeholder={tr('Explain the reason for rejection…')}
               />
             </label>
             <div className="mt-4 flex justify-end gap-2">
@@ -430,7 +461,7 @@ export default function RequestsPage() {
                   setRejectReason('');
                 }}
               >
-                Cancel
+                {tr('Cancel')}
               </button>
               <button
                 type="button"
@@ -452,7 +483,7 @@ export default function RequestsPage() {
                   )
                 }
               >
-                {decide.isPending ? 'Rejecting…' : 'Reject request'}
+                {decide.isPending ? tr('Rejecting…') : tr('Reject request')}
               </button>
             </div>
           </div>

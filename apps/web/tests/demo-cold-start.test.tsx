@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { AuthProvider } from '../lib/auth';
-import LoginPage from '../app/page';
+import HomePage from '../app/page';
 
+jest.mock('../components/ribbons', () => ({ Ribbons: () => null }));
 const mockReplace = jest.fn();
 
 jest.mock('next/navigation', () => ({
@@ -113,25 +114,29 @@ describe('Try Live Demo cold-start 503 recovery', () => {
     render(
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <LoginPage />
+          <HomePage />
         </AuthProvider>
       </QueryClientProvider>,
     );
 
     const user = userEvent.setup();
     const demoBtn = await screen.findByRole('button', {
-      name: /try live demo \(one-click\)/i,
+      name: /explore demo/i,
     });
     await user.click(demoBtn);
 
     await waitFor(
       () => {
-        expect(screen.getByText(/Starting demo environment/i)).toBeInTheDocument();
+        expect(
+          screen.getByText(/Starting demo environment/i),
+        ).toBeInTheDocument();
         expect(screen.getByText(/Waking up demo server/i)).toBeInTheDocument();
       },
       { timeout: 4000 },
     );
-    expect(screen.queryByText(/Demo sandbox unavailable/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Demo sandbox unavailable/i),
+    ).not.toBeInTheDocument();
 
     resolveSecond({
       ok: true,

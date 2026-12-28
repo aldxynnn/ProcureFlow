@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from './language';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -17,13 +18,15 @@ export function AttachmentPanel({
   entityId: string;
   canUpload?: boolean;
 }) {
+  const { tr, lang } = useLanguage();
   const qc = useQueryClient();
   const query = useQuery({
     queryKey: ['attachments', entityType, entityId],
     queryFn: () => api.attachments(entityType, entityId),
   });
   const upload = useMutation({
-    mutationFn: (file: File) => api.uploadAttachment(entityType, entityId, file),
+    mutationFn: (file: File) =>
+      api.uploadAttachment(entityType, entityId, file),
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ['attachments', entityType, entityId] }),
   });
@@ -33,15 +36,19 @@ export function AttachmentPanel({
     <section className="pf-panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-4 py-3.5">
         <div className="min-w-0">
-          <div className="pf-card-title">Documents</div>
+          <div className="pf-card-title">{tr('Documents')}</div>
           <div className="pf-card-subtitle">
-            Supporting PDF, image, or text records linked to this transaction.
+            {tr(
+              'Supporting PDF, image, or text records linked to this transaction.',
+            )}
           </div>
         </div>
         {canUpload ? (
           <label className="pf-btn cursor-pointer">
             <UploadIcon size={14} />
-            <span>{upload.isPending ? 'Uploading…' : 'Attach file'}</span>
+            <span>
+              {upload.isPending ? tr('Uploading…') : tr('Attach file')}
+            </span>
             <input
               className="sr-only"
               type="file"
@@ -65,7 +72,7 @@ export function AttachmentPanel({
 
       {query.isLoading ? (
         <div className="p-4 text-sm text-ink-tertiary">
-          Loading documents…
+          {tr('Loading documents…')}
         </div>
       ) : query.error ? (
         <div className="p-4">
@@ -73,7 +80,7 @@ export function AttachmentPanel({
         </div>
       ) : !rows.length ? (
         <div className="p-4">
-          <EmptyNotice>No supporting documents attached.</EmptyNotice>
+          <EmptyNotice>{tr('No supporting documents attached.')}</EmptyNotice>
         </div>
       ) : (
         <div className="divide-y divide-line-subtle">
@@ -92,7 +99,7 @@ export function AttachmentPanel({
                   </div>
                   <div className="pf-mono mt-0.5 truncate text-xs text-ink-tertiary">
                     {Math.max(1, Math.round(Number(a.sizeBytes) / 1024))} KB ·{' '}
-                    {formatDateTime(a.createdAt)}
+                    {formatDateTime(a.createdAt, lang)}
                   </div>
                 </div>
               </div>
@@ -102,7 +109,7 @@ export function AttachmentPanel({
                 onClick={() => api.downloadAttachment(a.id)}
               >
                 <DownloadIcon size={13} />
-                <span>Open</span>
+                <span>{tr('Open')}</span>
               </button>
             </div>
           ))}

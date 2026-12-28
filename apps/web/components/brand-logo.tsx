@@ -1,5 +1,4 @@
-import React from 'react';
-
+import { useId } from 'react';
 export function BrandMark({
   size = 32,
   inverted = false,
@@ -9,41 +8,34 @@ export function BrandMark({
   inverted?: boolean;
   className?: string;
 }) {
-  const primaryFill = inverted ? 'var(--on-accent)' : 'var(--ink-primary)';
-  const accentFill = 'var(--accent)';
-
+  const id = useId();
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 32 32"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       className={className}
+      viewBox="0 0 41 36"
+      color={inverted ? '#d1dfff' : 'var(--accent)'}
     >
-      {/* Geometric architectural ribbon mark inspired by Quantix precision telemetry */}
+      <defs>
+        <linearGradient id={id} x1="0" x2=".7" y1=".3" y2=".8">
+          <stop stopColor="#83aeff" />
+          <stop offset=".48" stopColor="#4267ff" />
+          <stop offset="1" stopColor="#1d32c9" />
+        </linearGradient>
+      </defs>
       <path
-        d="M5 7C5 5.89543 5.89543 5 7 5H13.5C15.433 5 17 6.567 17 8.5V15H10.5C7.46243 15 5 12.5376 5 9.5V7Z"
-        fill={primaryFill}
+        fill={`url(#${id})`}
+        d="M1 34 12.8 6.8A9.2 9.2 0 0 1 21.2 1H30a10 10 0 0 1 0 20H19.6l3.2-7.4h6.4a2.65 2.65 0 1 0 0-5.3h-7.4a2.9 2.9 0 0 0-2.7 1.8l-8.4 19.4A7.6 7.6 0 0 1 3.8 34Z"
       />
       <path
-        d="M15 17H21.5C24.5376 17 27 19.4624 27 22.5V25C27 26.1046 26.1046 27 25 27H18.5C16.567 27 15 25.433 15 23.5V17Z"
-        fill={primaryFill}
-      />
-      <path
-        d="M17 5H24C25.6569 5 27 6.34315 27 8V13.5C27 14.3284 26.3284 15 25.5 15H19.5C18.1193 15 17 13.8807 17 12.5V5Z"
-        fill={accentFill}
-      />
-      <path
-        d="M5 18.5C5 17.6716 5.67157 17 6.5 17H12.5C13.8807 17 15 18.1193 15 19.5V27H8C6.34315 27 5 25.6569 5 24V18.5Z"
-        fill={primaryFill}
-        fillOpacity="0.32"
+        fill="currentColor"
+        d="m11.8 34 4.6-10.3h13.8a8 8 0 0 1-7.9 5.6h-1.5a8.1 8.1 0 0 1-7.1 4.7Z"
       />
     </svg>
   );
 }
-
 export function BrandLogo({
   inverted = false,
   size = 'md',

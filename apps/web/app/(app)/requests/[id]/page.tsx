@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from '../../../../components/language';
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -24,6 +25,7 @@ import {
 } from '../../../../lib/format';
 
 export default function RequestDetailPage() {
+  const { tr, lang } = useLanguage();
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -68,7 +70,7 @@ export default function RequestDetailPage() {
     return (
       <div className="pf-loading-screen">
         <div className="pf-spinner" />
-        <span>Loading request…</span>
+        <span>{tr('Loading request…')}</span>
       </div>
     );
   }
@@ -95,12 +97,12 @@ export default function RequestDetailPage() {
   return (
     <div className="max-w-[1260px]">
       <PageHeader
-        eyebrow={`Purchase requests · ${r.department?.name ?? 'Request'}`}
+        eyebrow={tr('Purchase requests · {0}', r.department?.name ?? 'Request')}
         title={r.title}
         description={r.justification}
         action={
           <Link href="/requests" className="pf-btn">
-            Back to requests
+            {tr('Back to requests')}
           </Link>
         }
         meta={<StatusBadge value={r.status} />}
@@ -111,32 +113,32 @@ export default function RequestDetailPage() {
           <section className="pf-panel overflow-hidden">
             <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line-subtle px-5 py-4">
               <div>
-                <h2 className="pf-card-title">Requested items</h2>
+                <h2 className="pf-card-title">{tr('Requested items')}</h2>
                 <p className="pf-card-subtitle">
-                  Commercial baseline captured at request creation.
+                  {tr('Commercial baseline captured at request creation.')}
                 </p>
               </div>
               <div className="text-right">
-                <div className="pf-label">Estimated total</div>
+                <div className="pf-label">{tr('Estimated total')}</div>
                 <div className="pf-num mt-1 text-lg font-semibold text-ink">
                   {formatCurrency(value)}
                 </div>
               </div>
             </div>
-            <Table flat>
+            <Table flat className="pf-records pf-records-lines">
               <thead>
                 <tr>
-                  <Th>Description</Th>
-                  <Th className="text-right">Qty</Th>
-                  <Th>Unit</Th>
-                  <Th className="text-right">Unit price</Th>
-                  <Th className="text-right">Total</Th>
+                  <Th>{tr('Description')}</Th>
+                  <Th className="text-right">{tr('Qty')}</Th>
+                  <Th>{tr('Unit')}</Th>
+                  <Th className="text-right">{tr('Unit price')}</Th>
+                  <Th className="text-right">{tr('Total')}</Th>
                 </tr>
               </thead>
               <tbody>
                 {r.items.map((i: any) => (
                   <tr key={i.id}>
-                    <Td>
+                    <Td label={tr('Item')}>
                       <div className="font-semibold text-ink">
                         {i.description}
                       </div>
@@ -146,12 +148,20 @@ export default function RequestDetailPage() {
                         </div>
                       ) : null}
                     </Td>
-                    <Td className="pf-num text-right">{Number(i.quantity)}</Td>
-                    <Td>{i.unit}</Td>
-                    <Td className="pf-num whitespace-nowrap text-right">
+                    <Td label={tr('Quantity')} className="pf-num text-right">
+                      {Number(i.quantity)}
+                    </Td>
+                    <Td label={tr('Unit')}>{i.unit}</Td>
+                    <Td
+                      label={tr('Unit price')}
+                      className="pf-num whitespace-nowrap text-right"
+                    >
                       {formatCurrency(i.estimatedUnitPriceCents)}
                     </Td>
-                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-ink">
+                    <Td
+                      label={tr('Total')}
+                      className="pf-num whitespace-nowrap text-right font-semibold text-ink"
+                    >
                       {formatCurrency(
                         Number(i.quantity) * Number(i.estimatedUnitPriceCents),
                       )}
@@ -163,9 +173,9 @@ export default function RequestDetailPage() {
           </section>
 
           <section className="pf-panel p-5">
-            <h2 className="pf-card-title">Approval history</h2>
+            <h2 className="pf-card-title">{tr('Approval history')}</h2>
             <p className="pf-card-subtitle">
-              Recorded decision events attached to this request.
+              {tr('Recorded decision events attached to this request.')}
             </p>
             <div className="mt-4">
               {r.approvals?.length ? (
@@ -180,16 +190,16 @@ export default function RequestDetailPage() {
                     </span>
                     <div className="min-w-0">
                       <div className="text-sm font-semibold text-ink">
-                        {a.approver?.name ?? 'Approver'}{' '}
+                        {a.approver?.name ?? tr('Approver')}{' '}
                         <span className="font-normal text-ink-tertiary">
-                          · {a.decision}
+                          · {tr(a.decision)}
                         </span>
                       </div>
                       <div className="mt-0.5 text-sm text-ink-secondary">
-                        {a.comment || 'No comment provided.'}
+                        {a.comment || tr('No comment provided.')}
                       </div>
                       <div className="pf-num mt-0.5 text-xs text-ink-tertiary">
-                        {formatDateTime(a.decidedAt)}
+                        {formatDateTime(a.decidedAt, lang)}
                       </div>
                     </div>
                   </div>
@@ -201,10 +211,10 @@ export default function RequestDetailPage() {
                   </span>
                   <div>
                     <div className="text-sm font-semibold text-ink">
-                      Awaiting decision
+                      {tr('Awaiting decision')}
                     </div>
                     <div className="mt-0.5 text-xs text-ink-tertiary">
-                      No approval action has been recorded yet.
+                      {tr('No approval action has been recorded yet.')}
                     </div>
                   </div>
                 </div>
@@ -214,9 +224,9 @@ export default function RequestDetailPage() {
 
           {r.rfqs?.length ? (
             <section className="pf-panel p-5">
-              <h2 className="pf-card-title">Sourcing linkage</h2>
+              <h2 className="pf-card-title">{tr('Related quotes')}</h2>
               <p className="pf-card-subtitle">
-                Approved requests converted into supplier RFQs.
+                {tr('Approved requests converted into supplier RFQs.')}
               </p>
               <div className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">
                 {r.rfqs.map((rfq: any) => {
@@ -248,10 +258,7 @@ export default function RequestDetailPage() {
                       {content}
                     </Link>
                   ) : (
-                    <div
-                      key={rfq.id}
-                      className="flex items-center gap-3 py-3"
-                    >
+                    <div key={rfq.id} className="flex items-center gap-3 py-3">
                       {content}
                     </div>
                   );
@@ -263,10 +270,10 @@ export default function RequestDetailPage() {
 
         <aside className="min-w-0 space-y-5">
           <section className="pf-panel p-5">
-            <h2 className="pf-card-title">Request details</h2>
+            <h2 className="pf-card-title">{tr('Request details')}</h2>
             <div className="mt-4 space-y-3.5 text-sm">
               <div>
-                <div className="pf-label">Requester</div>
+                <div className="pf-label">{tr('Requester')}</div>
                 <div className="mt-1 font-semibold text-ink">
                   {r.requester?.name}
                 </div>
@@ -275,28 +282,28 @@ export default function RequestDetailPage() {
                 </div>
               </div>
               <div>
-                <div className="pf-label">Department</div>
+                <div className="pf-label">{tr('Department')}</div>
                 <div className="mt-1 font-semibold text-ink">
                   {r.department?.name}
                 </div>
               </div>
               <div>
-                <div className="pf-label">Budget</div>
+                <div className="pf-label">{tr('Budget')}</div>
                 <div className="mt-1 font-semibold text-ink">
-                  {r.budget?.name ?? 'Not assigned'}
+                  {r.budget?.name ?? tr('Not assigned')}
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3 border-t border-line-subtle pt-3">
                 <div>
-                  <div className="pf-label">Needed by</div>
+                  <div className="pf-label">{tr('Needed by')}</div>
                   <div className="pf-num mt-1 font-semibold text-ink">
-                    {formatDate(r.neededBy)}
+                    {formatDate(r.neededBy, lang)}
                   </div>
                 </div>
                 <div>
-                  <div className="pf-label">Created</div>
+                  <div className="pf-label">{tr('Created')}</div>
                   <div className="pf-num mt-1 font-semibold text-ink">
-                    {formatDate(r.createdAt)}
+                    {formatDate(r.createdAt, lang)}
                   </div>
                 </div>
               </div>
@@ -305,15 +312,17 @@ export default function RequestDetailPage() {
 
           {canDecide ? (
             <section className="pf-panel p-5">
-              <h2 className="pf-card-title">Manager decision</h2>
+              <h2 className="pf-card-title">{tr('Manager decision')}</h2>
               <p className="pf-card-subtitle">
-                Rejecting requires a documented reason.
+                {tr('Rejecting requires a documented reason.')}
               </p>
               <label className="pf-field mt-3">
-                <span>Decision comment</span>
+                <span>{tr('Decision comment')}</span>
                 <textarea
                   className="pf-input min-h-[96px] resize-y"
-                  placeholder="Optional for approval; required for rejection…"
+                  placeholder={tr(
+                    'Optional for approval; required for rejection…',
+                  )}
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                 />
@@ -326,7 +335,7 @@ export default function RequestDetailPage() {
                   onClick={() => decide.mutate('REJECTED')}
                 >
                   <XIcon size={14} />
-                  <span>Reject</span>
+                  <span>{tr('Reject')}</span>
                 </button>
                 <button
                   type="button"
@@ -335,14 +344,14 @@ export default function RequestDetailPage() {
                   onClick={() => decide.mutate('APPROVED')}
                 >
                   <CheckIcon size={14} />
-                  <span>Approve</span>
+                  <span>{tr('Approve')}</span>
                 </button>
               </div>
             </section>
           ) : null}
 
           <section className="pf-panel p-5">
-            <h2 className="pf-card-title">Actions</h2>
+            <h2 className="pf-card-title">{tr('Actions')}</h2>
             <div className="mt-3 space-y-2">
               {canSubmit ? (
                 <button
@@ -353,8 +362,8 @@ export default function RequestDetailPage() {
                 >
                   <span>
                     {submit.isPending
-                      ? 'Submitting…'
-                      : 'Submit for approval'}
+                      ? tr('Submitting…')
+                      : tr('Submit for approval')}
                   </span>
                 </button>
               ) : null}
@@ -366,7 +375,9 @@ export default function RequestDetailPage() {
                   onClick={() => {
                     if (
                       window.confirm(
-                        'Cancel this purchase request? This action cannot be undone after the workflow advances.',
+                        tr(
+                          'Cancel this purchase request? This action cannot be undone after the workflow advances.',
+                        ),
                       )
                     ) {
                       cancel.mutate();
@@ -375,13 +386,15 @@ export default function RequestDetailPage() {
                 >
                   <XIcon size={14} />
                   <span>
-                    {cancel.isPending ? 'Cancelling…' : 'Cancel request'}
+                    {cancel.isPending
+                      ? tr('Cancelling…')
+                      : tr('Cancel request')}
                   </span>
                 </button>
               ) : null}
               {!canSubmit && !canCancel && !canDecide ? (
                 <p className="text-xs text-ink-tertiary">
-                  No action is available at this workflow stage.
+                  {tr('No action is available at this workflow stage.')}
                 </p>
               ) : null}
             </div>

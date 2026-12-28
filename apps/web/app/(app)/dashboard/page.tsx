@@ -1,5 +1,10 @@
 'use client';
 
+import { Suspense } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { InvoiceReview } from '../../../components/invoice-review';
+import { useLanguage } from '../../../components/language';
+import { Ribbons } from '../../../components/ribbons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -54,7 +59,7 @@ const roleCopy: Record<
     primaryLabel: 'Open 3-Way Match',
   },
   ADMIN: {
-    title: 'Procurement Dashboard',
+    title: 'Procurement overview',
     subtitle:
       'Monitor active spend commitments, pending approvals, and 3-way invoice match exceptions.',
     primaryHref: '/three-way-match',
@@ -103,21 +108,15 @@ type InvoiceBarItem = {
   flagged: boolean;
 };
 
-function formatCompactCount(val: number): string {
-  if (!Number.isFinite(val)) return '0';
-  if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`;
-  if (val >= 1_000) return `${(val / 1_000).toFixed(1)}K`;
-  return new Intl.NumberFormat('en-US').format(val);
+function compactAmount(value: number, lang: 'id' | 'en', currency = false) {
+  const fmt = new Intl.NumberFormat(lang === 'id' ? 'id-ID' : 'en-US', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
+  return (
+    (currency ? 'Rp' : '') + fmt.format(Number.isFinite(value) ? value : 0)
+  );
 }
-
-function formatCompactIdr(cents: number): string {
-  const idr = cents / 100;
-  if (idr >= 1_000_000_000) return `Rp${(idr / 1_000_000_000).toFixed(1)}B`;
-  if (idr >= 1_000_000) return `Rp${(idr / 1_000_000).toFixed(0)}M`;
-  if (idr >= 1_000) return `Rp${(idr / 1_000).toFixed(0)}K`;
-  return `Rp${Math.round(idr)}`;
-}
-
 function InvoiceAuditChart({
   items,
   selectedId,
@@ -129,11 +128,12 @@ function InvoiceAuditChart({
   onSelect: (id: string) => void;
   onOpenInvoice: (id: string) => void;
 }) {
+  const { tr, lang } = useLanguage();
   if (!items.length) {
     return (
-      <div className="flex h-[184px] flex-col items-center justify-center rounded-md border border-dashed border-white/15 px-5 text-center">
-        <p className="text-sm text-ink-darkMuted">
-          No invoices match this filter yet.
+      <div className="flex h-[184px] flex-col items-center justify-center rounded-md border border-dashed border-line px-5 text-center">
+        <p className="text-sm text-ink-tertiary">
+          {tr('No invoices match this filter yet.')}
         </p>
       </div>
     );
@@ -144,14 +144,13 @@ function InvoiceAuditChart({
 
   return (
     <div>
-      {/* Interactive Bar Plot (100% Real Tenant Invoices) */}
       <div
-        className="mt-2 grid h-[156px] items-end gap-2.5 border-b border-white/10 pb-2 pt-3"
+        className="mt-2 grid h-[156px] items-end gap-2.5 border-b border-line pb-2 pt-3"
         style={{
           gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
         }}
         role="listbox"
-        aria-label="Recent invoices by amount and audit status"
+        aria-label={tr('Recent invoices by amount and audit status')}
       >
         {items.map((item) => {
           const heightPct = Math.max(
@@ -170,10 +169,10 @@ function InvoiceAuditChart({
               onMouseEnter={() => onSelect(item.id)}
               onFocus={() => onSelect(item.id)}
               onClick={() => onOpenInvoice(item.id)}
-              className="group flex h-full min-w-0 flex-col items-center justify-end gap-1.5 border-0 bg-transparent p-0 text-left focus-visible:outline-none"
+              className="group flex h-full min-w-0 flex-col items-center justify-end gap-1.5 border-0 bg-transparent p-0 text-left"
             >
-              <span className="pf-num text-xs text-ink-darkMuted transition-colors group-hover:text-ink-dark">
-                {formatCompactIdr(item.totalCents)}
+              <span className="pf-num text-xs text-ink-tertiary transition-colors group-hover:text-ink">
+                {compactAmount(item.totalCents / 100, lang, true)}
               </span>
 
               <div className="relative flex w-full flex-1 items-end">
@@ -183,13 +182,13 @@ function InvoiceAuditChart({
                     height: `${heightPct}%`,
                     opacity: isSelected ? 1 : 0.72,
                     background: item.flagged
-                      ? 'linear-gradient(180deg, oklch(0.618 0.195 14 / 0.65) 0%, oklch(0.618 0.195 14 / 0.14) 100%)'
-                      : 'linear-gradient(180deg, oklch(0.84 0.006 255 / 0.42) 0%, oklch(0.32 0.008 255 / 0.16) 100%)',
+                      ? 'linear-gradient(var(--accent-border),var(--accent-soft))'
+                      : 'linear-gradient(var(--bg-muted),var(--bg-subtle))',
                     borderTop: item.flagged
                       ? '2.5px solid var(--accent)'
                       : '2.5px solid var(--success-on-dark)',
                     boxShadow: isSelected
-                      ? 'inset 0 0 0 1px oklch(1 0 0 / 0.24)'
+                      ? 'inset 0 0 0 1px var(--accent)'
                       : 'none',
                   }}
                 />
@@ -197,9 +196,7 @@ function InvoiceAuditChart({
 
               <span
                 className={`pf-mono w-full truncate text-center text-xs ${
-                  isSelected
-                    ? 'font-semibold text-ink-dark'
-                    : 'text-ink-darkMuted'
+                  isSelected ? 'font-semibold text-ink' : 'text-ink-tertiary'
                 }`}
               >
                 {item.shortLabel}
@@ -209,12 +206,11 @@ function InvoiceAuditChart({
         })}
       </div>
 
-      {/* Crisp Interactive Detail Strip for Selected Bar */}
       {selected ? (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-white/[0.04] px-3.5 py-2.5">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-subtle px-3.5 py-2.5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="pf-mono text-xs font-semibold text-ink-dark">
+              <span className="pf-mono text-xs font-semibold text-ink">
                 {selected.number}
               </span>
               <span
@@ -226,13 +222,13 @@ function InvoiceAuditChart({
                 }}
               >
                 {selected.riskScore !== null
-                  ? `Risk ${selected.riskScore}/100`
-                  : selected.matchStatus.replaceAll('_', ' ')}
+                  ? tr('Risk {0}/100', selected.riskScore)
+                  : tr(selected.matchStatus).replaceAll('_', ' ')}
               </span>
             </div>
-            <div className="mt-0.5 truncate text-xs text-ink-darkMuted">
+            <div className="mt-0.5 truncate text-xs text-ink-tertiary">
               {selected.vendorName} ·{' '}
-              <span className="pf-num text-ink-dark">
+              <span className="pf-num text-ink">
                 {formatCurrency(selected.totalCents)}
               </span>
             </div>
@@ -240,9 +236,9 @@ function InvoiceAuditChart({
 
           <Link
             href={`/three-way-match?invoice=${encodeURIComponent(selected.id)}`}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-ink-dark transition-colors hover:border-white/30"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-subtle px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-line"
           >
-            <span>Inspect</span>
+            <span>{tr('Inspect')}</span>
             <ChevronRightIcon size={13} />
           </Link>
         </div>
@@ -252,6 +248,7 @@ function InvoiceAuditChart({
 }
 
 export default function DashboardPage() {
+  const { tr, lang } = useLanguage();
   const router = useRouter();
   const { user } = useAuth();
   const [starterGuide, setStarterGuide] = useState<StarterGuide | null>(null);
@@ -265,6 +262,8 @@ export default function DashboardPage() {
   const [hoveredSupplierId, setHoveredSupplierId] = useState<string | null>(
     null,
   );
+
+  const qc = useQueryClient();
 
   const q = useQuery({
     queryKey: ['dashboard'],
@@ -343,7 +342,7 @@ export default function DashboardPage() {
       return {
         id: b.id,
         category: b.name,
-        department: b.department?.name ?? 'General',
+        department: b.department?.name ?? tr('General'),
         fiscalYear: b.fiscalYear,
         spendCents: spend,
         allocatedCents: allocated,
@@ -353,9 +352,9 @@ export default function DashboardPage() {
           : 0,
       };
     });
-  }, [d]);
+  }, [d, tr]);
 
-  // Real Key Suppliers (server analytics OR live derivation from api.orders)
+  // Real Key suppliers (server analytics OR live derivation from api.orders)
   const keySuppliers: SupplierShare[] = useMemo(() => {
     const serverSuppliers = d?.analytics?.keySuppliers;
     if (serverSuppliers?.length) {
@@ -371,7 +370,7 @@ export default function DashboardPage() {
 
     for (const po of orders) {
       const vid = po.vendor?.id ?? po.vendorId;
-      const vName = po.vendor?.displayName ?? 'Vendor';
+      const vName = po.vendor?.displayName ?? tr('Vendor');
       if (!vid) continue;
       const poTotal = (po.items ?? []).reduce(
         (sum: number, item: any) =>
@@ -411,7 +410,9 @@ export default function DashboardPage() {
       fullName: v.fullName,
       sharePct: Math.max(
         1,
-        Math.round(((v.spendCents > 0 ? v.spendCents : v.orders) / total) * 100),
+        Math.round(
+          ((v.spendCents > 0 ? v.spendCents : v.orders) / total) * 100,
+        ),
       ),
       spendCents: v.spendCents,
       orders: v.orders,
@@ -422,8 +423,8 @@ export default function DashboardPage() {
       const used = top3.reduce((s, x) => s + x.sharePct, 0);
       top3.push({
         id: 'others',
-        label: 'Others',
-        fullName: `${rest.length} other suppliers`,
+        label: tr('Others'),
+        fullName: tr('{0} other suppliers', rest.length),
         sharePct: Math.max(1, 100 - used),
         spendCents: rest.reduce((s, x) => s + x.spendCents, 0),
         orders: rest.reduce((s, x) => s + x.orders, 0),
@@ -434,7 +435,7 @@ export default function DashboardPage() {
       }));
     }
     return top3.map((item, i) => ({ ...item, highlight: i === 0 }));
-  }, [d, fallbackOrders.data]);
+  }, [d, fallbackOrders.data, tr]);
 
   // Real Invoice Audit Breakdown (server analytics OR live derivation from api.matchAudits)
   const invoiceItems: InvoiceBarItem[] = useMemo(() => {
@@ -451,7 +452,7 @@ export default function DashboardPage() {
         id: row.invoiceId,
         number: num,
         shortLabel: num.replace(/^INV-\d{4}-/i, '#').slice(0, 10),
-        vendorName: row.vendor?.displayName ?? 'Unknown vendor',
+        vendorName: row.vendor?.displayName ?? tr('Unknown vendor'),
         totalCents: Number(row.totalCents ?? 0),
         status: row.status ?? matchStatus,
         matchStatus,
@@ -463,7 +464,7 @@ export default function DashboardPage() {
         flagged,
       };
     });
-  }, [d, fallbackMatchAudits.data]);
+  }, [d, fallbackMatchAudits.data, tr]);
 
   const filteredInvoices = useMemo(() => {
     if (invoiceFilter === 'FLAGGED') {
@@ -543,7 +544,7 @@ export default function DashboardPage() {
           onClick={() => q.refetch()}
         >
           <RefreshCwIcon size={14} />
-          Retry loading dashboard
+          {tr('Retry loading dashboard')}
         </button>
       </div>
     );
@@ -555,56 +556,60 @@ export default function DashboardPage() {
   const overviewItems = isEmployee
     ? [
         {
-          value: formatCompactCount(d.metrics.visibleRequests ?? 0),
-          label: 'Total requests',
-          sub: 'In your scope',
+          value: compactAmount(d.metrics.visibleRequests ?? 0, lang),
+          label: tr('Total requests'),
+          sub: tr('In your scope'),
           tone: 'neutral' as const,
         },
         {
-          value: formatCompactCount(d.metrics.pendingApprovals ?? 0),
-          label: 'Awaiting approval',
-          sub: 'With manager',
+          value: compactAmount(d.metrics.pendingApprovals ?? 0, lang),
+          label: tr('Awaiting approval'),
+          sub: tr('With manager'),
           tone:
             (d.metrics.pendingApprovals ?? 0) > 0
               ? ('amber' as const)
               : ('emerald' as const),
         },
         {
-          value: formatCompactCount(d.metrics.approvedRequests ?? 0),
-          label: 'Approved',
-          sub: 'Ready for sourcing',
+          value: compactAmount(d.metrics.approvedRequests ?? 0, lang),
+          label: tr('Approved'),
+          sub: tr('Ready for sourcing'),
           tone: 'emerald' as const,
         },
       ]
     : [
         {
-          value: formatCompactCount(totalOrdersCount),
-          label: 'Purchase orders',
-          sub: `${d.metrics.activePurchaseOrders ?? 0} active`,
+          value: compactAmount(totalOrdersCount, lang),
+          label: tr('Purchase orders'),
+          sub: tr('{0} active', d.metrics.activePurchaseOrders ?? 0),
           tone: 'neutral' as const,
         },
         {
-          value: auditHydrating ? '—' : formatCompactIdr(totalInvoiceCents),
-          label: 'Audited invoices',
+          value: auditHydrating
+            ? '—'
+            : compactAmount(totalInvoiceCents / 100, lang, true),
+          label: tr('Audited invoices'),
           sub: auditHydrating
-            ? 'Loading…'
-            : `${invoiceItems.length || d.metrics.invoicesNeedingAttention || 0} records`,
+            ? tr('Loading…')
+            : tr(
+                '{0} records',
+                invoiceItems.length || d.metrics.invoicesNeedingAttention || 0,
+              ),
           tone: 'neutral' as const,
         },
         {
           value: auditHydrating ? '—' : `${matchCompliancePct}%`,
-          label: '3-Way clean rate',
+          label: tr('Match rate'),
           sub: auditHydrating
-            ? 'Checking…'
+            ? tr('Checking…')
             : flaggedCount > 0
-              ? `${flaggedCount} flagged`
-              : 'All within tolerance',
-          tone:
-            auditHydrating
-              ? ('neutral' as const)
-              : flaggedCount > 0
-                ? ('coral' as const)
-                : ('emerald' as const),
+              ? tr('{0} flagged', flaggedCount)
+              : tr('All within tolerance'),
+          tone: auditHydrating
+            ? ('neutral' as const)
+            : flaggedCount > 0
+              ? ('coral' as const)
+              : ('emerald' as const),
         },
       ];
 
@@ -619,20 +624,20 @@ export default function DashboardPage() {
     role === 'EMPLOYEE'
       ? [
           {
-            label: 'Requests awaiting approval',
-            detail: 'Track manager review status',
+            label: tr('Requests awaiting approval'),
+            detail: tr('Track manager review status'),
             count: d.metrics.pendingApprovals ?? 0,
             href: '/requests',
           },
           {
-            label: 'Approved requests',
-            detail: 'Handed off to procurement team',
+            label: tr('Approved requests'),
+            detail: tr('Handed off to procurement team'),
             count: d.metrics.approvedRequests ?? 0,
             href: '/requests',
           },
           {
-            label: 'Department budgets',
-            detail: 'Check available fiscal allocation',
+            label: tr('Department budgets'),
+            detail: tr('Check available fiscal allocation'),
             count: d.metrics.budgetCount ?? 0,
             href: '/budgets',
           },
@@ -640,22 +645,22 @@ export default function DashboardPage() {
       : role === 'MANAGER'
         ? [
             {
-              label: 'Team PRs awaiting approval',
-              detail: 'Approve or reject direct-report demand',
+              label: tr('Team PRs awaiting approval'),
+              detail: tr('Approve or reject direct-report demand'),
               count: d.metrics.pendingApprovals ?? 0,
               href: '/requests',
               urgentWhenPositive: true,
             },
             {
-              label: 'Draft POs awaiting sign-off',
-              detail: 'Review before issuance to suppliers',
+              label: tr('Draft POs awaiting sign-off'),
+              detail: tr('Review before issuance to suppliers'),
               count: d.metrics.pendingPurchaseOrders ?? 0,
               href: '/orders',
               urgentWhenPositive: true,
             },
             {
-              label: 'Active team POs',
-              detail: 'Issued orders currently in fulfillment',
+              label: tr('Active team POs'),
+              detail: tr('Issued orders currently in fulfillment'),
               count: d.metrics.activePurchaseOrders ?? 0,
               href: '/orders',
             },
@@ -663,74 +668,84 @@ export default function DashboardPage() {
         : role === 'PROCUREMENT'
           ? [
               {
-                label: 'Open supplier RFQs',
-                detail: 'Collect & evaluate vendor quotations',
+                label: tr('Open supplier RFQs'),
+                detail: tr('Collect & evaluate vendor quotations'),
                 count: d.metrics.openRfqs ?? 0,
                 href: '/rfqs',
                 urgentWhenPositive: true,
               },
               {
-                label: 'Quotes ready for award',
-                detail: 'Compare bids and issue POs',
+                label: tr('Quotes ready for award'),
+                detail: tr('Compare bids and issue POs'),
                 count: d.metrics.quotesAwaitingAction ?? 0,
                 href: '/rfqs',
                 urgentWhenPositive: true,
               },
               {
-                label: 'POs awaiting goods receipt',
-                detail: 'Record deliveries to enable 3-way match',
+                label: tr('POs awaiting goods receipt'),
+                detail: tr('Record deliveries to enable 3-way match'),
                 count: d.metrics.receiptsDue ?? 0,
                 href: '/orders',
                 urgentWhenPositive: true,
               },
             ]
-              : role === 'FINANCE'
+          : role === 'FINANCE'
             ? [
                 {
-                  label: 'Open invoices awaiting review',
+                  label: tr('Open invoices awaiting review'),
                   detail:
                     flaggedCount > 0
-                      ? `${flaggedCount} flagged anomalies · resolve before payment`
-                      : 'Inspect anomalies and approve verified payables',
+                      ? tr(
+                          '{0} flagged anomalies · resolve before payment',
+                          flaggedCount,
+                        )
+                      : tr('Inspect anomalies and approve verified payables'),
                   count: d.metrics.invoicesNeedingAttention ?? 0,
                   href: '/three-way-match',
                   urgentWhenPositive: true,
                 },
                 {
-                  label: 'Draft POs awaiting approval',
-                  detail: 'Verify budget commitment',
+                  label: tr('Draft POs awaiting approval'),
+                  detail: tr('Verify budget commitment'),
                   count: d.metrics.pendingPurchaseOrders ?? 0,
                   href: '/orders',
                   urgentWhenPositive: true,
                 },
                 {
-                  label: 'Active fiscal budgets',
-                  detail: 'Track committed vs. verified spend',
+                  label: tr('Active fiscal budgets'),
+                  detail: tr('Track committed vs. verified spend'),
                   count: d.metrics.budgetCount ?? 0,
                   href: '/budgets',
                 },
               ]
             : [
                 {
-                  label: 'Open invoices awaiting review',
+                  label: tr('Open invoices awaiting review'),
                   detail:
                     flaggedCount > 0
-                      ? `${flaggedCount} flagged anomalies · resolve before payment`
-                      : 'Resolve overbilling & verify clean payables',
+                      ? tr(
+                          '{0} flagged anomalies · resolve before payment',
+                          flaggedCount,
+                        )
+                      : tr('Check invoices before payment'),
                   count: d.metrics.invoicesNeedingAttention ?? 0,
                   href: '/three-way-match',
                   urgentWhenPositive: true,
                 },
                 {
-                  label: 'Pending PR approvals',
-                  detail: 'Demand waiting on manager decision',
+                  label: tr('Pending PR approvals'),
+                  detail: tr('Demand waiting on manager decision'),
                   count: d.metrics.pendingApprovals ?? 0,
                   href: '/requests',
                   urgentWhenPositive: true,
                 },
                 {
-                  label: 'Open RFQs & receipts due',
-                  detail: `${d.metrics.openRfqs ?? 0} RFQs · ${d.metrics.receiptsDue ?? 0} deliveries due`,
+                  label: tr('Open RFQs & receipts due'),
+                  detail: tr(
+                    '{0} RFQs · {1} deliveries due',
+                    d.metrics.openRfqs ?? 0,
+                    d.metrics.receiptsDue ?? 0,
+                  ),
                   count:
                     (d.metrics.openRfqs ?? 0) + (d.metrics.receiptsDue ?? 0),
                   href: '/orders',
@@ -744,51 +759,58 @@ export default function DashboardPage() {
 
   const refreshAll = () => {
     q.refetch();
+    qc.invalidateQueries({ queryKey: ['match-audits'] });
     if (!isEmployee && !hasServerAnalytics) {
       fallbackMatchAudits.refetch();
       fallbackOrders.refetch();
     }
   };
 
+  const reviewEnabled = role === 'ADMIN' || role === 'FINANCE';
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
-      {/* Clean Command Header: Clear Title & Role Context + Refresh + 1 Primary CTA */}
-      <header className="flex flex-wrap items-center justify-between gap-4">
+      <header
+        className={
+          reviewEnabled
+            ? 'flex flex-wrap items-center justify-between gap-4'
+            : 'pf-role-hero'
+        }
+      >
+        {!reviewEnabled && <Ribbons compact />}
         <div className="min-w-0">
-          <h1 className="pf-page-title text-[22px] sm:text-xl md:text-2xl">
-            {copy.title}
-          </h1>
-          <p className="mt-0.5 text-sm text-ink-secondary">{copy.subtitle}</p>
+          <h1 className="pf-page-title">{tr(copy.title)}</h1>
+          {!reviewEnabled && (
+            <p className="mt-1.5 text-sm text-ink-secondary">
+              {tr(copy.subtitle)}
+            </p>
+          )}
         </div>
-
         <div className="flex flex-wrap items-center gap-2.5">
           <button
+            aria-label={tr('Refresh')}
             type="button"
-            className="pf-btn"
-            onClick={refreshAll}
+            className="pf-icon-btn"
             disabled={q.isFetching}
+            onClick={refreshAll}
           >
             <RefreshCwIcon
-              size={14}
+              size={16}
               className={q.isFetching ? 'animate-spin' : ''}
             />
-            <span>{q.isFetching ? 'Refreshing…' : 'Refresh'}</span>
           </button>
-
           <Link href={copy.primaryHref} className="pf-btn pf-btn-obsidian">
-            <span>{copy.primaryLabel}</span>
+            {tr(copy.primaryLabel)}
             <ChevronRightIcon size={15} />
           </Link>
         </div>
       </header>
 
-      {/* Starter Workspace Guide (Newly Created Tenants) */}
       {starterGuide ? (
         <section className="pf-panel border-accent-border bg-accent-soft p-5">
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="pf-eyebrow text-accent-deep">
-                Starter workspace ready
+                {tr('Starter workspace ready')}
               </div>
               <div className="mt-1 text-md font-semibold text-ink">
                 {starterGuide.organizationName}{' '}
@@ -797,15 +819,16 @@ export default function DashboardPage() {
                 </span>
               </div>
               <p className="mt-1 text-sm text-ink-secondary">
-                Sample role accounts share your setup password. Sign out and
-                sign in with any account below to verify role boundaries.
+                {tr(
+                  'Sample role accounts share your setup password. Sign out and sign in with any account below to verify role boundaries.',
+                )}
               </p>
             </div>
 
             <button
               type="button"
               className="pf-icon-btn"
-              aria-label="Dismiss starter workspace guide"
+              aria-label={tr('Dismiss starter workspace guide')}
               onClick={dismissStarterGuide}
             >
               <XIcon size={15} />
@@ -819,7 +842,7 @@ export default function DashboardPage() {
                 className="rounded-md border border-accent-border bg-surface px-3.5 py-2.5"
               >
                 <div className="pf-mono text-xs font-semibold text-accent-deep">
-                  {acc.role}
+                  {tr(acc.role)}
                 </div>
                 <div className="mt-0.5 text-sm font-semibold text-ink">
                   {acc.name}
@@ -833,22 +856,29 @@ export default function DashboardPage() {
         </section>
       ) : null}
 
-      {/* Top Row: 3 Clean, Gimmick-Free Smoked-Graphite Telemetry Cards */}
+      {reviewEnabled && (
+        <Suspense fallback={<div className="pf-skeleton h-80" />}>
+          <InvoiceReview />
+        </Suspense>
+      )}
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
-        {/* Card 1: Overview (Real KPIs + Context) */}
-        <div className="pf-card-graphite flex min-w-0 flex-col justify-between p-5 xl:col-span-4">
+        <div className="pf-panel flex min-w-0 flex-col justify-between p-5 xl:col-span-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-medium text-ink-dark">Overview</h2>
-              <p className="text-xs text-ink-darkMuted">
-                Live operational metrics for your active role scope
+              <h2 className="text-base font-medium text-ink">
+                {tr('Workspace totals')}
+              </h2>
+              <p className="text-xs text-ink-tertiary">
+                {tr('Activity for your role')}
               </p>
             </div>
             <Link
               href={isEmployee ? '/requests' : '/orders'}
-              className="pf-circle-obsidian-sm"
+              className="pf-icon-btn"
               aria-label={
-                isEmployee ? 'Open purchase requests' : 'Open purchase orders'
+                isEmployee
+                  ? tr('Open purchase requests')
+                  : tr('Open purchase orders')
               }
             >
               <ArrowUpRightIcon size={14} />
@@ -858,25 +888,25 @@ export default function DashboardPage() {
           <div className="mt-5 grid grid-cols-3 gap-2.5 sm:gap-4">
             {overviewItems.map((item) => (
               <div key={item.label} className="min-w-0">
-                <div className="pf-num text-base font-medium tracking-[-0.03em] text-ink-dark sm:text-xl">
+                <div className="pf-num text-base font-medium tracking-[-0.03em] text-ink sm:text-xl">
                   {item.value}
                 </div>
-                <div className="mt-1 text-xs font-medium text-ink-dark">
+                <div className="mt-1 text-xs font-medium text-ink">
                   {item.label}
                 </div>
                 <div className="mt-1">
                   {item.tone === 'neutral' ? (
-                    <span className="pf-num block text-xs text-ink-darkMuted">
+                    <span className="pf-num block text-xs text-ink-tertiary">
                       {item.sub}
                     </span>
                   ) : (
                     <span
-                      className={`pf-num pf-graphite-chip ${
+                      className={`pf-num pf-stat-chip ${
                         item.tone === 'coral'
-                          ? 'pf-graphite-chip-danger'
+                          ? 'pf-stat-chip-danger'
                           : item.tone === 'amber'
-                            ? 'pf-graphite-chip-warning'
-                            : 'pf-graphite-chip-success'
+                            ? 'pf-stat-chip-warning'
+                            : 'pf-stat-chip-success'
                       }`}
                     >
                       {item.sub}
@@ -887,42 +917,48 @@ export default function DashboardPage() {
             ))}
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs text-ink-darkMuted">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-ink-tertiary">
             <span>
               {isEmployee
-                ? `${d.metrics.budgetCount ?? 0} department budgets active`
+                ? tr(
+                    '{0} department budgets active',
+                    d.metrics.budgetCount ?? 0,
+                  )
                 : totalPreventedCents > 0
-                  ? 'Flagged overbilling exposure'
-                  : '3-Way Match protection status'}
+                  ? tr('Potential overbilling')
+                  : tr('3-Way Match protection status')}
             </span>
             <span
-              className={`pf-num pf-graphite-chip ${
+              className={`pf-num pf-stat-chip ${
                 !isEmployee && (totalPreventedCents > 0 || flaggedCount > 0)
-                  ? 'pf-graphite-chip-danger'
-                  : 'pf-graphite-chip-success'
+                  ? 'pf-stat-chip-danger'
+                  : 'pf-stat-chip-success'
               }`}
             >
               {isEmployee
-                ? 'Active'
+                ? tr('Active')
                 : auditHydrating
-                  ? 'Syncing…'
+                  ? tr('Syncing…')
                   : totalPreventedCents > 0
                     ? formatCurrency(totalPreventedCents)
                     : flaggedCount > 0
-                      ? `${flaggedCount} exception${flaggedCount === 1 ? '' : 's'} flagged`
-                      : 'All audited items clean'}
+                      ? tr(
+                          '{0} exception{1} flagged',
+                          flaggedCount,
+                          flaggedCount === 1 ? '' : 's',
+                        )
+                      : tr('No exceptions')}
             </span>
           </div>
         </div>
 
-        {/* Card 2: Action Queue (Direct 1-Click Workflow Entry) */}
-        <div className="pf-card-graphite flex min-w-0 flex-col justify-between p-5 xl:col-span-4">
+        <div className="pf-panel flex min-w-0 flex-col justify-between p-5 xl:col-span-4">
           <div className="mb-3">
-            <h2 className="text-base font-medium text-ink-dark">
-              Action Queue
+            <h2 className="text-base font-medium text-ink">
+              {tr('Action queue')}
             </h2>
-            <p className="text-xs text-ink-darkMuted">
-              Click any item below to jump straight into pending work
+            <p className="text-xs text-ink-tertiary">
+              {tr('Work awaiting your attention')}
             </p>
           </div>
 
@@ -931,12 +967,16 @@ export default function DashboardPage() {
               const isUrgent = item.urgentWhenPositive && item.count > 0;
               const isClear = item.urgentWhenPositive && item.count === 0;
               return (
-                <Link key={item.label} href={item.href} className="pf-action-row">
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className="pf-action-row"
+                >
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium text-ink-dark">
+                    <div className="truncate text-sm font-medium text-ink">
                       {item.label}
                     </div>
-                    <div className="truncate text-xs text-ink-darkMuted">
+                    <div className="truncate text-xs text-ink-tertiary">
                       {item.detail}
                     </div>
                   </div>
@@ -953,10 +993,7 @@ export default function DashboardPage() {
                     >
                       {item.count}
                     </span>
-                    <ChevronRightIcon
-                      size={14}
-                      className="text-ink-darkMuted"
-                    />
+                    <ChevronRightIcon size={14} className="text-ink-tertiary" />
                   </div>
                 </Link>
               );
@@ -964,33 +1001,34 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Card 3: Key Suppliers (100% Real Vendor Spend Share) */}
-        <div className="pf-card-graphite flex min-w-0 flex-col justify-between p-5 md:col-span-2 xl:col-span-4">
+        <div className="pf-panel flex min-w-0 flex-col justify-between p-5 md:col-span-2 xl:col-span-4">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="text-base font-medium text-ink-dark">
-                {isEmployee ? 'Workflow Steps' : 'Key Suppliers'}
+              <h2 className="text-base font-medium text-ink">
+                {isEmployee ? tr('Request steps') : tr('Key Suppliers')}
               </h2>
-              <div className="pf-num mt-0.5 truncate text-xs text-ink-darkMuted">
+              <div className="pf-num mt-0.5 truncate text-xs text-ink-tertiary">
                 {isEmployee ? (
-                  'Standard request lifecycle'
+                  tr('Standard request lifecycle')
                 ) : activeSupplier ? (
                   <>
-                    <span className="font-medium text-ink-dark">
+                    <span className="font-medium text-ink">
                       {activeSupplier.fullName}
                     </span>{' '}
-                    · {activeSupplier.orders} POs
+                    · {activeSupplier.orders} {tr('POs')}
                   </>
                 ) : (
-                  `${d.metrics.vendorCount ?? 0} active suppliers`
+                  tr('{0} active suppliers', d.metrics.vendorCount ?? 0)
                 )}
               </div>
             </div>
 
             <Link
               href={isEmployee ? '/requests/new' : '/vendors'}
-              className="pf-circle-obsidian-sm"
-              aria-label={isEmployee ? 'Create request' : 'View all suppliers'}
+              className="pf-icon-btn"
+              aria-label={
+                isEmployee ? tr('Create request') : tr('View all suppliers')
+              }
             >
               <ArrowUpRightIcon size={14} />
             </Link>
@@ -1011,9 +1049,9 @@ export default function DashboardPage() {
                     onFocus={() => setHoveredSupplierId(sup.id)}
                     onClick={() => router.push('/vendors')}
                     title={`${sup.fullName} · ${formatCurrency(sup.spendCents)} (${sup.sharePct}%)`}
-                    className="flex h-full min-w-0 flex-col justify-end border-0 bg-transparent p-0 text-left focus-visible:outline-none"
+                    className="flex h-full min-w-0 flex-col justify-end border-0 bg-transparent p-0 text-left"
                   >
-                    <div className="pf-num mb-1 text-base font-medium leading-none text-ink-dark">
+                    <div className="pf-num mb-1 text-base font-medium leading-none text-ink">
                       {sup.sharePct}%
                     </div>
                     <div
@@ -1022,15 +1060,15 @@ export default function DashboardPage() {
                         height: `${barPct}%`,
                         opacity: isFocused ? 1 : 0.84,
                         background: isAccent
-                          ? 'linear-gradient(180deg, oklch(0.618 0.195 14 / 0.28) 0%, oklch(0.618 0.195 14 / 0.90) 100%)'
-                          : 'linear-gradient(180deg, oklch(0.95 0.004 255 / 0.62) 0%, oklch(0.55 0.006 255 / 0.22) 100%)',
+                          ? 'linear-gradient(var(--accent-border),var(--accent-soft))'
+                          : 'linear-gradient(var(--bg-muted),var(--bg-subtle))',
                         borderTop: isAccent
                           ? '2px solid var(--accent)'
-                          : '2px solid oklch(0.98 0.002 255 / 0.85)',
+                          : '2px solid var(--border-strong)',
                       }}
                     >
-                      <span className="truncate text-xs font-medium text-ink-dark">
-                        {sup.label}
+                      <span className="truncate text-xs font-medium text-ink">
+                        {sup.label === 'Others' ? tr(sup.label) : sup.label}
                       </span>
                     </div>
                   </button>
@@ -1038,112 +1076,112 @@ export default function DashboardPage() {
               })}
             </div>
           ) : isEmployee ? (
-            <ol className="mt-4 space-y-2 text-xs text-ink-darkMuted">
-              <li className="flex items-center justify-between rounded-sm bg-white/[0.06] px-3 py-2">
-                <span className="font-medium text-ink-dark">
-                  1. Submit request
+            <ol className="mt-4 space-y-2 text-xs text-ink-tertiary">
+              <li className="flex items-center justify-between rounded-sm bg-subtle px-3 py-2">
+                <span className="font-medium text-ink">
+                  {tr('1. Submit request')}
                 </span>
-                <span>Line items &amp; budget</span>
+                <span>{tr('Line items & budget')}</span>
               </li>
-              <li className="flex items-center justify-between rounded-sm bg-white/[0.06] px-3 py-2">
-                <span className="font-medium text-ink-dark">
-                  2. Manager approval
+              <li className="flex items-center justify-between rounded-sm bg-subtle px-3 py-2">
+                <span className="font-medium text-ink">
+                  {tr('2. Manager approval')}
                 </span>
-                <span>Policy check</span>
+                <span>{tr('Policy check')}</span>
               </li>
-              <li className="flex items-center justify-between rounded-sm bg-white/[0.06] px-3 py-2">
-                <span className="font-medium text-ink-dark">
-                  3. Sourcing &amp; PO
+              <li className="flex items-center justify-between rounded-sm bg-subtle px-3 py-2">
+                <span className="font-medium text-ink">
+                  {tr('3. Sourcing & PO')}
                 </span>
-                <span>Fulfillment</span>
+                <span>{tr('Fulfillment')}</span>
               </li>
             </ol>
           ) : (
-            <div className="mt-4 flex flex-1 flex-col items-center justify-center rounded-md border border-dashed border-white/20 p-4 text-center">
-              <p className="text-xs text-ink-darkMuted">
-                No supplier spend recorded yet.
+            <div className="mt-4 flex flex-1 flex-col items-center justify-center rounded-md border border-dashed border-line p-4 text-center">
+              <p className="text-xs text-ink-tertiary">
+                {tr('No supplier spend recorded yet.')}
               </p>
               <Link
                 href="/vendors"
-                className="mt-2 text-xs font-semibold text-ink-dark underline"
+                className="mt-2 text-xs font-semibold text-ink underline"
               >
-                Open supplier register
+                {tr('Open supplier register')}
               </Link>
             </div>
           )}
         </div>
       </section>
 
-      {/* Bottom Analytical Bento: 2-Column Deep Matte Obsidian Panels */}
       <section className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1.44fr)_minmax(0,1fr)]">
-        {/* Left Deep Obsidian Panel: Real Budget Utilization & Recent Requests */}
-        <div className="pf-card-obsidian flex min-w-0 flex-col overflow-hidden p-5">
+        <div className="pf-panel flex min-w-0 flex-col overflow-hidden p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-md font-medium tracking-[-0.015em] text-ink-dark">
+              <h2 className="text-md font-medium tracking-[-0.015em] text-ink">
                 {effectiveTableTab === 'budgets'
-                  ? 'Budget & Spend Control'
-                  : 'Recent Purchase Requests'}
+                  ? tr('Budget and spend')
+                  : tr('Recent requests')}
               </h2>
-              <p className="mt-0.5 text-xs text-ink-darkMuted">
+              <p className="mt-0.5 text-xs text-ink-tertiary">
                 {effectiveTableTab === 'budgets'
-                  ? 'Verified + committed spend against fiscal department allocations'
-                  : 'Latest purchase requests visible in your role scope'}
+                  ? tr('Spend and commitments by department')
+                  : tr('Latest activity across your requests')}
               </p>
             </div>
 
             <div className="flex items-center gap-2">
               {!isEmployee ? (
                 <div
-                  className="pf-dark-seg"
+                  className="pf-seg"
                   role="tablist"
-                  aria-label="Dashboard table view"
+                  aria-label={tr('Dashboard table view')}
                 >
                   <button
                     type="button"
                     role="tab"
                     aria-selected={effectiveTableTab === 'budgets'}
-                    className={`pf-dark-seg-btn ${
+                    className={`pf-seg-btn ${
                       effectiveTableTab === 'budgets' ? 'is-active' : ''
                     }`}
                     onClick={() => setTableTab('budgets')}
                   >
-                    Budgets
+                    {tr('Budgets')}
                   </button>
                   <button
                     type="button"
                     role="tab"
                     aria-selected={effectiveTableTab === 'requests'}
-                    className={`pf-dark-seg-btn ${
+                    className={`pf-seg-btn ${
                       effectiveTableTab === 'requests' ? 'is-active' : ''
                     }`}
                     onClick={() => setTableTab('requests')}
                   >
-                    Requests
+                    {tr('Requests')}
                   </button>
                 </div>
               ) : null}
 
               <Link
-                href={effectiveTableTab === 'budgets' ? '/budgets' : '/requests'}
-                className="pf-dark-seg-btn"
+                href={
+                  effectiveTableTab === 'budgets' ? '/budgets' : '/requests'
+                }
+                className="pf-seg-btn"
               >
-                View all
+                {tr('View all')}
               </Link>
             </div>
           </div>
 
           {effectiveTableTab === 'budgets' ? (
             budgetRows.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="pf-dark-table">
+              <div className="pf-records pf-records-lines overflow-x-auto">
+                <table className="pf-table">
                   <thead>
                     <tr>
-                      <th>Budget</th>
-                      <th className="text-right">Allocated</th>
-                      <th className="text-right">Used</th>
-                      <th className="text-right">Available</th>
-                      <th>Utilization</th>
+                      <th>{tr('Budget')}</th>
+                      <th className="text-right">{tr('Allocated')}</th>
+                      <th className="text-right">{tr('Used')}</th>
+                      <th className="text-right">{tr('Available')}</th>
+                      <th>{tr('Utilization')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1159,32 +1197,50 @@ export default function DashboardPage() {
 
                       return (
                         <tr key={row.id}>
-                          <td className="min-w-[125px] max-w-[168px]">
+                          <td
+                            data-label="Budget"
+                            className="min-w-[125px] max-w-[168px]"
+                          >
                             <Link
                               href="/budgets"
-                              className="block truncate font-medium text-ink-dark transition-colors hover:text-accent"
+                              className="block truncate font-medium text-ink transition-colors hover:text-accent"
                               title={row.category}
                             >
                               {row.category}
                             </Link>
-                            <div className="truncate text-xs text-ink-darkMuted">
-                              {row.department} · FY {row.fiscalYear}
+                            <div className="truncate text-xs text-ink-tertiary">
+                              {row.department === 'General'
+                                ? tr(row.department)
+                                : row.department}{' '}
+                              {tr('· FY')} {row.fiscalYear}
                             </div>
                           </td>
-                          <td className="pf-num whitespace-nowrap text-right text-ink-darkMuted">
+                          <td
+                            data-label="Allocated"
+                            className="pf-num whitespace-nowrap text-right text-ink-tertiary"
+                          >
                             {formatCurrency(row.allocatedCents)}
                           </td>
-                          <td className="pf-num whitespace-nowrap text-right font-medium text-ink-dark">
+                          <td
+                            data-label="Used"
+                            className="pf-num whitespace-nowrap text-right font-medium text-ink"
+                          >
                             {formatCurrency(row.spendCents)}
                           </td>
-                          <td className="pf-num whitespace-nowrap text-right text-ink-darkMuted">
+                          <td
+                            data-label="Available"
+                            className="pf-num whitespace-nowrap text-right text-ink-tertiary"
+                          >
                             {formatCurrency(row.availableCents)}
                           </td>
-                          <td className="whitespace-nowrap">
+                          <td
+                            data-label="Utilization"
+                            className="whitespace-nowrap"
+                          >
                             <div className="flex items-center gap-2">
                               <span
                                 className="pf-dot-track"
-                                aria-label={`Utilization ${pct}%`}
+                                aria-label={tr('Utilization {0}%', pct)}
                               >
                                 <span className="pf-dot-track-line">
                                   <span
@@ -1203,7 +1259,7 @@ export default function DashboardPage() {
                                   />
                                 </span>
                               </span>
-                              <span className="pf-num text-xs text-ink-darkMuted">
+                              <span className="pf-num text-xs text-ink-tertiary">
                                 {pct}%
                               </span>
                             </div>
@@ -1215,48 +1271,54 @@ export default function DashboardPage() {
                 </table>
               </div>
             ) : (
-              <div className="flex flex-1 flex-col items-center justify-center rounded-md border border-dashed border-white/15 px-6 py-10 text-center">
-                <p className="text-sm text-ink-darkMuted">
-                  No budgets configured yet for this workspace.
+              <div className="flex flex-1 flex-col items-center justify-center rounded-md border border-dashed border-line px-6 py-10 text-center">
+                <p className="text-sm text-ink-tertiary">
+                  {tr('No budgets configured yet for this workspace.')}
                 </p>
                 <Link href="/budgets" className="pf-btn pf-btn-primary mt-3">
-                  Configure budgets
+                  {tr('Configure budgets')}
                 </Link>
               </div>
             )
           ) : d.recentRequests?.length ? (
-            <div className="overflow-x-auto">
-              <table className="pf-dark-table">
+            <div className="pf-records pf-records-lines overflow-x-auto">
+              <table className="pf-table">
                 <thead>
                   <tr>
-                    <th>Request</th>
-                    <th>Owner</th>
-                    <th>Status</th>
-                    <th className="text-right">Created</th>
+                    <th>{tr('Request')}</th>
+                    <th>{tr('Owner')}</th>
+                    <th>{tr('Status')}</th>
+                    <th className="text-right">{tr('Created')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {d.recentRequests.map((r: any) => (
                     <tr key={r.id}>
-                      <td>
+                      <td data-label="Request">
                         <Link
                           href={`/requests/${r.id}`}
-                          className="font-medium text-ink-dark transition-colors hover:text-accent"
+                          className="font-medium text-ink transition-colors hover:text-accent"
                         >
                           {r.title}
                         </Link>
-                        <div className="text-xs text-ink-darkMuted">
+                        <div className="text-xs text-ink-tertiary">
                           {r.department?.name}
                         </div>
                       </td>
-                      <td className="whitespace-nowrap text-ink-darkMuted">
+                      <td
+                        data-label="Owner"
+                        className="whitespace-nowrap text-ink-tertiary"
+                      >
                         {r.requester?.name}
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <StatusBadge value={r.status} />
                       </td>
-                      <td className="pf-num whitespace-nowrap text-right text-ink-darkMuted">
-                        {formatDate(r.createdAt)}
+                      <td
+                        data-label="Created"
+                        className="pf-num whitespace-nowrap text-right text-ink-tertiary"
+                      >
+                        {formatDate(r.createdAt, lang)}
                       </td>
                     </tr>
                   ))}
@@ -1264,54 +1326,53 @@ export default function DashboardPage() {
               </table>
             </div>
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center rounded-md border border-dashed border-white/15 px-6 py-10 text-center">
-              <p className="text-sm text-ink-darkMuted">
+            <div className="flex flex-1 flex-col items-center justify-center rounded-md border border-dashed border-line px-6 py-10 text-center">
+              <p className="text-sm text-ink-tertiary">
                 {role === 'FINANCE'
-                  ? 'Invoice & 3-way match control is your primary queue.'
-                  : 'No requests are currently visible in this workspace.'}
+                  ? tr('Invoice & 3-way match control is your primary queue.')
+                  : tr('No requests are currently visible in this workspace.')}
               </p>
               <Link
                 href={copy.primaryHref}
                 className="pf-btn pf-btn-primary mt-3"
               >
-                {copy.primaryLabel}
+                {tr(copy.primaryLabel)}
               </Link>
             </div>
           )}
         </div>
 
-        {/* Right Column: Real Interactive Invoice Audit Chart + Contextual Action Banner */}
         <div className="flex min-w-0 flex-col gap-4">
-          <div className="pf-card-obsidian flex-1 p-5">
+          <div className="pf-panel flex-1 p-5">
             <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
               <div>
-                <h2 className="text-md font-medium tracking-[-0.015em] text-ink-dark">
-                  {isEmployee ? 'Active Budgets' : 'Invoice Audit Overview'}
+                <h2 className="text-md font-medium tracking-[-0.015em] text-ink">
+                  {isEmployee ? tr('Active Budgets') : tr('Invoice breakdown')}
                 </h2>
-                <p className="mt-0.5 text-xs text-ink-darkMuted">
+                <p className="mt-0.5 text-xs text-ink-tertiary">
                   {isEmployee
-                    ? 'Select a valid budget when creating a new request'
-                    : 'Click any invoice bar to open its 3-way match breakdown'}
+                    ? tr('Select a valid budget when creating a new request')
+                    : tr('Select an invoice to see its details')}
                 </p>
               </div>
 
               {!isEmployee ? (
                 <div
-                  className="pf-dark-seg"
+                  className="pf-seg"
                   role="group"
-                  aria-label="Filter invoices by audit status"
+                  aria-label={tr('Filter invoices by audit status')}
                 >
                   {(
                     [
-                      ['ALL', `All (${invoiceItems.length})`],
-                      ['FLAGGED', `Flagged (${flaggedCount})`],
-                      ['CLEAN', `Clean (${cleanCount})`],
+                      ['ALL', tr('All ({0})', invoiceItems.length)],
+                      ['FLAGGED', tr('Flagged ({0})', flaggedCount)],
+                      ['CLEAN', tr('Clean ({0})', cleanCount)],
                     ] as const
                   ).map(([key, label]) => (
                     <button
                       key={key}
                       type="button"
-                      className={`pf-dark-seg-btn ${
+                      className={`pf-seg-btn ${
                         invoiceFilter === key ? 'is-active' : ''
                       }`}
                       onClick={() => {
@@ -1327,28 +1388,29 @@ export default function DashboardPage() {
             </div>
 
             {isEmployee ? (
-              <div className="mt-4 flex flex-col justify-between gap-4 rounded-md bg-white/[0.04] p-4">
-                <p className="text-sm text-ink-darkMuted">
-                  You have{' '}
-                  <strong className="text-ink-dark">
+              <div className="mt-4 flex flex-col justify-between gap-4 rounded-md bg-subtle p-4">
+                <p className="text-sm text-ink-tertiary">
+                  {tr('You have')}{' '}
+                  <strong className="text-ink">
                     {d.metrics.visibleRequests ?? 0}
                   </strong>{' '}
-                  tracked requests across{' '}
-                  <strong className="text-ink-dark">
+                  {tr('tracked requests across')}{' '}
+                  <strong className="text-ink">
                     {d.metrics.budgetCount ?? 0}
                   </strong>{' '}
-                  active budgets. Approved requests automatically move to
-                  Procurement for supplier quoting.
+                  {tr(
+                    'active budgets. Approved requests automatically move to Procurement for supplier quoting.',
+                  )}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Link href="/requests/new" className="pf-btn pf-btn-primary">
-                    Create purchase request
+                    {tr('Create purchase request')}
                   </Link>
                   <Link
                     href="/budgets"
-                    className="pf-btn border-white/15 bg-transparent text-ink-dark hover:border-white/30"
+                    className="pf-btn border-line bg-transparent text-ink hover:border-line"
                   >
-                    Browse budgets
+                    {tr('Browse budgets')}
                   </Link>
                 </div>
               </div>
@@ -1364,34 +1426,6 @@ export default function DashboardPage() {
                 }
               />
             )}
-          </div>
-
-          {/* Contextual Action Strip (Real Exposure / Next Step — Zero Gimmick) */}
-          <div className="pf-cta-obsidian flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-            <div className="min-w-0">
-              <div className="text-sm font-medium text-ink-dark">
-                {!isEmployee && totalPreventedCents > 0
-                  ? `${formatCurrency(totalPreventedCents)} potential overbilling flagged`
-                  : copy.primaryLabel}
-              </div>
-              <p className="mt-0.5 text-xs text-ink-darkMuted">
-                {!isEmployee && totalPreventedCents > 0
-                  ? `${flaggedCount} invoice exception${flaggedCount === 1 ? '' : 's'} ready for 3-way reconciliation`
-                  : copy.subtitle}
-              </p>
-            </div>
-            <Link
-              href={
-                !isEmployee && totalPreventedCents > 0
-                  ? '/three-way-match'
-                  : copy.primaryHref
-              }
-              className="pf-btn border-white/15 bg-obsidian text-ink-dark hover:border-white/30"
-            >
-              {!isEmployee && totalPreventedCents > 0
-                ? 'Review Exceptions'
-                : copy.primaryLabel}
-            </Link>
           </div>
         </div>
       </section>

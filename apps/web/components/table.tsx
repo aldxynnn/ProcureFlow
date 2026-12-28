@@ -29,9 +29,15 @@ export function Th({
 export function Td({
   children,
   className = '',
+  label,
 }: {
   children: React.ReactNode;
   className?: string;
+  label?: string;
 }) {
-  return <td className={className}>{children}</td>;
+  return (
+    <td className={className} data-label={label}>
+      {children}
+    </td>
+  );
 }

@@ -106,7 +106,10 @@ export const tokenStore = {
 };
 
 function createRequestId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+  if (
+    typeof crypto !== 'undefined' &&
+    typeof crypto.randomUUID === 'function'
+  ) {
     return crypto.randomUUID();
   }
   return `pf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -229,7 +232,11 @@ async function uploadMultipart<T>(path: string, file: File): Promise<T> {
 }
 
 export const api = {
-  login: (body: { email: string; password: string; organizationSlug?: string }) =>
+  login: (body: {
+    email: string;
+    password: string;
+    organizationSlug?: string;
+  }) =>
     request<{ accessToken: string; user: User }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(body),
@@ -239,19 +246,34 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  refresh: () => request<{ accessToken: string; user: User }>('/api/auth/refresh', { method: 'POST' }),
-  logout: () => request<{ success: boolean }>('/api/auth/logout', { method: 'POST' }),
+  refresh: () =>
+    request<{ accessToken: string; user: User }>('/api/auth/refresh', {
+      method: 'POST',
+    }),
+  logout: () =>
+    request<{ success: boolean }>('/api/auth/logout', { method: 'POST' }),
   me: () => request<any>('/api/auth/me'),
-  setupStatus: () => request<{ initialized: boolean; registrationEnabled: boolean }>('/api/setup/status'),
+  setupStatus: () =>
+    request<{ initialized: boolean; registrationEnabled: boolean }>(
+      '/api/setup/status',
+    ),
   initializeSetup: (body: RegisterWorkspacePayload) =>
-    request<any>('/api/setup/initialize', { method: 'POST', body: JSON.stringify(body) }),
+    request<any>('/api/setup/initialize', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   readiness: () => request<any>('/health/ready'),
 
   organization: () => request<any>('/api/organization'),
   renameOrganization: (name: string) =>
-    request<any>('/api/organization', { method: 'PATCH', body: JSON.stringify({ name }) }),
+    request<any>('/api/organization', {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    }),
   attachments: (entityType: string, entityId: string) =>
-    request<any[]>(`/api/attachments?${new URLSearchParams({ entityType, entityId })}`),
+    request<any[]>(
+      `/api/attachments?${new URLSearchParams({ entityType, entityId })}`,
+    ),
   uploadAttachment: (entityType: string, entityId: string, file: File) =>
     uploadMultipart<any>(
       `/api/attachments?${new URLSearchParams({ entityType, entityId })}`,
@@ -262,18 +284,24 @@ export const api = {
     const headers = new Headers({ 'x-request-id': requestId });
     const token = tokenStore.get();
     if (token) headers.set('Authorization', `Bearer ${token}`);
-    let res = await fetch(`${API}/api/attachments/${encodeURIComponent(id)}/download`, {
-      headers,
-      credentials: 'include',
-    });
+    let res = await fetch(
+      `${API}/api/attachments/${encodeURIComponent(id)}/download`,
+      {
+        headers,
+        credentials: 'include',
+      },
+    );
     if (res.status === 401) {
       const nextToken = await refreshAccessToken(requestId);
       if (nextToken) {
         headers.set('Authorization', `Bearer ${nextToken}`);
-        res = await fetch(`${API}/api/attachments/${encodeURIComponent(id)}/download`, {
-          headers,
-          credentials: 'include',
-        });
+        res = await fetch(
+          `${API}/api/attachments/${encodeURIComponent(id)}/download`,
+          {
+            headers,
+            credentials: 'include',
+          },
+        );
       }
     }
     if (!res.ok) throw new Error(`Download failed (${res.status})`);
@@ -290,29 +318,51 @@ export const api = {
   },
   dashboard: () => request<any>('/api/dashboard'),
   requests: (status?: string) =>
-    request<any[]>(`/api/purchase-requests${status ? `?status=${encodeURIComponent(status)}` : ''}`),
-  request: (id: string) => request<any>(`/api/purchase-requests/${encodeURIComponent(id)}`),
+    request<any[]>(
+      `/api/purchase-requests${status ? `?status=${encodeURIComponent(status)}` : ''}`,
+    ),
+  request: (id: string) =>
+    request<any>(`/api/purchase-requests/${encodeURIComponent(id)}`),
   createRequest: (body: any) =>
-    request<any>('/api/purchase-requests', { method: 'POST', body: JSON.stringify(body) }),
+    request<any>('/api/purchase-requests', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   submitRequest: (id: string) =>
-    request<any>(`/api/purchase-requests/${encodeURIComponent(id)}/submit`, { method: 'POST' }),
+    request<any>(`/api/purchase-requests/${encodeURIComponent(id)}/submit`, {
+      method: 'POST',
+    }),
   decideRequest: (id: string, body: any) =>
     request<any>(`/api/purchase-requests/${encodeURIComponent(id)}/decision`, {
       method: 'POST',
       body: JSON.stringify(body),
     }),
   cancelRequest: (id: string) =>
-    request<any>(`/api/purchase-requests/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
+    request<any>(`/api/purchase-requests/${encodeURIComponent(id)}/cancel`, {
+      method: 'POST',
+    }),
   vendors: (q?: string) =>
     request<any[]>(`/api/vendors${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   createVendor: (body: any) =>
-    request<any>('/api/vendors', { method: 'POST', body: JSON.stringify(body) }),
+    request<any>('/api/vendors', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   createBudget: (body: any) =>
-    request<any>('/api/budgets', { method: 'POST', body: JSON.stringify(body) }),
+    request<any>('/api/budgets', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   createDepartment: (body: any) =>
-    request<any>('/api/organization/departments', { method: 'POST', body: JSON.stringify(body) }),
+    request<any>('/api/organization/departments', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   createUser: (body: any) =>
-    request<any>('/api/organization/users', { method: 'POST', body: JSON.stringify(body) }),
+    request<any>('/api/organization/users', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   updateUser: (id: string, body: any) =>
     request<any>(`/api/organization/users/${encodeURIComponent(id)}`, {
       method: 'PATCH',
@@ -332,31 +382,50 @@ export const api = {
       body: JSON.stringify(body),
     }),
   selectQuote: (rfqId: string, quoteId: string, body: any = {}) =>
-    request<any>(`/api/rfqs/${encodeURIComponent(rfqId)}/select/${encodeURIComponent(quoteId)}`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    request<any>(
+      `/api/rfqs/${encodeURIComponent(rfqId)}/select/${encodeURIComponent(quoteId)}`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+    ),
   orders: () => request<any[]>('/api/purchase-orders'),
-  order: (id: string) => request<any>(`/api/purchase-orders/${encodeURIComponent(id)}`),
+  order: (id: string) =>
+    request<any>(`/api/purchase-orders/${encodeURIComponent(id)}`),
   createOrder: (quoteId: string) =>
-    request<any>(`/api/purchase-orders/from-quote/${encodeURIComponent(quoteId)}`, { method: 'POST' }),
+    request<any>(
+      `/api/purchase-orders/from-quote/${encodeURIComponent(quoteId)}`,
+      { method: 'POST' },
+    ),
   approveOrder: (id: string) =>
-    request<any>(`/api/purchase-orders/${encodeURIComponent(id)}/approve`, { method: 'POST' }),
+    request<any>(`/api/purchase-orders/${encodeURIComponent(id)}/approve`, {
+      method: 'POST',
+    }),
   issueOrder: (id: string) =>
-    request<any>(`/api/purchase-orders/${encodeURIComponent(id)}/issue`, { method: 'POST' }),
+    request<any>(`/api/purchase-orders/${encodeURIComponent(id)}/issue`, {
+      method: 'POST',
+    }),
   createReceipt: (poId: string, body: any) =>
     request<any>(`/api/goods-receipts/${encodeURIComponent(poId)}`, {
       method: 'POST',
       body: JSON.stringify(body),
     }),
   invoices: () => request<any[]>('/api/invoices'),
-  invoice: (id: string) => request<any>(`/api/invoices/${encodeURIComponent(id)}`),
+  invoice: (id: string) =>
+    request<any>(`/api/invoices/${encodeURIComponent(id)}`),
   createInvoice: (body: any) =>
-    request<any>('/api/invoices', { method: 'POST', body: JSON.stringify(body) }),
+    request<any>('/api/invoices', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   verifyInvoice: (id: string) =>
-    request<any>(`/api/invoices/${encodeURIComponent(id)}/verify`, { method: 'POST' }),
+    request<any>(`/api/invoices/${encodeURIComponent(id)}/verify`, {
+      method: 'POST',
+    }),
   approveInvoice: (id: string) =>
-    request<any>(`/api/invoices/${encodeURIComponent(id)}/approve`, { method: 'POST' }),
+    request<any>(`/api/invoices/${encodeURIComponent(id)}/approve`, {
+      method: 'POST',
+    }),
   rejectInvoice: (id: string, reason: string) =>
     request<any>(`/api/invoices/${encodeURIComponent(id)}/reject`, {
       method: 'POST',
@@ -366,7 +435,9 @@ export const api = {
   users: () => request<any[]>('/api/users'),
   notifications: () => request<any[]>('/api/notifications'),
   readNotification: (id: string) =>
-    request<any>(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' }),
+    request<any>(`/api/notifications/${encodeURIComponent(id)}/read`, {
+      method: 'PATCH',
+    }),
   audit: (entityType?: string, entityId?: string) =>
     request<any[]>(
       `/api/audit?${new URLSearchParams({
@@ -380,28 +451,42 @@ export const api = {
     request<any>(`/api/match-audit/${encodeURIComponent(invoiceId)}`),
   runMatchAudit: (
     invoiceId: string,
-    body: { priceWarnTolerancePct?: number; priceCritTolerancePct?: number } = {},
+    body: {
+      priceWarnTolerancePct?: number;
+      priceCritTolerancePct?: number;
+    } = {},
   ) =>
-    request<any>(`/api/match-audit/invoice/${encodeURIComponent(invoiceId)}/run`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    request<any>(
+      `/api/match-audit/invoice/${encodeURIComponent(invoiceId)}/run`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+    ),
   runBatchMatchAudit: (
-    body: { priceWarnTolerancePct?: number; priceCritTolerancePct?: number } = {},
+    body: {
+      priceWarnTolerancePct?: number;
+      priceCritTolerancePct?: number;
+    } = {},
   ) =>
     request<any>('/api/match-audit/run-batch', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
   enqueueBatchMatchAudit: (
-    body: { priceWarnTolerancePct?: number; priceCritTolerancePct?: number } = {},
+    body: {
+      priceWarnTolerancePct?: number;
+      priceCritTolerancePct?: number;
+    } = {},
   ) =>
     request<BatchAuditJobResponse>('/api/match-audit/batch-jobs', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
   batchMatchAuditStatus: (jobId: string) =>
-    request<BatchAuditJobResponse>(`/api/match-audit/batch-jobs/${encodeURIComponent(jobId)}`),
+    request<BatchAuditJobResponse>(
+      `/api/match-audit/batch-jobs/${encodeURIComponent(jobId)}`,
+    ),
   extractInvoice: (file: File) =>
     uploadMultipart<any>('/api/match-audit/extract-invoice', file),
   askAuditCopilot: (
@@ -410,19 +495,27 @@ export const api = {
       question: string;
       history?: Array<{ role: 'user' | 'assistant'; content: string }>;
     },
+    locale: 'en' | 'id' = 'en',
   ) =>
-    request<AuditCopilotResponse>(`/api/match-audit/${encodeURIComponent(invoiceId)}/copilot`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    request<AuditCopilotResponse>(
+      `/api/match-audit/${encodeURIComponent(invoiceId)}/copilot`,
+      {
+        method: 'POST',
+        headers: { 'Accept-Language': locale },
+        body: JSON.stringify(body),
+      },
+    ),
   executeMatchAction: (
     invoiceId: string,
     body: { action: 'APPROVE' | 'HOLD' | 'DISPUTE'; note?: string },
   ) =>
-    request<any>(`/api/match-audit/invoice/${encodeURIComponent(invoiceId)}/action`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    request<any>(
+      `/api/match-audit/invoice/${encodeURIComponent(invoiceId)}/action`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+    ),
   startDemo: async (
     role?: string,
     onWakeup?: (info: DemoWakeupInfo) => void,
@@ -472,14 +565,24 @@ export const api = {
     request<{
       isDemo: boolean;
       organization: { id: string; name: string; slug: string } | null;
-      availableRoles: Array<{ role: string; name: string; email: string; label: string }>;
+      availableRoles: Array<{
+        role: string;
+        name: string;
+        email: string;
+        label: string;
+      }>;
     }>('/api/demo/status'),
   switchDemoRole: (role: string) =>
     request<{
       accessToken: string;
       user: User;
       isDemo: boolean;
-      availableRoles: Array<{ role: string; name: string; email: string; label: string }>;
+      availableRoles: Array<{
+        role: string;
+        name: string;
+        email: string;
+        label: string;
+      }>;
     }>('/api/demo/switch-role', {
       method: 'POST',
       body: JSON.stringify({ role }),
@@ -490,7 +593,12 @@ export const api = {
       user: User;
       isDemo: boolean;
       resetAt: string;
-      availableRoles: Array<{ role: string; name: string; email: string; label: string }>;
+      availableRoles: Array<{
+        role: string;
+        name: string;
+        email: string;
+        label: string;
+      }>;
     }>('/api/demo/reset', {
       method: 'POST',
     }),

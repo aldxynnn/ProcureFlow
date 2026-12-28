@@ -1,9 +1,11 @@
 'use client';
+import { useLanguage } from '../../../components/language';
 
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { api } from '../../../lib/api';
+import { Ribbons } from '../../../components/ribbons';
 import { PageHeader } from '../../../components/page-header';
 import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
@@ -14,6 +16,7 @@ import { formatCurrency, formatDate } from '../../../lib/format';
 type SourcingStep = 'CREATE' | 'INVITE' | 'QUOTE';
 
 export default function RfqsPage() {
+  const { tr, lang } = useLanguage();
   const qc = useQueryClient();
   const rfqs = useQuery({ queryKey: ['rfqs'], queryFn: api.rfqs });
   const requests = useQuery({
@@ -101,8 +104,9 @@ export default function RfqsPage() {
   const select = useMutation({
     mutationFn: ({ rfqId, quoteId }: { rfqId: string; quoteId: string }) =>
       api.selectQuote(rfqId, quoteId, {
-        rationale:
+        rationale: tr(
           'Commercial comparison completed in procurement workspace.',
+        ),
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['rfqs'] }),
   });
@@ -121,7 +125,7 @@ export default function RfqsPage() {
     return (
       <div className="pf-loading-screen">
         <div className="pf-spinner" />
-        <span>Loading sourcing workspace…</span>
+        <span>{tr('Loading sourcing workspace…')}</span>
       </div>
     );
   }
@@ -129,26 +133,27 @@ export default function RfqsPage() {
   return (
     <div className="max-w-[1380px]">
       <PageHeader
-        eyebrow="Source & Buy · Sourcing"
-        title="RFQs & quote comparison"
-        description="Convert approved requests into competitive supplier RFQs, capture normalized quotations, and award winning commercial bids."
+        eyebrow={tr('Sourcing')}
+        title={tr('RFQs & quote comparison')}
+        description={tr('Invite suppliers, compare quotes and award a bid.')}
       />
 
       <section className="pf-metric-strip pf-metric-strip-3 mb-5">
         <div className="pf-metric-cell">
-          <div className="pf-metric-label">Open RFQs</div>
+          <Ribbons compact />
+          <div className="pf-metric-label">{tr('Open RFQs')}</div>
           <div className="pf-metric-value">{openOptions.length}</div>
-          <div className="pf-metric-note">Active sourcing events</div>
+          <div className="pf-metric-note">{tr('Active sourcing events')}</div>
         </div>
         <div className="pf-metric-cell">
-          <div className="pf-metric-label">Quotes received</div>
+          <div className="pf-metric-label">{tr('Quotes received')}</div>
           <div className="pf-metric-value">
             {rows.reduce((s: number, r: any) => s + r.quotes.length, 0)}
           </div>
-          <div className="pf-metric-note">Across current RFQs</div>
+          <div className="pf-metric-note">{tr('Across current RFQs')}</div>
         </div>
         <div className="pf-metric-cell">
-          <div className="pf-metric-label">Awards</div>
+          <div className="pf-metric-label">{tr('Awards')}</div>
           <div className="pf-metric-value text-accent">
             {rows.reduce(
               (s: number, r: any) =>
@@ -156,7 +161,7 @@ export default function RfqsPage() {
               0,
             )}
           </div>
-          <div className="pf-metric-note">Selected supplier bids</div>
+          <div className="pf-metric-note">{tr('Selected supplier bids')}</div>
         </div>
       </section>
 
@@ -164,22 +169,23 @@ export default function RfqsPage() {
       <section className="pf-panel overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-line-subtle bg-subtle px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="pf-card-title">Sourcing actions</h2>
+            <h2 className="pf-card-title">{tr('Sourcing actions')}</h2>
             <p className="pf-card-subtitle">
-              Progress demand from RFQ creation through supplier invitation and
-              bid entry.
+              {tr(
+                'Progress demand from RFQ creation through supplier invitation and bid entry.',
+              )}
             </p>
           </div>
           <div
             className="inline-flex flex-wrap items-center gap-1 rounded-md border border-line bg-muted p-1"
             role="tablist"
-            aria-label="Sourcing workflow step"
+            aria-label={tr('Sourcing workflow step')}
           >
             {(
               [
-                ['CREATE', '1. Create RFQ'],
-                ['INVITE', '2. Invite suppliers'],
-                ['QUOTE', '3. Record quote'],
+                ['CREATE', tr('1. Create RFQ')],
+                ['INVITE', tr('2. Invite suppliers')],
+                ['QUOTE', tr('3. Record quote')],
               ] as Array<[SourcingStep, string]>
             ).map(([key, label]) => (
               <button
@@ -204,13 +210,13 @@ export default function RfqsPage() {
           {step === 'CREATE' ? (
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
               <label className="pf-field">
-                <span>Approved purchase request</span>
+                <span>{tr('Approved purchase request')}</span>
                 <select
                   className="pf-input"
                   value={requestId}
                   onChange={(e) => setRequestId(e.target.value)}
                 >
-                  <option value="">Select approved request…</option>
+                  <option value="">{tr('Select approved request…')}</option>
                   {eligibleRequests.map((r: any) => (
                     <option key={r.id} value={r.id}>
                       {r.title}
@@ -226,7 +232,7 @@ export default function RfqsPage() {
                 onClick={() => createRfq.mutate()}
               >
                 <span>
-                  {createRfq.isPending ? 'Creating…' : 'Create RFQ'}
+                  {createRfq.isPending ? tr('Creating…') : tr('Create RFQ')}
                 </span>
               </button>
 
@@ -239,7 +245,7 @@ export default function RfqsPage() {
           ) : step === 'INVITE' ? (
             <div className="space-y-4">
               <label className="pf-field max-w-[460px]">
-                <span>Open RFQ</span>
+                <span>{tr('Open RFQ')}</span>
                 <select
                   className="pf-input"
                   value={inviteRfqId}
@@ -248,7 +254,7 @@ export default function RfqsPage() {
                     setSelectedVendorIds([]);
                   }}
                 >
-                  <option value="">Select open RFQ…</option>
+                  <option value="">{tr('Select open RFQ…')}</option>
                   {openOptions.map((r: any) => (
                     <option key={r.id} value={r.id}>
                       {r.number} · {r.title}
@@ -258,9 +264,13 @@ export default function RfqsPage() {
               </label>
 
               <div>
-                <div className="pf-field-label mb-2">Suppliers to invite</div>
+                <div className="pf-field-label mb-2">
+                  {tr('Suppliers to invite')}
+                </div>
                 {!vendors.data?.length ? (
-                  <EmptyNotice>No active suppliers configured.</EmptyNotice>
+                  <EmptyNotice>
+                    {tr('No active suppliers configured.')}
+                  </EmptyNotice>
                 ) : (
                   <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {vendors.data.map((v: any) => (
@@ -292,7 +302,9 @@ export default function RfqsPage() {
                 className="pf-btn pf-btn-primary"
                 onClick={() => invite.mutate()}
               >
-                {invite.isPending ? 'Inviting…' : 'Invite selected suppliers'}
+                {invite.isPending
+                  ? tr('Inviting…')
+                  : tr('Invite selected suppliers')}
               </button>
 
               {invite.error ? (
@@ -303,7 +315,7 @@ export default function RfqsPage() {
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="pf-field">
-                  <span>Open RFQ</span>
+                  <span>{tr('Open RFQ')}</span>
                   <select
                     className="pf-input"
                     value={rfqId}
@@ -315,7 +327,7 @@ export default function RfqsPage() {
                       setPrices({});
                     }}
                   >
-                    <option value="">Select open RFQ…</option>
+                    <option value="">{tr('Select open RFQ…')}</option>
                     {openOptions.map((r: any) => (
                       <option key={r.id} value={r.id}>
                         {r.number} · {r.title}
@@ -325,13 +337,13 @@ export default function RfqsPage() {
                 </label>
 
                 <label className="pf-field">
-                  <span>Invited supplier</span>
+                  <span>{tr('Invited supplier')}</span>
                   <select
                     className="pf-input"
                     value={vendorId}
                     onChange={(e) => setVendorId(e.target.value)}
                   >
-                    <option value="">Select invited supplier…</option>
+                    <option value="">{tr('Select invited supplier…')}</option>
                     {invited.map((i: any) => (
                       <option key={i.vendorId} value={i.vendorId}>
                         {i.vendor.displayName}
@@ -358,7 +370,7 @@ export default function RfqsPage() {
                           </div>
                         </div>
                         <label className="pf-field">
-                          <span>Qty</span>
+                          <span>{tr('Qty')}</span>
                           <input
                             className="pf-input pf-num"
                             value={Number(i.quantity)}
@@ -366,7 +378,7 @@ export default function RfqsPage() {
                           />
                         </label>
                         <label className="pf-field">
-                          <span>Unit price (IDR)</span>
+                          <span>{tr('Unit price (IDR)')}</span>
                           <input
                             className="pf-input pf-num"
                             type="number"
@@ -385,7 +397,7 @@ export default function RfqsPage() {
 
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <label className="pf-field">
-                      <span>Quote reference #</span>
+                      <span>{tr('Quote reference #')}</span>
                       <input
                         className="pf-input pf-mono"
                         value={referenceNumber}
@@ -394,7 +406,7 @@ export default function RfqsPage() {
                       />
                     </label>
                     <label className="pf-field">
-                      <span>Valid until</span>
+                      <span>{tr('Valid until')}</span>
                       <input
                         className="pf-input pf-num"
                         type="date"
@@ -404,7 +416,7 @@ export default function RfqsPage() {
                       />
                     </label>
                     <label className="pf-field">
-                      <span>Lead time (days)</span>
+                      <span>{tr('Lead time (days)')}</span>
                       <input
                         className="pf-input pf-num"
                         type="number"
@@ -414,7 +426,7 @@ export default function RfqsPage() {
                       />
                     </label>
                     <label className="pf-field">
-                      <span>Payment terms</span>
+                      <span>{tr('Payment terms')}</span>
                       <input
                         className="pf-input"
                         value={payment}
@@ -436,7 +448,9 @@ export default function RfqsPage() {
                     className="pf-btn pf-btn-primary"
                     onClick={() => createQuote.mutate()}
                   >
-                    {createQuote.isPending ? 'Recording…' : 'Record quotation'}
+                    {createQuote.isPending
+                      ? tr('Recording…')
+                      : tr('Record quotation')}
                   </button>
                 </>
               ) : (
@@ -445,8 +459,9 @@ export default function RfqsPage() {
                     —
                   </span>
                   <p>
-                    Choose an open RFQ and invited supplier to load its line
-                    items.
+                    {tr(
+                      'Choose an open RFQ and invited supplier to load its line items.',
+                    )}
                   </p>
                 </div>
               )}
@@ -461,7 +476,7 @@ export default function RfqsPage() {
 
       <section className="mt-5 space-y-5">
         {!rows.length ? (
-          <EmptyNotice>No sourcing events yet.</EmptyNotice>
+          <EmptyNotice>{tr('No sourcing events yet.')}</EmptyNotice>
         ) : (
           rows.map((r: any) => (
             <div key={r.id} className="pf-panel overflow-hidden">
@@ -477,14 +492,14 @@ export default function RfqsPage() {
                     {r.title}
                   </h2>
                   <p className="pf-num mt-0.5 text-xs text-ink-tertiary">
-                    Source request: {r.purchaseRequest?.title ?? '—'} · deadline{' '}
-                    {formatDate(r.responseDeadline)}
+                    {tr('Source request:')} {r.purchaseRequest?.title ?? '—'}{' '}
+                    {tr('· deadline')} {formatDate(r.responseDeadline, lang)}
                   </p>
                 </div>
 
                 {r.selectedQuoteId ? (
                   <Link href="/orders" className="pf-btn">
-                    <span>Continue to purchase order</span>
+                    <span>{tr('Continue to purchase order')}</span>
                     <ChevronRightIcon size={14} />
                   </Link>
                 ) : null}
@@ -492,7 +507,7 @@ export default function RfqsPage() {
 
               <div className="grid gap-5 p-5 lg:grid-cols-[.75fr_1.25fr]">
                 <div>
-                  <div className="pf-label">Invited suppliers</div>
+                  <div className="pf-label">{tr('Invited suppliers')}</div>
                   <div className="mt-3 divide-y divide-line-subtle border-y border-line-subtle">
                     {r.invitations?.length ? (
                       r.invitations.map((i: any) => (
@@ -508,31 +523,31 @@ export default function RfqsPage() {
                       ))
                     ) : (
                       <div className="py-3 text-sm text-ink-tertiary">
-                        No suppliers invited.
+                        {tr('No suppliers invited.')}
                       </div>
                     )}
                   </div>
                 </div>
 
                 <div>
-                  <div className="pf-label">Commercial comparison</div>
+                  <div className="pf-label">{tr('Commercial comparison')}</div>
                   {r.quotes?.length ? (
                     <div className="mt-3 overflow-x-auto">
-                      <Table>
+                      <Table className="pf-records pf-records-lines">
                         <thead>
                           <tr>
-                            <Th>Supplier</Th>
-                            <Th className="text-right">Total</Th>
-                            <Th className="text-right">Lead</Th>
-                            <Th>Terms</Th>
-                            <Th>Valid until</Th>
-                            <Th>Decision</Th>
+                            <Th>{tr('Supplier')}</Th>
+                            <Th className="text-right">{tr('Total')}</Th>
+                            <Th className="text-right">{tr('Lead')}</Th>
+                            <Th>{tr('Terms')}</Th>
+                            <Th>{tr('Valid until')}</Th>
+                            <Th>{tr('Decision')}</Th>
                           </tr>
                         </thead>
                         <tbody>
                           {r.quotes.map((q: any) => (
                             <tr key={q.id}>
-                              <Td>
+                              <Td label={tr('Supplier')}>
                                 <div className="font-semibold text-ink">
                                   {q.vendor.displayName}
                                 </div>
@@ -540,17 +555,28 @@ export default function RfqsPage() {
                                   {q.referenceNumber}
                                 </div>
                               </Td>
-                              <Td className="pf-num whitespace-nowrap text-right font-semibold text-ink">
+                              <Td
+                                label={tr('Total')}
+                                className="pf-num whitespace-nowrap text-right font-semibold text-ink"
+                              >
                                 {formatCurrency(q.totalCents)}
                               </Td>
-                              <Td className="pf-num whitespace-nowrap text-right">
-                                {q.leadTimeDays ?? '—'} days
+                              <Td
+                                label={tr('Lead')}
+                                className="pf-num whitespace-nowrap text-right"
+                              >
+                                {q.leadTimeDays ?? '—'} {tr('days')}
                               </Td>
-                              <Td>{q.paymentTerms ?? '—'}</Td>
-                              <Td className="pf-num whitespace-nowrap">
-                                {formatDate(q.validUntil)}
+                              <Td label={tr('Terms')}>
+                                {q.paymentTerms ?? '—'}
                               </Td>
-                              <Td>
+                              <Td
+                                label={tr('Valid until')}
+                                className="pf-num whitespace-nowrap"
+                              >
+                                {formatDate(q.validUntil, lang)}
+                              </Td>
+                              <Td label={tr('Decision')}>
                                 {q.status === 'SUBMITTED' &&
                                 r.status === 'OPEN' ? (
                                   <button
@@ -565,7 +591,7 @@ export default function RfqsPage() {
                                     }
                                   >
                                     <CheckIcon size={13} />
-                                    <span>Award</span>
+                                    <span>{tr('Award')}</span>
                                   </button>
                                 ) : (
                                   <StatusBadge value={q.status} />
@@ -579,7 +605,7 @@ export default function RfqsPage() {
                   ) : (
                     <div className="mt-3">
                       <EmptyNotice>
-                        No quotations recorded for this event yet.
+                        {tr('No quotations recorded for this event yet.')}
                       </EmptyNotice>
                     </div>
                   )}

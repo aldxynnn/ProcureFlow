@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from '../../../../components/language';
 
 import { FormEvent, useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -20,6 +21,7 @@ const emptyItem = {
 };
 
 export default function NewRequestPage() {
+  const { tr } = useLanguage();
   const router = useRouter();
   const { user } = useAuth();
 
@@ -97,12 +99,14 @@ export default function NewRequestPage() {
   return (
     <div className="max-w-[1040px]">
       <PageHeader
-        eyebrow="Purchase requests · New"
-        title="Create a purchase request"
-        description="Define the business need and item baseline used for manager approval, supplier sourcing, and purchase order commitment."
+        eyebrow={tr('New request')}
+        title={tr('Create a purchase request')}
+        description={tr(
+          'Describe what you need, why you need it and how much it will cost.',
+        )}
         action={
           <Link href="/requests" className="pf-btn">
-            Back to requests
+            {tr('Back to requests')}
           </Link>
         }
       />
@@ -122,9 +126,9 @@ export default function NewRequestPage() {
         <section className="pf-panel p-5 md:p-6">
           <div className="flex items-start justify-between gap-3 border-b border-line-subtle pb-4">
             <div>
-              <h2 className="pf-card-title">Request context</h2>
+              <h2 className="pf-card-title">{tr('Purchase details')}</h2>
               <p className="pf-card-subtitle">
-                Department ownership, budget allocation, and business case.
+                {tr('Choose a budget and explain the purchase.')}
               </p>
             </div>
             <span className="pf-step-index">01</span>
@@ -132,18 +136,18 @@ export default function NewRequestPage() {
 
           <div className="mt-5 grid gap-4 md:grid-cols-2">
             <label className="pf-field">
-              <span>Request title</span>
+              <span>{tr('Request title')}</span>
               <input
                 required
                 className="pf-input"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Engineering laptops — Q4 hires"
+                placeholder={tr('Engineering laptops — Q4 hires')}
               />
             </label>
 
             <label className="pf-field">
-              <span>Department</span>
+              <span>{tr('Department')}</span>
               <select
                 required
                 className="pf-input"
@@ -160,30 +164,30 @@ export default function NewRequestPage() {
                   ))}
 
                 {!user?.departmentId ? (
-                  <option value="">No department assigned</option>
+                  <option value="">{tr('No department assigned')}</option>
                 ) : null}
               </select>
             </label>
 
             <label className="pf-field">
-              <span>Budget (optional)</span>
+              <span>{tr('Budget (optional)')}</span>
               <select
                 className="pf-input"
                 value={budgetId}
                 onChange={(e) => setBudgetId(e.target.value)}
                 disabled={budgets.isLoading}
               >
-                <option value="">No budget selected</option>
+                <option value="">{tr('No budget selected')}</option>
                 {budgets.data?.map((b: any) => (
                   <option key={b.id} value={b.id}>
-                    {b.name} · FY {b.fiscalYear}
+                    {b.name} {tr('· FY')} {b.fiscalYear}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="pf-field">
-              <span>Needed by (optional)</span>
+              <span>{tr('Needed by (optional)')}</span>
               <input
                 className="pf-input pf-num"
                 type="date"
@@ -194,13 +198,15 @@ export default function NewRequestPage() {
             </label>
 
             <label className="pf-field md:col-span-2">
-              <span>Business justification</span>
+              <span>{tr('Business justification')}</span>
               <textarea
                 required
                 className="pf-input min-h-[110px] resize-y"
                 value={justification}
                 onChange={(e) => setJustification(e.target.value)}
-                placeholder="Describe the operational requirement, urgency, or expected outcome."
+                placeholder={tr(
+                  'Describe the operational requirement, urgency, or expected outcome.',
+                )}
               />
             </label>
           </div>
@@ -209,14 +215,14 @@ export default function NewRequestPage() {
         <section className="pf-panel mt-5 p-5 md:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line-subtle pb-4">
             <div>
-              <h2 className="pf-card-title">Requested items</h2>
+              <h2 className="pf-card-title">{tr('Requested items')}</h2>
               <p className="pf-card-subtitle">
-                Quantities and units used for supplier RFQ comparison.
+                {tr('Quantities and units used for supplier RFQ comparison.')}
               </p>
             </div>
 
             <div className="text-right">
-              <div className="pf-label">Estimated value</div>
+              <div className="pf-label">{tr('Estimated value')}</div>
               <div className="pf-num mt-1 text-lg font-semibold tracking-[-0.025em] text-ink">
                 {formatCurrency(total * 100)}
               </div>
@@ -235,7 +241,7 @@ export default function NewRequestPage() {
 
                 <div className="grid flex-1 gap-3 md:grid-cols-[1.6fr_.5fr_.7fr]">
                   <label className="pf-field">
-                    <span>Description</span>
+                    <span>{tr('Description')}</span>
                     <input
                       required
                       className="pf-input"
@@ -243,12 +249,12 @@ export default function NewRequestPage() {
                       onChange={(e) =>
                         updateItem(index, 'description', e.target.value)
                       }
-                      placeholder="Item or service"
+                      placeholder={tr('Item or service')}
                     />
                   </label>
 
                   <label className="pf-field">
-                    <span>Unit</span>
+                    <span>{tr('Unit')}</span>
                     <input
                       required
                       className="pf-input"
@@ -261,7 +267,7 @@ export default function NewRequestPage() {
                   </label>
 
                   <label className="pf-field">
-                    <span>Quantity</span>
+                    <span>{tr('Quantity')}</span>
                     <input
                       required
                       className="pf-input pf-num"
@@ -276,7 +282,7 @@ export default function NewRequestPage() {
                   </label>
 
                   <label className="pf-field md:col-span-2">
-                    <span>Estimated unit price (IDR)</span>
+                    <span>{tr('Estimated unit price (IDR)')}</span>
                     <input
                       required
                       className="pf-input pf-num"
@@ -290,19 +296,19 @@ export default function NewRequestPage() {
                       placeholder="0"
                     />
                     <span className="mt-0.5 text-xs font-normal text-ink-tertiary">
-                      Whole IDR unit price.
+                      {tr('Enter whole rupiah.')}
                     </span>
                   </label>
 
                   <label className="pf-field">
-                    <span>Item notes (optional)</span>
+                    <span>{tr('Item notes (optional)')}</span>
                     <input
                       className="pf-input"
                       value={item.notes}
                       onChange={(e) =>
                         updateItem(index, 'notes', e.target.value)
                       }
-                      placeholder="Specifications or part numbers…"
+                      placeholder={tr('Specifications or part numbers…')}
                     />
                   </label>
                 </div>
@@ -314,7 +320,7 @@ export default function NewRequestPage() {
                     onClick={() =>
                       setItems((xs) => xs.filter((_, i) => i !== index))
                     }
-                    aria-label="Remove item"
+                    aria-label={tr('Remove item')}
                   >
                     <XIcon size={15} />
                   </button>
@@ -329,7 +335,7 @@ export default function NewRequestPage() {
             onClick={() => setItems((xs) => [...xs, { ...emptyItem }])}
           >
             <PlusIcon size={14} />
-            <span>Add another item</span>
+            <span>{tr('Add another item')}</span>
           </button>
         </section>
 
@@ -341,12 +347,14 @@ export default function NewRequestPage() {
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-ink-tertiary">
-            Supporting documents can be attached after the request is created.
+            {tr(
+              'Supporting documents can be attached after the request is created.',
+            )}
           </div>
 
           <div className="flex items-center gap-2">
             <Link href="/requests" className="pf-btn">
-              Discard
+              {tr('Discard')}
             </Link>
 
             <button
@@ -355,7 +363,9 @@ export default function NewRequestPage() {
               disabled={!ready || create.isPending}
             >
               <span>
-                {create.isPending ? 'Creating request…' : 'Create request'}
+                {create.isPending
+                  ? tr('Creating request…')
+                  : tr('Create request')}
               </span>
             </button>
           </div>

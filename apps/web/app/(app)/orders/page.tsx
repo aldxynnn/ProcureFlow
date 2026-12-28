@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from '../../../components/language';
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
@@ -10,6 +11,8 @@ import {
   formatDate,
   formatDateTime,
 } from '../../../lib/format';
+import { SupplierName } from '../../../components/supplier-name';
+import { focusRecord } from '../../../lib/focus-record';
 import { PageHeader } from '../../../components/page-header';
 import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
@@ -24,6 +27,7 @@ import {
 } from '../../../components/icons';
 
 export default function OrdersPage() {
+  const { tr, lang } = useLanguage();
   const { user } = useAuth();
   const qc = useQueryClient();
   const orders = useQuery({ queryKey: ['orders'], queryFn: api.orders });
@@ -106,6 +110,10 @@ export default function OrdersPage() {
     );
   }, [rfqs.data, orders.data]);
 
+  function inspectRecord(id: string) {
+    setSelectedPoId(id);
+    focusRecord('record-detail');
+  }
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (orders.data ?? []).filter((po: any) => {
@@ -158,23 +166,25 @@ export default function OrdersPage() {
   return (
     <div className="max-w-[1400px]">
       <PageHeader
-        eyebrow="Source & Buy · Execution"
-        title="Purchase orders"
-        description="Convert awarded supplier quotations into approved purchase commitments, issue orders to vendors, and record goods receipts against ordered lines."
+        eyebrow={tr('Purchasing')}
+        title={tr('Purchase orders')}
+        description={tr(
+          'Issue orders, check deliveries and record incoming goods.',
+        )}
         action={
           user?.role === 'PROCUREMENT' || user?.role === 'ADMIN' ? (
             <Link href="/rfqs" className="pf-btn">
-              <span>Sourcing workspace</span>
+              <span>{tr('Sourcing workspace')}</span>
               <ChevronRightIcon size={14} />
             </Link>
           ) : user?.role === 'MANAGER' ? (
             <Link href="/requests" className="pf-btn">
-              <span>Approval queue</span>
+              <span>{tr('Approval queue')}</span>
               <ChevronRightIcon size={14} />
             </Link>
           ) : (
             <Link href="/invoices" className="pf-btn">
-              <span>Invoice control</span>
+              <span>{tr('Invoice control')}</span>
               <ChevronRightIcon size={14} />
             </Link>
           )
@@ -186,24 +196,24 @@ export default function OrdersPage() {
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div className="min-w-0">
               <div className="pf-card-title">
-                Convert awarded quote to purchase order
+                {tr('Convert awarded quote to purchase order')}
               </div>
               <div className="pf-card-subtitle">
-                {selectedQuotes.length} awarded quotation
-                {selectedQuotes.length === 1 ? '' : 's'} ready for draft PO
-                creation.
+                {selectedQuotes.length} {tr('awarded quotation')}
+                {lang === 'id' || selectedQuotes.length === 1 ? '' : 's'}{' '}
+                {tr('ready for draft PO creation.')}
               </div>
             </div>
 
             <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-end lg:w-auto lg:min-w-[440px]">
               <label className="pf-field flex-1">
-                <span>Awarded quotation</span>
+                <span>{tr('Awarded quotation')}</span>
                 <select
                   className="pf-input"
                   value={createQuoteId}
                   onChange={(e) => setCreateQuoteId(e.target.value)}
                 >
-                  <option value="">Select awarded quotation…</option>
+                  <option value="">{tr('Select awarded quotation…')}</option>
                   {selectedQuotes.map(({ rfq, quote }: any) => (
                     <option key={quote.id} value={quote.id}>
                       {rfq.number} · {quote.vendor.displayName} ·{' '}
@@ -219,7 +229,9 @@ export default function OrdersPage() {
                 onClick={() => create.mutate()}
               >
                 <ShoppingCartIcon size={14} />
-                <span>{create.isPending ? 'Creating…' : 'Create PO'}</span>
+                <span>
+                  {create.isPending ? tr('Creating…') : tr('Create PO')}
+                </span>
               </button>
             </div>
           </div>
@@ -233,13 +245,12 @@ export default function OrdersPage() {
       ))}
 
       {/* Order Register Table */}
-      <section className="pf-panel overflow-hidden">
+      <section id="records" className="pf-panel overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-line-subtle px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="pf-card-title">Order register</h2>
+            <h2 className="pf-card-title">{tr('Order register')}</h2>
             <p className="pf-card-subtitle">
-              Select a purchase order to inspect line items, delivery balance,
-              or record a goods receipt.
+              {tr('Select an order to view its deliveries.')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -247,16 +258,19 @@ export default function OrdersPage() {
               className="pf-select-inline"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              aria-label="Filter purchase orders by status"
+              aria-label={tr('Filter purchase orders by status')}
             >
               <option value="ALL">
-                All statuses ({orders.data?.length ?? 0})
+                {tr('All statuses (')}
+                {orders.data?.length ?? 0})
               </option>
-              <option value="DRAFT">Draft</option>
-              <option value="ISSUED">Issued</option>
-              <option value="PARTIALLY_RECEIVED">Partially received</option>
-              <option value="FULLY_RECEIVED">Fully received</option>
-              <option value="CLOSED">Closed</option>
+              <option value="DRAFT">{tr('Draft')}</option>
+              <option value="ISSUED">{tr('Issued')}</option>
+              <option value="PARTIALLY_RECEIVED">
+                {tr('Partially received')}
+              </option>
+              <option value="FULLY_RECEIVED">{tr('Fully received')}</option>
+              <option value="CLOSED">{tr('Closed')}</option>
             </select>
             <label className="relative w-full sm:w-[220px]">
               <SearchIcon
@@ -267,8 +281,8 @@ export default function OrdersPage() {
                 className="pf-input pl-8 text-sm"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search PO, vendor, item…"
-                aria-label="Search purchase orders"
+                placeholder={tr('Search PO, vendor, item…')}
+                aria-label={tr('Search purchase orders')}
               />
             </label>
           </div>
@@ -284,21 +298,21 @@ export default function OrdersPage() {
           <div className="p-5">
             <EmptyNotice>
               {orders.data?.length
-                ? 'No purchase orders match the current filter.'
-                : 'No purchase orders have been created yet.'}
+                ? tr('No purchase orders match the current filter.')
+                : tr('No purchase orders have been created yet.')}
             </EmptyNotice>
           </div>
         ) : (
-          <Table flat>
+          <Table flat className="pf-records pf-records-orders">
             <thead>
               <tr>
-                <Th>PO number</Th>
-                <Th>Supplier</Th>
-                <Th>Status</Th>
-                <Th>Approver</Th>
-                <Th className="text-right">Delivery</Th>
-                <Th className="text-right">Total</Th>
-                <Th className="text-right">Detail</Th>
+                <Th>{tr('PO number')}</Th>
+                <Th>{tr('Supplier')}</Th>
+                <Th>{tr('Status')}</Th>
+                <Th>{tr('Approver')}</Th>
+                <Th className="text-right">{tr('Delivery')}</Th>
+                <Th className="text-right">{tr('Total')}</Th>
+                <Th className="text-right">{tr('Detail')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -317,45 +331,64 @@ export default function OrdersPage() {
                     key={po.id}
                     tabIndex={0}
                     aria-selected={isSelected}
-                    onClick={() => setSelectedPoId(po.id)}
+                    onClick={() => inspectRecord(po.id)}
                     onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return;
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        setSelectedPoId(po.id);
+                        inspectRecord(po.id);
                       }
                     }}
                     className={`is-selectable ${isSelected ? 'is-selected' : ''}`}
                   >
-                    <Td>
+                    <Td label={tr('Order')}>
                       <div className="pf-mono whitespace-nowrap text-sm font-semibold text-ink">
                         {po.number}
                       </div>
                       <div className="pf-num mt-0.5 whitespace-nowrap text-xs text-ink-tertiary">
-                        {formatDate(po.createdAt)}
+                        {formatDate(po.createdAt, lang)}
                       </div>
                     </Td>
-                    <Td className="font-medium text-ink">
-                      {po.vendor.displayName}
+                    <Td label={tr('Supplier')} className="font-medium text-ink">
+                      <SupplierName name={po.vendor.displayName} />
                     </Td>
-                    <Td>
+                    <Td label={tr('Status')}>
                       <StatusBadge value={po.status} />
                     </Td>
-                    <Td className="whitespace-nowrap text-ink-secondary">
-                      {po.approvedBy?.name ?? 'Pending'}
+                    <Td
+                      label={tr('Approver')}
+                      className="whitespace-nowrap text-ink-secondary"
+                    >
+                      {po.approvedBy?.name ?? tr('Pending')}
                     </Td>
-                    <Td className="pf-num whitespace-nowrap text-right text-ink-secondary">
-                      {received} / {ordered} units
+                    <Td
+                      label={tr('Delivery')}
+                      className="pf-num whitespace-nowrap text-right text-ink-secondary"
+                    >
+                      {received} / {ordered} {tr('units')}{' '}
+                      <span className="pf-quantity-track">
+                        <span
+                          style={{
+                            width:
+                              Math.min(100, (100 * received) / (ordered || 1)) +
+                              '%',
+                          }}
+                        />
+                      </span>
                     </Td>
-                    <Td className="pf-num whitespace-nowrap text-right font-semibold text-ink">
+                    <Td
+                      label={tr('Total')}
+                      className="pf-num whitespace-nowrap text-right font-semibold text-ink"
+                    >
                       {formatCurrency(po.totalCents)}
                     </Td>
-                    <Td className="text-right">
+                    <Td label={tr('Detail')} className="text-right">
                       <Link
                         href={`/orders/${po.id}`}
                         onClick={(e) => e.stopPropagation()}
                         className="pf-link inline-flex items-center gap-0.5"
                       >
-                        <span>Open</span>
+                        <span>{tr('Open')}</span>
                         <ChevronRightIcon size={14} />
                       </Link>
                     </Td>
@@ -369,7 +402,14 @@ export default function OrdersPage() {
 
       {/* Selected Purchase Order Workbench */}
       {activePo ? (
-        <section className="pf-panel mt-5 overflow-hidden">
+        <section
+          id="record-detail"
+          tabIndex={-1}
+          className="pf-panel pf-record-detail mt-5 overflow-hidden"
+        >
+          <a className="pf-record-back pf-link" href="#records">
+            {tr('↑ Back to orders')}
+          </a>
           <div className="flex flex-col gap-4 border-b border-line-subtle px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -382,7 +422,8 @@ export default function OrdersPage() {
                 {activePo.vendor.displayName}
               </h2>
               <p className="pf-num mt-0.5 text-sm text-ink-secondary">
-                Created {formatDate(activePo.createdAt)} · Total{' '}
+                {tr('Created')} {formatDate(activePo.createdAt, lang)}{' '}
+                {tr('· Total')}{' '}
                 <strong className="text-ink">
                   {formatCurrency(activePo.totalCents)}
                 </strong>
@@ -400,7 +441,9 @@ export default function OrdersPage() {
                   onClick={() => approve.mutate(activePo.id)}
                 >
                   <CheckIcon size={14} />
-                  <span>{approve.isPending ? 'Approving…' : 'Approve PO'}</span>
+                  <span>
+                    {approve.isPending ? tr('Approving…') : tr('Approve PO')}
+                  </span>
                 </button>
               ) : null}
 
@@ -414,12 +457,14 @@ export default function OrdersPage() {
                   onClick={() => issue.mutate(activePo.id)}
                 >
                   <ShoppingCartIcon size={14} />
-                  <span>{issue.isPending ? 'Issuing…' : 'Issue PO'}</span>
+                  <span>
+                    {issue.isPending ? tr('Issuing…') : tr('Issue PO')}
+                  </span>
                 </button>
               ) : null}
 
               <Link href={`/orders/${activePo.id}`} className="pf-btn">
-                <span>Full PO detail</span>
+                <span>{tr('Full PO detail')}</span>
                 <ChevronRightIcon size={14} />
               </Link>
             </div>
@@ -428,59 +473,62 @@ export default function OrdersPage() {
           {/* 3-Cell Control Metadata */}
           <div className="grid border-b border-line-subtle bg-subtle sm:grid-cols-3">
             <div className="border-b border-line-subtle px-5 py-3.5 sm:border-b-0 sm:border-r">
-              <div className="pf-label">Approval</div>
+              <div className="pf-label">{tr('Approval')}</div>
               <div className="mt-1 text-sm font-semibold text-ink">
-                {activePo.approvedBy?.name ?? 'Pending approval'}
+                {activePo.approvedBy?.name ?? tr('Pending approval')}
               </div>
               {activePo.approvedAt ? (
                 <div className="pf-num mt-0.5 text-xs text-ink-tertiary">
-                  {formatDateTime(activePo.approvedAt)}
+                  {formatDateTime(activePo.approvedAt, lang)}
                 </div>
               ) : null}
             </div>
 
             <div className="border-b border-line-subtle px-5 py-3.5 sm:border-b-0 sm:border-r">
-              <div className="pf-label">Delivery balance</div>
+              <div className="pf-label">{tr('Delivery balance')}</div>
               <div className="pf-num mt-1 text-sm font-semibold text-ink">
-                {activeOutstanding} units outstanding
+                {activeOutstanding} {tr('units outstanding')}
               </div>
               <div className="mt-0.5 text-xs text-ink-tertiary">
-                Across {activePo.items.length} ordered line(s)
+                {tr('Across')} {activePo.items.length} {tr('ordered line(s)')}
               </div>
             </div>
 
             <div className="px-5 py-3.5">
-              <div className="pf-label">Issued</div>
+              <div className="pf-label">{tr('Issued')}</div>
               <div className="pf-num mt-1 text-sm font-semibold text-ink">
-                {formatDateTime(activePo.issuedAt)}
+                {formatDateTime(activePo.issuedAt, lang)}
               </div>
               <div className="mt-0.5 text-xs text-ink-tertiary">
                 {activePo.status === 'DRAFT' && !activePo.approvedAt
-                  ? 'Awaiting approval before issue'
+                  ? tr('Awaiting approval before issue')
                   : activePo.status === 'DRAFT'
-                    ? 'Approved · Ready to issue'
+                    ? tr('Approved · Ready to issue')
                     : activeOutstanding > 0
-                      ? 'Open for goods receipt'
-                      : 'All ordered units received'}
+                      ? tr('Open for goods receipt')
+                      : tr('All ordered units received')}
               </div>
             </div>
           </div>
 
           {/* Line Items */}
-          <Table flat className="border-b border-line-subtle">
+          <Table
+            flat
+            className="pf-records pf-records-lines border-b border-line-subtle"
+          >
             <thead>
               <tr>
-                <Th>Item</Th>
-                <Th className="text-right">Ordered</Th>
-                <Th className="text-right">Received</Th>
-                <Th className="text-right">Unit price</Th>
-                <Th className="text-right">Open qty</Th>
+                <Th>{tr('Item')}</Th>
+                <Th className="text-right">{tr('Ordered')}</Th>
+                <Th className="text-right">{tr('Received')}</Th>
+                <Th className="text-right">{tr('Unit price')}</Th>
+                <Th className="text-right">{tr('Open qty')}</Th>
               </tr>
             </thead>
             <tbody>
               {activePo.items.map((item: any) => (
                 <tr key={item.id}>
-                  <Td>
+                  <Td label={tr('Item')}>
                     <div className="font-semibold text-ink">
                       {item.description}
                     </div>
@@ -488,16 +536,22 @@ export default function OrdersPage() {
                       {item.unit}
                     </div>
                   </Td>
-                  <Td className="pf-num text-right">
+                  <Td label={tr('Ordered')} className="pf-num text-right">
                     {Number(item.quantityOrdered)}
                   </Td>
-                  <Td className="pf-num text-right">
+                  <Td label={tr('Received')} className="pf-num text-right">
                     {Number(item.quantityReceived)}
                   </Td>
-                  <Td className="pf-num whitespace-nowrap text-right">
+                  <Td
+                    label={tr('Unit price')}
+                    className="pf-num whitespace-nowrap text-right"
+                  >
                     {formatCurrency(item.unitPriceCents)}
                   </Td>
-                  <Td className="pf-num text-right font-semibold text-ink">
+                  <Td
+                    label={tr('Open qty')}
+                    className="pf-num text-right font-semibold text-ink"
+                  >
                     {Math.max(
                       0,
                       Number(item.quantityOrdered) -
@@ -516,15 +570,18 @@ export default function OrdersPage() {
                 activePo.status === 'PARTIALLY_RECEIVED') &&
               activeOutstanding > 0 ? (
                 <div>
-                  <h3 className="pf-card-title">Record goods receipt</h3>
+                  <h3 className="pf-card-title">
+                    {tr('Record goods receipt')}
+                  </h3>
                   <p className="pf-card-subtitle">
-                    Log verified physical deliveries. Partial receipts are
-                    supported.
+                    {tr(
+                      'Log verified physical deliveries. Partial receipts are supported.',
+                    )}
                   </p>
 
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <label className="pf-field">
-                      <span>Receipt number (optional)</span>
+                      <span>{tr('Receipt number (optional)')}</span>
                       <input
                         className="pf-input pf-mono"
                         value={activeReceiptReady ? receiptNumber : ''}
@@ -540,7 +597,7 @@ export default function OrdersPage() {
                       />
                     </label>
                     <label className="pf-field">
-                      <span>Receiving note (optional)</span>
+                      <span>{tr('Receiving note (optional)')}</span>
                       <input
                         className="pf-input"
                         value={activeReceiptReady ? receiptNote : ''}
@@ -552,7 +609,7 @@ export default function OrdersPage() {
                           }
                           setReceiptNote(e.target.value);
                         }}
-                        placeholder="Warehouse verification note"
+                        placeholder={tr('Warehouse verification note')}
                       />
                     </label>
                   </div>
@@ -578,7 +635,7 @@ export default function OrdersPage() {
                                 {item.description}
                               </span>
                               <span className="pf-num mt-0.5 block text-xs text-ink-tertiary">
-                                Remaining {remaining} {item.unit}
+                                {tr('Remaining')} {remaining} {item.unit}
                               </span>
                             </span>
                             <input
@@ -607,7 +664,7 @@ export default function OrdersPage() {
                                   }));
                                 }
                               }}
-                              placeholder="Qty received"
+                              placeholder={tr('Qty received')}
                             />
                           </label>
                         );
@@ -626,7 +683,9 @@ export default function OrdersPage() {
                   >
                     <ReceiptIcon size={14} />
                     <span>
-                      {receipt.isPending ? 'Recording…' : 'Record receipt'}
+                      {receipt.isPending
+                        ? tr('Recording…')
+                        : tr('Record receipt')}
                     </span>
                   </button>
 
@@ -638,15 +697,23 @@ export default function OrdersPage() {
                 </div>
               ) : (
                 <div className="pf-panel-soft p-4">
-                  <div className="pf-label">Fulfillment status</div>
+                  <div className="pf-label">{tr('Fulfillment status')}</div>
                   <p className="mt-1.5 text-sm text-ink-secondary">
                     {activePo.status === 'DRAFT' && !activePo.approvedAt
-                      ? 'Manager, Finance, or Administrator approval is required before this PO can be issued to the supplier.'
+                      ? tr(
+                          'Manager, Finance, or Administrator approval is required before this PO can be issued to the supplier.',
+                        )
                       : activePo.status === 'DRAFT'
-                        ? 'This PO is approved and ready for Procurement to issue.'
+                        ? tr(
+                            'This PO is approved and ready for Procurement to issue.',
+                          )
                         : activeOutstanding === 0
-                          ? 'All ordered quantities have been verified via goods receipts.'
-                          : 'Goods receipt capture is restricted to Procurement and Administrator roles.'}
+                          ? tr(
+                              'All ordered quantities have been verified via goods receipts.',
+                            )
+                          : tr(
+                              'Goods receipt capture is restricted to Procurement and Administrator roles.',
+                            )}
                   </p>
                 </div>
               )}

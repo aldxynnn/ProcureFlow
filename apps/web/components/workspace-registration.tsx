@@ -1,21 +1,21 @@
 'use client';
 
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
 import {
-  AlertTriangleIcon,
+  BuildingIcon,
+  UserIcon,
+  WalletIcon,
   CheckIcon,
   ChevronRightIcon,
   EyeIcon,
   EyeOffIcon,
-  LockIcon,
 } from './icons';
-import { BrandLogo } from './brand-logo';
-import { ThemeToggle } from './theme-toggle';
-
+import { useLanguage } from './language';
+import { AccessFrame } from './access-frame';
 function deriveSlug(value: string): string {
   return value
     .toLowerCase()
@@ -59,672 +59,533 @@ export function WorkspaceRegistration() {
 
   const [includeSampleData, setIncludeSampleData] = useState(false);
 
-  const [submittedAttempt, setSubmittedAttempt] = useState(false);
+  const { t, tr } = useLanguage();
+  const [step, setStep] = useState(0);
+  const [attempt, setAttempt] = useState(false);
   const [error, setError] = useState('');
-  const [apiWarning, setApiWarning] = useState('');
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<{
-    initialized: boolean;
-    registrationEnabled: boolean;
-  }>({ initialized: true, registrationEnabled: true });
-
+  const [offline, setOffline] = useState(false);
+  const [status, setStatus] = useState({
+    initialized: true,
+    registrationEnabled: true,
+  });
+  const heading = useRef<HTMLHeadingElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const pendingError = useRef('');
+  const firstInvalid = useRef(0);
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail.trim());
   const slugValid = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(organizationSlug.trim());
-  const departmentCodeValid = /^[A-Za-z0-9_-]{2,12}$/.test(
-    departmentCode.trim(),
-  );
-  const passwordValid = adminPassword.length >= 8;
-
-  const orgReady = organizationName.trim().length >= 2 && slugValid;
-  const adminReady = adminName.trim().length >= 2 && emailValid && passwordValid;
-  const deptReady = departmentName.trim().length >= 2 && departmentCodeValid;
-
-  const completedSections =
-    Number(orgReady) + Number(adminReady) + Number(deptReady);
-  const completionPct = Math.round((completedSections / 3) * 100);
-
-  const valid = useMemo(
-    () => Boolean(orgReady && adminReady && deptReady),
-    [orgReady, adminReady, deptReady],
-  );
-
+  const codeValid = /^[A-Za-z0-9_-]{2,12}$/.test(departmentCode.trim());
+  const valid = [
+    organizationName.trim().length >= 2 && slugValid,
+    adminName.trim().length >= 2 && emailValid && adminPassword.length >= 8,
+    departmentName.trim().length >= 2 && codeValid,
+  ];
+  const labels = [tr('Organization'), t('Admin', 'Admin'), tr('Department')];
+  const titles = [
+    status.initialized
+      ? t('Create your workspace', 'Buat ruang kerja')
+      : t('Create your first workspace', 'Buat ruang kerja pertama'),
+    t('Set up your account', 'Siapkan akun admin'),
+    t('Add your first team', 'Tambahkan tim pertama'),
+  ];
+  const descriptions = [
+    t(
+      'Start with your organization’s name.',
+      'Mulai dengan nama organisasi kamu.',
+    ),
+    t(
+      'You’ll use this email to sign in as administrator.',
+      'Gunakan email ini untuk masuk sebagai administrator.',
+    ),
+    t(
+      'This department will manage your first requests and budgets.',
+      'Departemen ini akan mengelola permintaan dan anggaran pertama.',
+    ),
+  ];
   useEffect(() => {
     let active = true;
     api
       .setupStatus()
-      .then((value) => {
-        if (!active) return;
-        setStatus(value);
-        setApiWarning('');
+      .then((result) => {
+        if (active) setStatus(result);
       })
       .catch(() => {
-        if (!active) return;
-        setApiWarning(
-          'API server is currently unreachable. You can fill out the fields and submit once it is online.',
-        );
+        if (active) setOffline(true);
       });
     return () => {
       active = false;
     };
   }, []);
-
   useEffect(() => {
-    if (!loading && user) {
-      router.replace('/dashboard');
-    }
+    if (!loading && user) router.replace('/dashboard');
   }, [loading, user, router]);
-
-  if (user) {
-    return null;
-  }
-
-  if (status.initialized && !status.registrationEnabled) {
+  useEffect(() => {
+    const missing = valid.indexOf(false);
+    firstInvalid.current = missing === -1 ? 2 : missing;
+  });
+  useEffect(() => {
+    // History remembers only the step. Form values stay in this component.
+    if (window.history.state?.registrationStep) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    function restore(event: PopStateEvent) {
+      const page = Number(event.state?.registrationStep ?? 0);
+      if (!Number.isInteger(page) || page < 0 || page > 2) return;
+      displayStep(Math.min(page, firstInvalid.current));
+    }
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+  if (user) return null;
+  if (status.initialized && !status.registrationEnabled)
     return (
-      <main className="pf-auth-backdrop px-4 py-4 sm:px-6">
-        <div className="mx-auto w-full max-w-[440px]">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <Link href="/" className="inline-flex items-center">
-              <BrandLogo size="md" showTagline={false} />
-            </Link>
-            <ThemeToggle compact />
-          </div>
-          <div className="pf-auth-card">
-            <div className="pf-eyebrow">Registration closed</div>
-            <h1 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-ink">
-              This workspace is invite-only.
-            </h1>
-            <p className="mt-2 text-sm text-ink-secondary">
-              Public workspace creation has been disabled by the administrator.
-              Sign in with an existing organization account to continue.
-            </p>
-            <Link href="/" className="pf-btn pf-btn-primary mt-5 w-full">
-              Go to sign in
-            </Link>
-          </div>
+      <AccessFrame register>
+        <div className="pf-auth-card">
+          <h1>{t('Registration closed', 'Pendaftaran ditutup')}</h1>
+          <p>
+            {t(
+              'Contact your workspace administrator for access.',
+              'Hubungi administrator untuk mendapatkan akses.',
+            )}
+          </p>
+          <Link href="/login" className="pf-link">
+            {tr('Sign in')}
+          </Link>
         </div>
-      </main>
+      </AccessFrame>
     );
+  function displayStep(next: number) {
+    setStep(next);
+    setAttempt(false);
+    setError(pendingError.current);
+    pendingError.current = '';
+    setShowPassword(false);
+    requestAnimationFrame(() => {
+      heading.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    });
   }
-
-  const isFirstRun = !status.initialized;
-  const previewOrg = organizationName.trim() || 'PT Surya Karya Manufaktur';
-  const previewSlug = organizationSlug.trim() || 'surya-manufaktur';
-  const previewAdmin = adminName.trim() || 'Ratna Wijaya';
-  const previewEmail = adminEmail.trim() || 'ratna@suryakarya.co.id';
-  const previewDept = departmentName.trim() || 'Finance & Procurement';
-  const previewDeptCode = departmentCode.trim() || 'FIN';
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setSubmittedAttempt(true);
-    if (!valid || busy) {
-      if (!valid) {
-        setError(
-          'Complete all required fields: organization, valid email, department code (2–12 chars), and a password of at least 8 characters.',
-        );
-      }
+  function move(next: number) {
+    if (busy || next < 0 || next > 2) return;
+    if (next < step && window.history.state?.registrationStep === step) {
+      window.history.go(next - step);
       return;
     }
-
+    if (next > step)
+      window.history.pushState(
+        { registrationStep: next },
+        '',
+        next === 1 ? '#admin' : '#department',
+      );
+    displayStep(next);
+  }
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    if (!valid[step]) {
+      setAttempt(true);
+      requestAnimationFrame(() =>
+        form.current
+          ?.querySelector<HTMLInputElement>('[aria-invalid=true]')
+          ?.focus(),
+      );
+      return;
+    }
+    if (step < 2) {
+      move(step + 1);
+      return;
+    }
+    const incomplete = valid.indexOf(false);
+    if (incomplete >= 0) {
+      move(incomplete);
+      return;
+    }
     setBusy(true);
     setError('');
-
-    const slug = organizationSlug.trim().toLowerCase();
-    const email = adminEmail.trim().toLowerCase();
-
     try {
       await registerWorkspace({
         organizationName: organizationName.trim(),
-        organizationSlug: slug,
+        organizationSlug: organizationSlug.trim().toLowerCase(),
         adminName: adminName.trim(),
-        adminEmail: email,
+        adminEmail: adminEmail.trim().toLowerCase(),
         adminPassword,
         departmentName: departmentName.trim(),
         departmentCode: departmentCode.trim().toUpperCase(),
         includeSampleData,
       });
-
       router.replace('/dashboard');
     } catch (cause) {
       const msg =
         cause instanceof Error ? cause.message : 'Workspace creation failed';
-      setError(
-        /failed to fetch|networkerror/i.test(msg)
-          ? 'Could not reach the API server. Start the backend service and try again.'
-          : msg,
-      );
+      const target = /slug|organization name/i.test(msg)
+        ? 0
+        : /email|password/i.test(msg)
+          ? 1
+          : 2;
+      if (target < step) {
+        pendingError.current = msg;
+        move(target);
+      } else setError(msg);
     } finally {
       setBusy(false);
     }
   }
-
+  const shortName = organizationName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase();
+  const nameError = t(
+    'Enter at least 2 characters.',
+    'Masukkan minimal 2 karakter.',
+  );
+  const invalid = (bad: boolean) => attempt && bad;
   return (
-    <main className="pf-auth-backdrop px-4 py-3 sm:px-6 lg:px-8">
-      {/* Mobile / Tablet Brand Bar (< 1024px) */}
-      <div className="mx-auto mb-3 flex w-full max-w-[620px] items-center justify-between gap-3 lg:hidden">
-        <Link href="/" className="inline-flex items-center">
-          <BrandLogo size="sm" showTagline={false} />
-        </Link>
-        <ThemeToggle compact />
-      </div>
-
-      <div className="pf-auth-frame pf-auth-frame-register">
-        {/* LEFT SLAB: Matte Obsidian Live Provisioning Blueprint */}
-        <aside
-          className="pf-auth-stage order-2 mx-auto w-full max-w-[620px] lg:order-1 lg:max-w-none"
-          aria-label="Live workspace provisioning preview"
-        >
-          <div className="space-y-5">
-            <div className="space-y-4">
-              <div className="hidden items-center justify-between gap-3 lg:flex">
-                <Link href="/" className="inline-flex items-center">
-                  <BrandLogo inverted size="sm" showTagline={false} />
-                </Link>
-                <span className="pf-auth-stage-eyebrow">
-                  <span
-                    className="pf-dot"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                    aria-hidden="true"
-                  />
-                  Provisioning
-                </span>
-              </div>
-
-              <div className="space-y-1.5">
-                <h2 className="pf-auth-stage-headline">
-                  {isFirstRun
-                    ? 'Initialize your procurement ledger.'
-                    : 'Launch an isolated tenant workspace.'}
-                </h2>
-                <p className="text-sm text-ink-darkMuted">
-                  Each organization gets its own database scope, approval chain,
-                  and 3-way match audit trail.
-                </p>
-              </div>
-            </div>
-
-            {/* Live Reactive Tenant Specification Card */}
-            <div className="pf-auth-specimen space-y-2.5">
-            <div className="pf-dark-divider-bottom flex items-center justify-between gap-2 pb-2.5">
-              <span className="pf-mono text-xs font-semibold uppercase tracking-[0.05em] text-ink-darkMuted">
-                Live tenant blueprint
-              </span>
-              <span
-                className="pf-mono text-xs font-semibold"
-                style={{
-                  color:
-                    completedSections === 3
-                      ? 'var(--success-on-dark)'
-                      : 'var(--ink-on-dark)',
-                }}
-              >
-                {completedSections}/3 ready
-              </span>
-            </div>
-
-            <div>
-              <div className="pf-blueprint-row">
-                <div className="min-w-0">
-                  <div className="pf-mono text-xs text-ink-darkMuted">
-                    01 · Organization
-                  </div>
-                  <div
-                    className={`mt-0.5 truncate text-sm font-medium ${
-                      organizationName.trim()
-                        ? 'text-ink-dark'
-                        : 'text-ink-darkMuted'
-                    }`}
-                  >
-                    {previewOrg}
-                  </div>
-                  <div className="pf-mono truncate text-xs text-ink-darkMuted">
-                    /{previewSlug}
-                  </div>
-                </div>
-                <span
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-                  style={{
-                    backgroundColor: orgReady
-                      ? 'oklch(0.745 0.145 150 / 0.22)'
-                      : 'oklch(1 0 0 / 0.08)',
-                    color: orgReady
-                      ? 'var(--success-on-dark)'
-                      : 'var(--ink-on-dark-muted)',
-                  }}
-                  aria-label={
-                    orgReady ? 'Organization ready' : 'Organization incomplete'
-                  }
-                >
-                  <CheckIcon size={12} />
-                </span>
-              </div>
-
-              <div className="pf-blueprint-row">
-                <div className="min-w-0">
-                  <div className="pf-mono text-xs text-ink-darkMuted">
-                    02 · Administrator
-                  </div>
-                  <div
-                    className={`mt-0.5 truncate text-sm font-medium ${
-                      adminName.trim() ? 'text-ink-dark' : 'text-ink-darkMuted'
-                    }`}
-                  >
-                    {previewAdmin}
-                  </div>
-                  <div className="truncate text-xs text-ink-darkMuted">
-                    {previewEmail}
-                  </div>
-                </div>
-                <span
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-                  style={{
-                    backgroundColor: adminReady
-                      ? 'oklch(0.745 0.145 150 / 0.22)'
-                      : 'oklch(1 0 0 / 0.08)',
-                    color: adminReady
-                      ? 'var(--success-on-dark)'
-                      : 'var(--ink-on-dark-muted)',
-                  }}
-                  aria-label={
-                    adminReady
-                      ? 'Administrator ready'
-                      : 'Administrator incomplete'
-                  }
-                >
-                  <CheckIcon size={12} />
-                </span>
-              </div>
-
-              <div className="pf-blueprint-row">
-                <div className="min-w-0">
-                  <div className="pf-mono text-xs text-ink-darkMuted">
-                    03 · Cost center
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-2">
-                    <span className="pf-dark-code-pill">
-                      {previewDeptCode}
-                    </span>
-                    <span
-                      className={`truncate text-sm font-medium ${
-                        departmentName.trim()
-                          ? 'text-ink-dark'
-                          : 'text-ink-darkMuted'
-                      }`}
-                    >
-                      {previewDept}
-                    </span>
-                  </div>
-                </div>
-                <span
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-                  style={{
-                    backgroundColor: deptReady
-                      ? 'oklch(0.745 0.145 150 / 0.22)'
-                      : 'oklch(1 0 0 / 0.08)',
-                    color: deptReady
-                      ? 'var(--success-on-dark)'
-                      : 'var(--ink-on-dark-muted)',
-                  }}
-                  aria-label={
-                    deptReady ? 'Department ready' : 'Department incomplete'
-                  }
-                >
-                  <CheckIcon size={12} />
-                </span>
-              </div>
-            </div>
-
-            {/* Readiness Dot-Track + Dataset Mode Strip */}
-            <div className="pf-dark-divider-top flex flex-wrap items-center justify-between gap-2 pt-2.5">
-              <span className="pf-mono text-xs text-ink-darkMuted">
-                {includeSampleData
-                  ? 'Seed: 5-role starter data'
-                  : 'Seed: Clean ledger'}
-              </span>
-
-              <div className="flex shrink-0 items-center gap-2">
-                <span className="pf-dot-track" aria-hidden="true">
-                  <span className="pf-dot-track-line">
-                    <span
-                      className="pf-dot-track-fill"
-                      style={{
-                        width: `${completionPct}%`,
-                        backgroundColor:
-                          completedSections === 3
-                            ? 'var(--success-on-dark)'
-                            : 'var(--accent)',
-                      }}
-                    />
-                    <span
-                      className="pf-dot-track-knob"
-                      style={{
-                        left: `${completionPct}%`,
-                        backgroundColor:
-                          completedSections === 3
-                            ? 'var(--success-on-dark)'
-                            : 'var(--accent)',
-                      }}
-                    />
-                  </span>
-                </span>
-                <span className="pf-mono text-xs font-semibold text-ink-dark">
-                  {completionPct}%
-                </span>
-              </div>
-            </div>
+    <AccessFrame
+      register
+      phase={step * 0.72}
+      preview={
+        <div className="pf-setup-preview">
+          <div className="pf-preview-label">
+            {t('Workspace preview', 'Pratinjau ruang kerja')}
           </div>
-          </div>
-
-          <div className="pf-dark-divider-top flex items-center gap-2 pt-3 text-xs text-ink-darkMuted">
-            <LockIcon size={14} className="shrink-0 text-ink-dark" />
-            <span>
-              Strict tenant isolation · 5-role RBAC · Immutable audit log
+          <div className="pf-preview-org">
+            <span aria-hidden="true">
+              {shortName || <BuildingIcon size={25} />}
             </span>
-          </div>
-        </aside>
-
-        {/* RIGHT SLAB: Structured Workspace Setup Desk */}
-        <form
-          className="pf-auth-card order-1 mx-auto w-full max-w-[620px] lg:order-2 lg:max-w-none"
-          onSubmit={submit}
-          noValidate
-        >
-          <div>
-            <div className="hidden items-center justify-between gap-3 pb-2.5 lg:flex">
-              <span className="pf-label">New workspace specification</span>
-              <ThemeToggle compact />
-            </div>
-
             <div>
-              <h1 className="text-lg font-semibold tracking-[-0.02em] text-ink">
-                {isFirstRun
-                  ? 'Create your first workspace'
-                  : 'Create your workspace'}
-              </h1>
-              <p className="mt-0.5 text-sm text-ink-secondary">
-                Configure your organization, administrator account, and initial
-                department.
-              </p>
+              <h2>
+                {organizationName.trim() ||
+                  t('Your organization', 'Organisasi kamu')}
+              </h2>
+              <small>
+                {organizationSlug || t('Workspace ID', 'ID ruang kerja')}
+              </small>
             </div>
-
-            {apiWarning ? (
-              <div className="pf-notice pf-notice-info mt-2.5 py-2 text-xs">
-                <div>
-                  <strong>API server offline</strong>
-                  <p>{apiWarning}</p>
-                </div>
-              </div>
-            ) : null}
-
-            <div className="mt-3 space-y-2.5">
-              {/* 01 · Organization */}
-              <div className="pf-step-rule">01 · Organization</div>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <label className="pf-field">
-                  <span>Organization name</span>
-                  <input
-                    required
-                    minLength={2}
-                    aria-invalid={
-                      submittedAttempt && organizationName.trim().length < 2
-                    }
-                    className={`pf-input ${
-                      submittedAttempt && organizationName.trim().length < 2
-                        ? 'pf-input-invalid'
-                        : ''
-                    }`}
-                    value={organizationName}
-                    onChange={(event) => {
-                      const nextName = event.target.value;
-                      setOrganizationName(nextName);
-                      if (!slugTouched) {
-                        setOrganizationSlug(deriveSlug(nextName));
-                      }
-                    }}
-                    placeholder="PT Surya Karya Manufaktur"
-                  />
-                </label>
-
-                <label className="pf-field">
-                  <span>Workspace slug</span>
-                  <input
-                    required
-                    aria-invalid={Boolean(
-                      (organizationSlug || submittedAttempt) && !slugValid,
-                    )}
-                    className={`pf-input pf-mono text-sm ${
-                      (organizationSlug || submittedAttempt) && !slugValid
-                        ? 'pf-input-invalid'
-                        : ''
-                    }`}
-                    value={organizationSlug}
-                    onChange={(event) => {
-                      setSlugTouched(true);
+          </div>
+          <div className="pf-preview-row">
+            <UserIcon size={18} />
+            <div>
+              <small>{t('Administrator', 'Administrator')}</small>
+              <strong>{adminName.trim() || t('Your name', 'Nama kamu')}</strong>
+              {adminEmail && <small>{adminEmail}</small>}
+            </div>
+            {valid[1] && <CheckIcon size={18} />}
+          </div>
+          <div className="pf-preview-row">
+            <WalletIcon size={18} />
+            <div>
+              <small>{tr('Department')}</small>
+              <strong>
+                {departmentName.trim() ||
+                  t('Your first team', 'Tim pertama kamu')}
+                {departmentCode && ' · ' + departmentCode}
+              </strong>
+            </div>
+            {valid[2] && <CheckIcon size={18} />}
+          </div>
+        </div>
+      }
+    >
+      <form
+        className="pf-auth-card pf-setup"
+        noValidate
+        onSubmit={submit}
+        ref={form}
+        onChange={() => setError('')}
+      >
+        <ol
+          aria-label={t('Workspace setup', 'Penyiapan ruang kerja')}
+          className="pf-setup-steps"
+        >
+          {labels.map((label, i) => (
+            <li key={i} aria-current={i === step ? 'step' : undefined}>
+              <button
+                type="button"
+                disabled={busy || i >= step}
+                onClick={() => move(i)}
+              >
+                <span>{i < step ? <CheckIcon size={13} /> : i + 1}</span>
+                {label}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div key={step} className="pf-setup-fields">
+          <div>
+            <h1 ref={heading} tabIndex={-1}>
+              {titles[step]}
+            </h1>
+            <p className="mt-2 text-ink-tertiary">{descriptions[step]}</p>
+          </div>
+          {step === 0 && (
+            <>
+              <label className="pf-field">
+                <span>{t('Organization name', 'Nama organisasi')}</span>
+                <input
+                  className="pf-input"
+                  required
+                  minLength={2}
+                  maxLength={120}
+                  autoComplete="organization"
+                  value={organizationName}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    setOrganizationName(name);
+                    if (!slugTouched)
                       setOrganizationSlug(
-                        event.target.value
-                          .toLowerCase()
-                          .replace(/[^a-z0-9\s-]/g, '')
-                          .replace(/\s+/g, '-')
-                          .replace(/-+/g, '-'),
+                        deriveSlug(name).slice(0, 64).replace(/-$/, ''),
                       );
-                    }}
-                    placeholder="surya-manufaktur"
-                  />
-                </label>
-              </div>
-
-              {/* 02 · Administrator */}
-              <div className="pf-step-rule pt-0.5">02 · Administrator</div>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <label className="pf-field">
-                  <span>Full name</span>
-                  <input
-                    required
-                    minLength={2}
-                    aria-invalid={
-                      submittedAttempt && adminName.trim().length < 2
-                    }
-                    className={`pf-input ${
-                      submittedAttempt && adminName.trim().length < 2
-                        ? 'pf-input-invalid'
-                        : ''
-                    }`}
-                    value={adminName}
-                    onChange={(event) => setAdminName(event.target.value)}
-                    placeholder="Ratna Wijaya"
-                  />
-                </label>
-
-                <label className="pf-field">
-                  <span>Work email</span>
-                  <input
-                    required
-                    type="email"
-                    aria-invalid={Boolean(
-                      (adminEmail || submittedAttempt) && !emailValid,
+                  }}
+                  placeholder="PT Surya Karya Manufaktur"
+                  aria-invalid={invalid(organizationName.trim().length < 2)}
+                />
+                {invalid(organizationName.trim().length < 2) && (
+                  <small role="alert">{nameError}</small>
+                )}
+              </label>
+              <label className="pf-field">
+                <span>{t('Workspace ID', 'ID ruang kerja')}</span>
+                <input
+                  className="pf-input"
+                  required
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={64}
+                  value={organizationSlug}
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    setOrganizationSlug(
+                      e.target.value
+                        .toLowerCase()
+                        .replace(/[^a-z0-9\s-]/g, '')
+                        .replace(/\s+/g, '-')
+                        .replace(/-+/g, '-'),
+                    );
+                  }}
+                  placeholder="surya-manufaktur"
+                  aria-invalid={invalid(!slugValid)}
+                />
+                {invalid(!slugValid) ? (
+                  <small role="alert">
+                    {t(
+                      'Use letters and numbers with hyphens between words.',
+                      'Gunakan huruf atau angka dan pisahkan kata dengan tanda hubung.',
                     )}
-                    className={`pf-input ${
-                      (adminEmail || submittedAttempt) && !emailValid
-                        ? 'pf-input-invalid'
-                        : ''
-                    }`}
-                    value={adminEmail}
-                    onChange={(event) => setAdminEmail(event.target.value)}
-                    placeholder="ratna@suryakarya.co.id"
-                    autoComplete="email"
-                  />
-                </label>
-              </div>
-
+                  </small>
+                ) : (
+                  <small>
+                    {t(
+                      'We suggest an ID for sign-in. You can edit it here.',
+                      'ID untuk masuk dibuat otomatis dan bisa kamu ubah.',
+                    )}
+                  </small>
+                )}
+              </label>
+            </>
+          )}
+          {step === 1 && (
+            <>
+              <label className="pf-field">
+                <span>{tr('Full name')}</span>
+                <input
+                  className="pf-input"
+                  required
+                  autoComplete="name"
+                  maxLength={120}
+                  minLength={2}
+                  placeholder="Ratna Wijaya"
+                  value={adminName}
+                  onChange={(e) => setAdminName(e.target.value)}
+                  aria-invalid={invalid(adminName.trim().length < 2)}
+                />
+                {invalid(adminName.trim().length < 2) && (
+                  <small role="alert">{nameError}</small>
+                )}
+              </label>
+              <label className="pf-field">
+                <span>{tr('Work email')}</span>
+                <input
+                  className="pf-input"
+                  required
+                  type="email"
+                  maxLength={254}
+                  autoComplete="email"
+                  placeholder="ratna@suryakarya.co.id"
+                  value={adminEmail}
+                  onChange={(e) => setAdminEmail(e.target.value)}
+                  aria-invalid={invalid(!emailValid)}
+                />
+                {invalid(!emailValid) && (
+                  <small role="alert">
+                    {t(
+                      'Enter a valid email address.',
+                      'Masukkan alamat email yang valid.',
+                    )}
+                  </small>
+                )}
+              </label>
               <div className="pf-field">
-                <div className="flex items-center justify-between text-xs">
-                  <label
-                    htmlFor="pf-register-password"
-                    className="font-medium text-ink"
-                  >
-                    Password
-                  </label>
-                  <span
-                    className={`pf-num text-xs ${
-                      passwordValid
-                        ? 'font-medium text-success'
-                        : 'text-ink-tertiary'
-                    }`}
-                  >
-                    {passwordValid
-                      ? 'Ready (8+ chars)'
-                      : `${adminPassword.length}/8+ chars`}
-                  </span>
-                </div>
+                <label
+                  htmlFor="pf-register-password"
+                  className="pf-field-label"
+                >
+                  {tr('Password')}
+                </label>
                 <div className="pf-input-wrap">
                   <input
                     id="pf-register-password"
+                    className="pf-input"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    placeholder={tr('Minimum 8 characters')}
                     required
                     minLength={8}
-                    type={showPassword ? 'text' : 'password'}
-                    aria-invalid={submittedAttempt && !passwordValid}
-                    className={`pf-input ${
-                      submittedAttempt && !passwordValid
-                        ? 'pf-input-invalid'
-                        : ''
-                    }`}
+                    maxLength={128}
                     value={adminPassword}
-                    onChange={(event) => setAdminPassword(event.target.value)}
-                    placeholder="Minimum 8 characters"
-                    autoComplete="new-password"
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    aria-invalid={invalid(adminPassword.length < 8)}
                   />
                   <button
                     type="button"
                     className="pf-input-toggle"
-                    aria-label={
-                      showPassword ? 'Hide password' : 'Show password'
-                    }
+                    aria-label={tr(
+                      showPassword ? 'Hide password' : 'Show password',
+                    )}
                     aria-pressed={showPassword}
-                    onClick={() => setShowPassword((prev) => !prev)}
+                    onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? (
-                      <EyeOffIcon size={16} />
+                      <EyeOffIcon size={17} />
                     ) : (
-                      <EyeIcon size={16} />
+                      <EyeIcon size={17} />
                     )}
                   </button>
                 </div>
+                {invalid(adminPassword.length < 8) && (
+                  <small role="alert">{tr('Minimum 8 characters')}</small>
+                )}
               </div>
-
-              {/* 03 · Initial Department */}
-              <div className="pf-step-rule pt-0.5">03 · Initial department</div>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <label className="pf-field">
-                  <span>Department name</span>
-                  <input
-                    required
-                    minLength={2}
-                    aria-invalid={
-                      submittedAttempt && departmentName.trim().length < 2
-                    }
-                    className={`pf-input ${
-                      submittedAttempt && departmentName.trim().length < 2
-                        ? 'pf-input-invalid'
-                        : ''
-                    }`}
-                    value={departmentName}
-                    onChange={(event) => {
-                      const nextDept = event.target.value;
-                      setDepartmentName(nextDept);
-                      if (!deptCodeTouched) {
-                        setDepartmentCode(deriveDepartmentCode(nextDept));
-                      }
-                    }}
-                    placeholder="Finance & Procurement"
-                  />
-                </label>
-
-                <label className="pf-field">
-                  <span>Department code</span>
-                  <input
-                    required
-                    maxLength={12}
-                    aria-invalid={Boolean(
-                      (departmentCode || submittedAttempt) &&
-                        !departmentCodeValid,
+            </>
+          )}
+          {step === 2 && (
+            <>
+              <label className="pf-field">
+                <span>{tr('Department name')}</span>
+                <input
+                  className="pf-input"
+                  required
+                  maxLength={120}
+                  minLength={2}
+                  placeholder={t(
+                    'Finance & Procurement',
+                    'Keuangan dan Pengadaan',
+                  )}
+                  value={departmentName}
+                  onChange={(e) => {
+                    setDepartmentName(e.target.value);
+                    if (!deptCodeTouched)
+                      setDepartmentCode(deriveDepartmentCode(e.target.value));
+                  }}
+                  aria-invalid={invalid(departmentName.trim().length < 2)}
+                />
+                {invalid(departmentName.trim().length < 2) && (
+                  <small role="alert">{nameError}</small>
+                )}
+              </label>
+              <label className="pf-field">
+                <span>{t('Department code', 'Kode departemen')}</span>
+                <input
+                  className="pf-input"
+                  required
+                  maxLength={12}
+                  placeholder="FIN"
+                  value={departmentCode}
+                  onChange={(e) => {
+                    setDeptCodeTouched(true);
+                    setDepartmentCode(
+                      e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
+                    );
+                  }}
+                  aria-invalid={invalid(!codeValid)}
+                />
+                {invalid(!codeValid) && (
+                  <small role="alert">
+                    {t(
+                      'Enter a code of 2–12 characters.',
+                      'Masukkan kode sepanjang 2–12 karakter.',
                     )}
-                    className={`pf-input pf-mono text-sm ${
-                      (departmentCode || submittedAttempt) &&
-                      !departmentCodeValid
-                        ? 'pf-input-invalid'
-                        : ''
-                    }`}
-                    value={departmentCode}
-                    onChange={(event) => {
-                      setDeptCodeTouched(true);
-                      setDepartmentCode(
-                        event.target.value
-                          .toUpperCase()
-                          .replace(/[^A-Z0-9_-]/g, ''),
-                      );
-                    }}
-                    placeholder="FIN"
-                  />
-                </label>
-              </div>
-
-              <label
-                className={`flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 text-xs transition-colors ${
-                  includeSampleData
-                    ? 'border-accent-border bg-accent-soft text-ink'
-                    : 'border-line bg-subtle text-ink-secondary hover:border-line-strong'
-                }`}
-              >
+                  </small>
+                )}
+              </label>
+              <label className="pf-sample">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 shrink-0 accent-[var(--accent)]"
                   checked={includeSampleData}
-                  onChange={(event) =>
-                    setIncludeSampleData(event.target.checked)
-                  }
+                  onChange={(e) => setIncludeSampleData(e.target.checked)}
                 />
                 <span>
-                  Load starter sample data{' '}
-                  <span className="text-ink-tertiary">
-                    (5 roles, budgets &amp; requests)
-                  </span>
+                  {t('Include sample data', 'Sertakan data contoh')}
+                  <small>
+                    {t(
+                      'Explore five roles with sample budgets and requests.',
+                      'Coba lima peran dengan contoh anggaran dan permintaan.',
+                    )}
+                  </small>
                 </span>
               </label>
-
-              {error ? (
-                <div className="pf-notice pf-notice-error" role="alert">
-                  <AlertTriangleIcon
-                    size={15}
-                    className="mt-0.5 shrink-0 text-danger"
-                  />
-                  <div className="min-w-0">
-                    <strong>Workspace creation failed</strong>
-                    <p>{error}</p>
-                  </div>
-                </div>
-              ) : null}
-
-              <button
-                type="submit"
-                disabled={busy}
-                className="pf-btn pf-btn-primary w-full font-semibold"
-              >
-                <span>
-                  {busy ? 'Creating workspace…' : 'Create workspace'}
-                </span>
-                <ChevronRightIcon size={15} />
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-3 flex items-center justify-between border-t border-line-subtle pt-2.5 text-sm text-ink-secondary">
-            <span>Already have a workspace?</span>
-            <Link href="/" className="pf-link font-semibold">
-              Sign in
-            </Link>
-          </div>
-        </form>
-      </div>
-    </main>
+            </>
+          )}
+        </div>
+        {offline && !error && (
+          <p className="pf-notice pf-notice-info" role="status">
+            {t(
+              'Service unavailable. You can keep filling in your details.',
+              'Server belum tersedia. Kamu tetap bisa mengisi formulir.',
+            )}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="pf-notice pf-notice-error">
+            {tr(error)}
+          </p>
+        )}
+        <div className="pf-step-actions">
+          {step > 0 && (
+            <button
+              type="button"
+              className="pf-btn"
+              disabled={busy}
+              onClick={() => move(step - 1)}
+            >
+              <ChevronRightIcon size={15} className="rotate-180" />
+              {t('Back', 'Kembali')}
+            </button>
+          )}
+          <button
+            type="submit"
+            className="pf-btn pf-btn-primary"
+            disabled={busy || loading}
+          >
+            {busy
+              ? t('Creating workspace…', 'Membuat ruang kerja…')
+              : step < 2
+                ? t('Continue', 'Lanjutkan')
+                : t('Create workspace', 'Buat ruang kerja')}
+            <ChevronRightIcon size={15} />
+          </button>
+        </div>
+        <div className="pf-setup-footer">
+          {t('Already have a workspace?', 'Sudah punya ruang kerja?')}{' '}
+          <Link href="/login" className="pf-link">
+            {tr('Sign in')}
+          </Link>
+        </div>
+      </form>
+    </AccessFrame>
   );
 }

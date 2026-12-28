@@ -1,4 +1,6 @@
 'use client';
+import { auditCopy, flagText } from '../../../lib/audit-display';
+import { useLanguage } from '../../../components/language';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,6 +18,8 @@ import {
   formatDate,
   formatDateTime,
 } from '../../../lib/format';
+import { Ribbons } from '../../../components/ribbons';
+import { focusRecord } from '../../../lib/focus-record';
 import { PageHeader } from '../../../components/page-header';
 import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
@@ -42,13 +46,8 @@ type FilterTab = 'ALL' | 'ANOMALIES' | 'HIGH_CRITICAL' | 'MATCHED';
 const BATCH_POLL_INTERVAL_MS = 400;
 const MAX_BATCH_POLL_RETRIES = 5;
 
-function RiskMeter({
-  score,
-  severity,
-}: {
-  score: number;
-  severity: string;
-}) {
+function RiskMeter({ score, severity }: { score: number; severity: string }) {
+  const { tr } = useLanguage();
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const fillColor =
     severity === 'CRITICAL' || severity === 'HIGH'
@@ -59,12 +58,12 @@ function RiskMeter({
 
   const summaryLine =
     clamped >= 75
-      ? 'Critical overbilling or duplicate exposure detected'
+      ? tr('Critical overbilling or duplicate exposure detected')
       : clamped >= 45
-        ? 'Material variance requires finance review'
+        ? tr('Material variance requires finance review')
         : clamped >= 20
-          ? 'Minor tolerance or compliance exception'
-          : 'Verified within 3-way control tolerances';
+          ? tr('Minor tolerance or compliance exception')
+          : tr('Verified within 3-way control tolerances');
 
   return (
     <div>
@@ -81,7 +80,7 @@ function RiskMeter({
       {/* Linear Forensic Risk Meter */}
       <div
         className="pf-bar-track mt-3"
-        aria-label={`Risk score ${clamped} out of 100`}
+        aria-label={tr('Risk score {0} out of 100', clamped)}
       >
         <div
           className={`h-full transition-[width] duration-200 ${fillColor}`}
@@ -90,9 +89,9 @@ function RiskMeter({
       </div>
 
       <div className="pf-num mt-1.5 flex items-center justify-between text-xs font-medium text-ink-tertiary">
-        <span>0 · Clean</span>
-        <span>45 · Hold</span>
-        <span>75 · Critical</span>
+        <span>{tr('0 · Clean')}</span>
+        <span>{tr('45 · Hold')}</span>
+        <span>{tr('75 · Critical')}</span>
         <span>100</span>
       </div>
 
@@ -102,14 +101,23 @@ function RiskMeter({
 }
 
 export default function ThreeWayMatchAuditPage() {
+  const { tr, lang } = useLanguage();
   const { user } = useAuth();
   const qc = useQueryClient();
 
   const [filter, setFilter] = useState<FilterTab>('ALL');
   const [search, setSearch] = useState('');
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>('');
-  const [decisionNote, setDecisionNote] = useState('');
-  const [showDisputeMemo, setShowDisputeMemo] = useState(false);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [pendingDecision, setPendingDecision] = useState<
+    'APPROVE' | 'HOLD' | 'DISPUTE'
+  >('HOLD');
+  const confirmation = useRef<HTMLDialogElement>(null);
+  function askDecision(action: typeof pendingDecision) {
+    setPendingDecision(action);
+    confirmation.current?.showModal();
+  }
+  const [memoId, setMemoId] = useState('');
   const [ocrOpen, setOcrOpen] = useState(false);
   const [batchJob, setBatchJob] = useState<BatchAuditJobResponse | null>(null);
   const [batchPollRetry, setBatchPollRetry] = useState(0);
@@ -180,13 +188,15 @@ export default function ThreeWayMatchAuditPage() {
   const activeId = useMemo(() => {
     if (
       selectedInvoiceId &&
-      items.some((row) => row.invoiceId === selectedInvoiceId)
+      filteredItems.some((row) => row.invoiceId === selectedInvoiceId)
     ) {
       return selectedInvoiceId;
     }
-    return filteredItems[0]?.invoiceId ?? items[0]?.invoiceId ?? '';
-  }, [selectedInvoiceId, items, filteredItems]);
+    return filteredItems[0]?.invoiceId ?? '';
+  }, [selectedInvoiceId, filteredItems]);
 
+  const decisionNote = notes[activeId] ?? '';
+  const showDisputeMemo = !!activeId && memoId === activeId;
   const detail = useQuery({
     queryKey: ['match-audit-detail', activeId],
     queryFn: () => api.matchAuditDetail(activeId),
@@ -251,22 +261,27 @@ export default function ThreeWayMatchAuditPage() {
         setBatchJob(next);
         if (next.status === 'completed') {
           await invalidateAll();
-          const count = next.summary?.auditedInvoiceCount ?? next.processedCount;
+          const count =
+            next.summary?.auditedInvoiceCount ?? next.processedCount;
           notifyToast(
-            `AI 3-Way Match Audit completed across ${count} invoice${count === 1 ? '' : 's'}.`,
+            tr(
+              'AI 3-Way Match Audit completed across {0} invoice{1}.',
+              count,
+              count === 1 ? '' : 's',
+            ),
           );
           window.setTimeout(() => {
             setBatchJob((curr) => (curr?.jobId === next.jobId ? null : curr));
           }, 5000);
         } else if (next.status === 'failed') {
-          setBatchPollError(next.error || 'Batch AI audit job failed.');
+          setBatchPollError(next.error || tr('Batch AI audit job failed.'));
         }
       } catch (err) {
         if (cancelled) return;
         const message =
           err instanceof Error
             ? err.message
-            : 'Unable to check batch audit job status.';
+            : tr('Unable to check batch audit job status.');
         const isAuthError = /unauthorized|forbidden/i.test(message);
         if (!isAuthError && batchPollRetry < MAX_BATCH_POLL_RETRIES) {
           setBatchPollRetry((prev) => prev + 1);
@@ -282,14 +297,19 @@ export default function ThreeWayMatchAuditPage() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [batchJob, batchPollRetry, invalidateAll, notifyToast]);
+  }, [batchJob, batchPollRetry, invalidateAll, notifyToast, tr]);
 
   const runSingle = useMutation({
     mutationFn: (invoiceId: string) => api.runMatchAudit(invoiceId),
     onSuccess: async (res) => {
       await invalidateAll();
       notifyToast(
-        `Re-evaluated ${res.invoiceNumber}: Risk ${res.audit.riskScore}/100 (${res.audit.severity}).`,
+        tr(
+          'Re-evaluated {0}: Risk {1}/100 ({2}).',
+          res.invoiceNumber,
+          res.audit.riskScore,
+          tr(res.audit.severity),
+        ),
       );
     },
   });
@@ -305,40 +325,40 @@ export default function ThreeWayMatchAuditPage() {
       note?: string;
     }) => api.executeMatchAction(invoiceId, { action, note }),
     onSuccess: async (res, vars) => {
-      setDecisionNote('');
+      setNotes((previous) => ({ ...previous, [vars.invoiceId]: '' }));
       if (vars.action === 'DISPUTE') {
-        setShowDisputeMemo(true);
+        setMemoId(vars.invoiceId);
       }
       await invalidateAll();
       const label =
         vars.action === 'APPROVE'
-          ? 'approved for payment release'
+          ? tr('approved for payment release')
           : vars.action === 'HOLD'
-            ? 'placed on compliance hold'
-            : 'flagged & vendor dispute memo generated';
-      notifyToast(`Invoice ${res.invoiceNumber} ${label}.`);
+            ? tr('placed on compliance hold')
+            : tr('flagged & vendor dispute memo generated');
+      notifyToast(tr('Invoice {0} {1}.', res.invoiceNumber, label));
     },
   });
 
   function exportCsv() {
     if (!items.length) return;
     const headers = [
-      'Invoice Number',
-      'Invoice Date',
-      'Supplier',
-      'Supplier Tax ID',
-      'PO Number',
-      'GRN Count',
-      'PO Total (IDR)',
-      'Invoiced Total (IDR)',
-      'Fair Payable (IDR)',
-      'Prevented Overbilling (IDR)',
-      'Match Status',
-      'Risk Score',
-      'Severity',
-      'Recommended Action',
-      'Finance Decision',
-      'Anomaly Codes',
+      tr('Invoice Number'),
+      tr('Invoice Date'),
+      tr('Supplier'),
+      tr('Supplier Tax ID'),
+      tr('PO Number'),
+      tr('GRN Count'),
+      tr('PO Total (IDR)'),
+      tr('Invoiced Total (IDR)'),
+      tr('Fair Payable (IDR)'),
+      tr('Potential Overbilling (IDR)'),
+      tr('Match Status'),
+      tr('Risk Score'),
+      tr('Severity'),
+      tr('Recommended Action'),
+      tr('Finance Decision'),
+      tr('Anomaly Codes'),
     ];
     const escapeCell = (val: unknown) => {
       const raw = String(val ?? '');
@@ -379,15 +399,15 @@ export default function ThreeWayMatchAuditPage() {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    notifyToast('Exported 3-way match audit report (CSV).');
+    notifyToast(tr('Exported 3-way match audit report (CSV).'));
   }
 
   async function copyDisputeMemo(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      notifyToast('Vendor dispute memo copied to clipboard.');
+      notifyToast(tr('Vendor dispute memo copied to clipboard.'));
     } catch {
-      notifyToast('Dispute memo ready below for manual copy.');
+      notifyToast(tr('Dispute memo ready below for manual copy.'));
     }
   }
 
@@ -419,6 +439,7 @@ export default function ThreeWayMatchAuditPage() {
     ...(batchPollError ? [new Error(batchPollError)] : []),
   ].filter(Boolean) as Error[];
 
+  const narrative = selected ? auditCopy(selected, lang) : null;
   const selectedOverbill = selected?.audit?.preventedOverbillingCents ?? 0;
 
   return (
@@ -439,16 +460,22 @@ export default function ThreeWayMatchAuditPage() {
         onClose={() => setOcrOpen(false)}
         onSaved={async (invoiceId, invoiceNumber) => {
           await invalidateAll();
+          setFilter('ALL');
+          setSearch('');
           setSelectedInvoiceId(invoiceId);
-          setShowDisputeMemo(false);
-          notifyToast(`Extracted invoice ${invoiceNumber} saved & audited.`);
+          setMemoId('');
+          notifyToast(
+            tr('Extracted invoice {0} saved & audited.', invoiceNumber),
+          );
         }}
       />
 
       <PageHeader
-        eyebrow="Finance & Governance · AP Ledger Control"
-        title="AI 3-Way Match & Anomaly Audit"
-        description="Reconcile Purchase Orders, Goods Receipts (GRNs), and Supplier Invoices across line quantities, unit pricing tolerances, duplicate billing, split-PO limits, and vendor compliance."
+        eyebrow={tr('Accounts payable')}
+        title={tr('3-Way Match Audit')}
+        description={tr(
+          'Compare orders, receipts and invoices before releasing payment.',
+        )}
         action={
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             <button
@@ -458,7 +485,7 @@ export default function ThreeWayMatchAuditPage() {
               className="pf-btn"
             >
               <DownloadIcon size={14} />
-              <span>Export CSV</span>
+              <span>{tr('Export CSV')}</span>
             </button>
             <button
               type="button"
@@ -467,7 +494,7 @@ export default function ThreeWayMatchAuditPage() {
               className="pf-btn"
             >
               <PrinterIcon size={14} />
-              <span>Print report</span>
+              <span>{tr('Print report')}</span>
             </button>
             {canRun ? (
               <>
@@ -477,7 +504,7 @@ export default function ThreeWayMatchAuditPage() {
                   className="pf-btn"
                 >
                   <UploadIcon size={14} />
-                  <span>Upload Invoice (AI OCR)</span>
+                  <span>{tr('Upload Invoice (AI OCR)')}</span>
                 </button>
                 <button
                   type="button"
@@ -487,7 +514,7 @@ export default function ThreeWayMatchAuditPage() {
                 >
                   <LayersMatchIcon size={14} />
                   <span>
-                    {batchActive ? 'Auditing queue…' : 'Run AI Audit'}
+                    {batchActive ? tr('Auditing queue…') : tr('Run AI Audit')}
                   </span>
                 </button>
               </>
@@ -507,12 +534,19 @@ export default function ThreeWayMatchAuditPage() {
               <StatusBadge value={batchJob.status} />
               <span className="font-semibold text-ink">
                 {batchJob.status === 'completed'
-                  ? `Batch audit finished (${batchJob.processedCount} invoices)`
+                  ? tr(
+                      'Batch audit finished ({0} invoices)',
+                      batchJob.processedCount,
+                    )
                   : batchJob.status === 'failed'
-                    ? 'Batch audit failed'
+                    ? tr('Batch audit failed')
                     : batchJob.totalCount > 0
-                      ? `Auditing ${batchJob.processedCount} of ${batchJob.totalCount} invoices…`
-                      : 'Queued batch audit…'}
+                      ? tr(
+                          'Auditing {0} of {1} invoices…',
+                          batchJob.processedCount,
+                          batchJob.totalCount,
+                        )
+                      : tr('Queued batch audit…')}
               </span>
             </div>
             <span className="pf-num text-sm font-semibold text-accent">
@@ -534,43 +568,50 @@ export default function ThreeWayMatchAuditPage() {
       {/* 4-Cell Financial Metric Ledger Strip */}
       <section className="pf-metric-strip pf-metric-strip-4 mb-5">
         <div className="pf-metric-cell">
-          <div className="pf-metric-label">Total audited spend</div>
+          <Ribbons compact />
+          <div className="pf-metric-label">{tr('Total audited spend')}</div>
           <div className="pf-metric-value">
             {formatCurrency(kpis.totalAuditedSpendCents)}
           </div>
           <div className="pf-metric-note">
-            Across {kpis.auditedInvoiceCount} supplier invoices
+            {tr('Across')} {kpis.auditedInvoiceCount} {tr('supplier invoices')}
           </div>
         </div>
 
         <div className="pf-metric-cell">
-          <div className="pf-metric-label">3-Way match rate</div>
-          <div className="pf-metric-value">{kpis.matchRatePct}%</div>
+          <div className="pf-metric-label">{tr('3-Way match rate')}</div>
+          <div className="pf-metric-value">
+            {Number(kpis.matchRatePct).toLocaleString(
+              lang === 'id' ? 'id-ID' : 'en-US',
+            )}
+            %
+          </div>
           <div className="pf-metric-note">
-            {kpis.matchedCount} of {kpis.auditedInvoiceCount} verified clean
+            {kpis.matchedCount} {tr('of')} {kpis.auditedInvoiceCount}{' '}
+            {tr('verified clean')}
           </div>
         </div>
 
         <div className="pf-metric-cell">
-          <div className="pf-metric-label">Flagged anomalies</div>
+          <div className="pf-metric-label">{tr('Flagged anomalies')}</div>
           <div className="pf-metric-value text-danger">
             {kpis.flaggedAnomalyCount}
           </div>
           <div className="pf-metric-note">
-            {kpis.totalAnomalyFlags} risk flags · {kpis.highCriticalCount}{' '}
-            High/Critical
+            {kpis.totalAnomalyFlags} {tr('risk flags ·')}{' '}
+            {kpis.highCriticalCount} {tr('High/Critical')}
           </div>
         </div>
 
         <div className="pf-metric-cell pf-metric-cell-accent">
           <div className="pf-metric-label text-accent-deep">
-            Prevented overbilling
+            {tr('Potential overbilling')}
           </div>
           <div className="pf-metric-value text-accent-deep">
             {formatCurrency(kpis.preventedOverbillingCents)}
           </div>
           <div className="pf-metric-note text-ink-secondary">
-            Blocked price, qty &amp; duplicate leakage
+            {tr('Estimated across audited invoices')}
           </div>
         </div>
       </section>
@@ -592,34 +633,38 @@ export default function ThreeWayMatchAuditPage() {
       ) : !items.length ? (
         <div className="pf-panel p-6">
           <EmptyNotice>
-            No supplier invoices exist in this workspace yet. Submit an invoice
-            from{' '}
+            {tr(
+              'No supplier invoices exist in this workspace yet. Submit an invoice from',
+            )}{' '}
             <Link href="/invoices" className="pf-link underline">
-              Invoices
+              {tr('Invoices')}
             </Link>{' '}
-            to run automated 3-way matching.
+            {tr('to run automated 3-way matching.')}
           </EmptyNotice>
         </div>
       ) : (
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_336px]">
-          {/* Left Column: Invoice Audit Queue + 3-Way Reconciliation Tape & Matrix + Audit Trail */}
+          {/* Left Column: Invoice Audit Queue + Document comparison & Matrix + Audit Trail */}
           <div className="min-w-0 space-y-5">
             <section className="pf-panel overflow-hidden">
               <div className="flex flex-col gap-3 border-b border-line-subtle px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between print:hidden">
                 <div
-                  className="inline-flex flex-wrap items-center gap-1 rounded-md border border-line bg-muted p-1"
+                  className="pf-audit-tabs inline-flex flex-wrap items-center gap-1 rounded-md border border-line bg-subtle p-1"
                   role="tablist"
-                  aria-label="Filter 3-way match results"
+                  aria-label={tr('Filter 3-way match results')}
                 >
                   {(
                     [
-                      ['ALL', `All (${items.length})`],
-                      ['ANOMALIES', `Exceptions (${kpis.flaggedAnomalyCount})`],
+                      ['ALL', tr('All ({0})', items.length)],
+                      [
+                        'ANOMALIES',
+                        tr('Exceptions ({0})', kpis.flaggedAnomalyCount),
+                      ],
                       [
                         'HIGH_CRITICAL',
-                        `High / Critical (${kpis.highCriticalCount})`,
+                        tr('High risk ({0})', kpis.highCriticalCount),
                       ],
-                      ['MATCHED', `Matched (${kpis.matchedCount})`],
+                      ['MATCHED', tr('Matched ({0})', kpis.matchedCount)],
                     ] as Array<[FilterTab, string]>
                   ).map(([key, label]) => (
                     <button
@@ -639,7 +684,7 @@ export default function ThreeWayMatchAuditPage() {
                   ))}
                 </div>
 
-                <label className="relative w-full sm:w-[220px]">
+                <label className="relative w-full sm:w-[185px]">
                   <SearchIcon
                     size={14}
                     className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-tertiary"
@@ -648,8 +693,8 @@ export default function ThreeWayMatchAuditPage() {
                     className="pf-input pl-8 text-sm"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Filter invoice, PO, vendor…"
-                    aria-label="Filter audited invoices"
+                    placeholder={tr('Filter invoice, PO, vendor…')}
+                    aria-label={tr('Filter audited invoices')}
                   />
                 </label>
               </div>
@@ -657,28 +702,31 @@ export default function ThreeWayMatchAuditPage() {
               {!filteredItems.length ? (
                 <div className="p-5">
                   <EmptyNotice>
-                    No audited invoices match the selected filter.
+                    {tr('No audited invoices match the selected filter.')}
                   </EmptyNotice>
                 </div>
               ) : (
-                <Table flat>
+                <Table flat className="pf-records pf-records-three-way-match">
                   <thead>
                     <tr>
-                      <Th>Invoice / PO</Th>
-                      <Th>Supplier</Th>
-                      <Th className="text-right">Billed / Δ Overbill</Th>
-                      <Th className="text-right">Match / Risk</Th>
+                      <Th>{tr('Invoice / PO')}</Th>
+                      <Th>{tr('Supplier')}</Th>
+                      <Th className="text-right">
+                        {tr('Billed / difference')}
+                      </Th>
+                      <Th className="text-right">{tr('Match / risk')}</Th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredItems.map((row) => {
                       const isSelected = row.invoiceId === activeId;
                       const risk = row.audit.riskScore as number;
-                      const overbill =
-                        row.audit.preventedOverbillingCents as number;
+                      const overbill = row.audit
+                        .preventedOverbillingCents as number;
                       const selectRow = () => {
                         setSelectedInvoiceId(row.invoiceId);
-                        setShowDisputeMemo(false);
+                        focusRecord('invoice-comparison');
+                        setMemoId('');
                       };
                       return (
                         <tr
@@ -696,26 +744,29 @@ export default function ThreeWayMatchAuditPage() {
                             isSelected ? 'is-selected' : ''
                           }`}
                         >
-                          <Td>
+                          <Td label={tr('Invoice')}>
                             <div className="pf-mono whitespace-nowrap text-sm font-semibold text-ink">
                               {row.invoiceNumber}
                             </div>
                             <div className="pf-mono mt-0.5 whitespace-nowrap text-xs text-ink-tertiary">
                               {row.purchaseOrder.number} ·{' '}
-                              {row.goodsReceipts?.length ?? 0} GRN
+                              {row.goodsReceipts?.length ?? 0} {tr('GRN')}
                             </div>
                           </Td>
-                          <Td>
+                          <Td label={tr('Supplier')}>
                             <div className="text-sm font-medium text-ink">
                               {row.vendor.displayName}
                             </div>
                             <div className="mt-0.5 text-xs text-ink-tertiary">
                               {row.vendor.taxId
-                                ? 'Tax ID verified'
-                                : 'Tax ID unverified'}
+                                ? tr('Tax ID verified')
+                                : tr('Tax ID unverified')}
                             </div>
                           </Td>
-                          <Td className="pf-num whitespace-nowrap text-right">
+                          <Td
+                            label={tr('Billed')}
+                            className="pf-num whitespace-nowrap text-right"
+                          >
                             <div className="text-sm font-medium text-ink">
                               {formatCurrency(row.totalCents)}
                             </div>
@@ -727,11 +778,14 @@ export default function ThreeWayMatchAuditPage() {
                               }`}
                             >
                               {overbill > 0
-                                ? `+${formatCurrency(overbill)} overbill`
-                                : 'Rp 0 variance'}
+                                ? tr('+{0} overbill', formatCurrency(overbill))
+                                : tr('Rp 0 variance')}
                             </div>
                           </Td>
-                          <Td className="whitespace-nowrap text-right">
+                          <Td
+                            label={tr('Match & risk')}
+                            className="whitespace-nowrap text-right"
+                          >
                             <div className="inline-flex flex-col items-end gap-1">
                               <StatusBadge value={row.audit.matchStatus} />
                               <span
@@ -743,7 +797,7 @@ export default function ThreeWayMatchAuditPage() {
                                       : 'text-ink-tertiary'
                                 }`}
                               >
-                                Risk {risk}/100
+                                {tr('Risk')} {risk}/100
                               </span>
                             </div>
                           </Td>
@@ -757,11 +811,15 @@ export default function ThreeWayMatchAuditPage() {
 
             {/* Signature Element: 3-Way Reconciliation Tape + Line Matrix */}
             {selected ? (
-              <section className="pf-panel overflow-hidden">
+              <section
+                tabIndex={-1}
+                id="invoice-comparison"
+                className="pf-panel pf-record-detail overflow-hidden"
+              >
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line-subtle px-5 py-4">
                   <div className="min-w-0">
                     <div className="pf-eyebrow">
-                      3-Way Reconciliation Tape
+                      {tr('3-Way Reconciliation Tape')}
                     </div>
                     <h2 className="pf-mono mt-0.5 break-all text-md font-semibold tracking-[-0.015em] text-ink">
                       {selected.purchaseOrder.number} →{' '}
@@ -769,14 +827,15 @@ export default function ThreeWayMatchAuditPage() {
                         ? selected.goodsReceipts
                             .map((g: any) => g.receiptNumber)
                             .join(', ')
-                        : 'No GRN'}{' '}
+                        : tr('No GRN')}{' '}
                       → {selected.invoiceNumber}
                     </h2>
                     <p className="pf-num mt-1 text-xs text-ink-tertiary">
-                      Tolerance thresholds: &gt;
-                      {selected.audit.priceToleranceWarnPct}% price warning ·
-                      &gt;{selected.audit.priceToleranceCritPct}% critical
-                      variance
+                      {tr('Tolerance thresholds: >')}
+                      {selected.audit.priceToleranceWarnPct}
+                      {tr('% price warning · >')}
+                      {selected.audit.priceToleranceCritPct}
+                      {tr('% critical variance')}
                     </p>
                   </div>
 
@@ -786,7 +845,7 @@ export default function ThreeWayMatchAuditPage() {
                       href={`/orders/${selected.purchaseOrder.id}`}
                       className="pf-btn pf-btn-sm shrink-0 print:hidden"
                     >
-                      <span>View PO</span>
+                      <span>{tr('View PO')}</span>
                       <ChevronRightIcon size={13} />
                     </Link>
                   </div>
@@ -796,7 +855,9 @@ export default function ThreeWayMatchAuditPage() {
                 <div className="pf-reconcile-tape">
                   <div className="pf-reconcile-step">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="pf-label">01 · Purchase Order</span>
+                      <span className="pf-label">
+                        {tr('01 · Purchase Order')}
+                      </span>
                       <StatusBadge value={selected.purchaseOrder.status} />
                     </div>
                     <div className="pf-mono mt-2 text-sm font-semibold text-ink">
@@ -806,16 +867,19 @@ export default function ThreeWayMatchAuditPage() {
                       {formatCurrency(selected.purchaseOrder.totalCents)}
                     </div>
                     <div className="mt-1 text-xs text-ink-tertiary">
-                      Approver:{' '}
-                      {selected.purchaseOrder.approvedBy?.name ?? 'Unrecorded'}
+                      {tr('Approver:')}{' '}
+                      {selected.purchaseOrder.approvedBy?.name ??
+                        tr('Unrecorded')}
                     </div>
                   </div>
 
                   <div className="pf-reconcile-step">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="pf-label">02 · Goods Receipt</span>
+                      <span className="pf-label">
+                        {tr('02 · Goods Receipt')}
+                      </span>
                       <span className="pf-mono rounded-sm border border-line bg-surface px-1.5 py-0.5 text-xs font-medium text-ink-secondary">
-                        {selected.goodsReceipts?.length ?? 0} GRN
+                        {selected.goodsReceipts?.length ?? 0} {tr('GRN')}
                       </span>
                     </div>
                     <div className="pf-mono mt-2 truncate text-sm font-semibold text-ink">
@@ -823,24 +887,26 @@ export default function ThreeWayMatchAuditPage() {
                         ? selected.goodsReceipts
                             .map((g: any) => g.receiptNumber)
                             .join(', ')
-                        : 'Pending delivery receipt'}
+                        : tr('Pending delivery receipt')}
                     </div>
                     <div className="pf-num mt-0.5 text-base font-semibold text-ink">
                       {(selected.audit.lineMatrix ?? []).reduce(
                         (s: number, l: any) => s + Number(l.receivedQty),
                         0,
                       )}{' '}
-                      units verified
+                      {tr('units verified')}
                     </div>
                     <div className="pf-num mt-1 text-xs text-ink-tertiary">
-                      Fair payable:{' '}
+                      {tr('Fair payable:')}{' '}
                       {formatCurrency(selected.audit.fairPayableTotalCents)}
                     </div>
                   </div>
 
                   <div className="pf-reconcile-step">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="pf-label">03 · Vendor Invoice</span>
+                      <span className="pf-label">
+                        {tr('03 · Vendor Invoice')}
+                      </span>
                       <StatusBadge value={selected.audit.matchStatus} />
                     </div>
                     <div className="pf-mono mt-2 text-sm font-semibold text-ink">
@@ -850,49 +916,57 @@ export default function ThreeWayMatchAuditPage() {
                       {formatCurrency(selected.totalCents)}
                     </div>
                     <div className="pf-num mt-1 text-xs text-ink-tertiary">
-                      {formatDate(selected.invoiceDate)} · Tax{' '}
+                      {formatDate(selected.invoiceDate, lang)} {tr('· Tax')}{' '}
                       {formatCurrency(selected.taxCents)}
                     </div>
                   </div>
 
                   <div
                     className={`pf-reconcile-step ${
-                      selectedOverbill > 0
+                      selected.audit.matchStatus !== 'MATCHED'
                         ? 'pf-reconcile-step-delta'
                         : 'pf-reconcile-step-clean'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="pf-label">04 · Net Variance</span>
+                      <span className="pf-label">
+                        {tr('04 · Net Variance')}
+                      </span>
                       <StatusBadge value={selected.audit.severity} />
                     </div>
                     <div
                       className={`pf-num mt-2 text-base font-semibold ${
-                        selectedOverbill > 0 ? 'text-danger' : 'text-success'
+                        selectedOverbill > 0 ? 'text-danger' : 'text-ink'
                       }`}
                     >
                       {selectedOverbill > 0
                         ? `+${formatCurrency(selectedOverbill)}`
-                        : 'Rp 0 variance'}
+                        : tr('Rp 0 variance')}
                     </div>
                     <div className="mt-1 text-xs text-ink-secondary">
-                      {selectedOverbill > 0
-                        ? 'Held prior to disbursement'
-                        : 'Cleared for payment release'}
+                      {selected.invoiceStatus === 'APPROVED'
+                        ? tr('Approved for payment')
+                        : selected.audit.decisionAction === 'HELD_FOR_REVIEW'
+                          ? tr('On hold')
+                          : selected.audit.decisionAction === 'DISPUTED'
+                            ? tr('Disputed')
+                            : selected.audit.matchStatus === 'MATCHED'
+                              ? tr('Matched')
+                              : tr('Review needed')}
                     </div>
                   </div>
                 </div>
 
                 {/* Line-Item 3-Way Matrix Table */}
-                <Table flat>
+                <Table flat className="pf-records pf-records-lines pf-matrix">
                   <thead>
                     <tr>
-                      <Th>Line item</Th>
-                      <Th className="text-right">PO / GRN / Inv</Th>
-                      <Th className="text-right">PO price</Th>
-                      <Th className="text-right">Inv price (Δ%)</Th>
-                      <Th className="text-right">Overbill Δ</Th>
-                      <Th>Check</Th>
+                      <Th>{tr('Line item')}</Th>
+                      <Th className="text-right">{tr('PO / GRN / Inv')}</Th>
+                      <Th className="text-right">{tr('PO price')}</Th>
+                      <Th className="text-right">{tr('Inv price (Δ%)')}</Th>
+                      <Th className="text-right">{tr('Overbill Δ')}</Th>
+                      <Th>{tr('Check')}</Th>
                     </tr>
                   </thead>
                   <tbody>
@@ -907,18 +981,22 @@ export default function ThreeWayMatchAuditPage() {
                           selected.audit.priceToleranceWarnPct;
                       return (
                         <tr key={line.invoiceItemId}>
-                          <Td>
+                          <Td label={tr('Line item')}>
                             <div className="text-sm font-semibold text-ink">
                               {line.description}
                             </div>
                             <div className="mt-0.5 text-xs text-ink-tertiary">
-                              Unit: {line.unit}
+                              {tr('Unit:')} {line.unit}
                               {line.previouslyInvoicedQty > 0
-                                ? ` · Prior billed: ${line.previouslyInvoicedQty}`
+                                ? tr(
+                                    ' · Prior billed: {0}',
+                                    line.previouslyInvoicedQty,
+                                  )
                                 : ''}
                             </div>
                           </Td>
                           <Td
+                            label={tr('PO / GRN / Inv')}
                             className={`pf-num whitespace-nowrap text-right text-sm ${
                               qtyMismatch
                                 ? 'bg-danger-soft font-semibold text-danger'
@@ -939,10 +1017,14 @@ export default function ThreeWayMatchAuditPage() {
                               </span>
                             ) : null}
                           </Td>
-                          <Td className="pf-num whitespace-nowrap text-right text-sm text-ink-secondary">
+                          <Td
+                            label={tr('PO price')}
+                            className="pf-num whitespace-nowrap text-right text-sm text-ink-secondary"
+                          >
                             {formatCurrency(line.poUnitPriceCents)}
                           </Td>
                           <Td
+                            label={tr('Inv price (Δ%)')}
                             className={`pf-num whitespace-nowrap text-right text-sm font-semibold ${
                               priceCrit
                                 ? 'bg-danger-soft text-danger'
@@ -960,6 +1042,7 @@ export default function ThreeWayMatchAuditPage() {
                             ) : null}
                           </Td>
                           <Td
+                            label={tr('Overbill Δ')}
                             className={`pf-num whitespace-nowrap text-right text-sm font-semibold ${
                               line.overbillingCents > 0
                                 ? 'text-danger'
@@ -970,7 +1053,7 @@ export default function ThreeWayMatchAuditPage() {
                               ? `+${formatCurrency(line.overbillingCents)}`
                               : 'Rp 0'}
                           </Td>
-                          <Td>
+                          <Td label={tr('Check')}>
                             <StatusBadge value={line.lineStatus} />
                           </Td>
                         </tr>
@@ -997,9 +1080,9 @@ export default function ThreeWayMatchAuditPage() {
               <section className="pf-panel p-5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h3 className="pf-card-title">Audit trail</h3>
+                    <h3 className="pf-card-title">{tr('Audit trail')}</h3>
                     <p className="pf-card-subtitle">
-                      Chronological ledger entries for{' '}
+                      {tr('Chronological ledger entries for')}{' '}
                       <span className="pf-mono">{selected.invoiceNumber}</span>
                     </p>
                   </div>
@@ -1008,7 +1091,9 @@ export default function ThreeWayMatchAuditPage() {
 
                 {!detail.data?.auditTrail?.length ? (
                   <p className="mt-3 text-sm text-ink-tertiary">
-                    No ledger mutations recorded for this document pair yet.
+                    {tr(
+                      'No ledger mutations recorded for this document pair yet.',
+                    )}
                   </p>
                 ) : (
                   <div className="mt-3 divide-y divide-line-subtle border-t border-line-subtle">
@@ -1019,16 +1104,16 @@ export default function ThreeWayMatchAuditPage() {
                       >
                         <div className="min-w-0">
                           <span className="pf-mono text-xs font-semibold text-ink">
-                            {entry.action}
+                            {tr(entry.action)}
                           </span>
                           <span className="ml-2 text-xs text-ink-secondary">
                             {entry.actor
-                              ? `${entry.actor.name} (${entry.actor.role})`
-                              : 'Automated check'}
+                              ? `${entry.actor.name} (${tr(entry.actor.role)})`
+                              : tr('Automated check')}
                           </span>
                         </div>
                         <span className="pf-num shrink-0 whitespace-nowrap text-xs text-ink-tertiary">
-                          {formatDateTime(entry.createdAt)}
+                          {formatDateTime(entry.createdAt, lang)}
                         </span>
                       </div>
                     ))}
@@ -1060,7 +1145,7 @@ export default function ThreeWayMatchAuditPage() {
                     >
                       <RefreshCwIcon size={13} />
                       <span>
-                        {runSingle.isPending ? 'Checking…' : 'Re-audit'}
+                        {runSingle.isPending ? tr('Checking…') : tr('Re-audit')}
                       </span>
                     </button>
                   ) : null}
@@ -1076,13 +1161,15 @@ export default function ThreeWayMatchAuditPage() {
 
                   <div className="grid grid-cols-2 gap-3 bg-subtle px-5 py-3.5">
                     <div>
-                      <div className="pf-label">Recommendation</div>
+                      <div className="pf-label">{tr('Recommendation')}</div>
                       <div className="mt-1.5">
                         <StatusBadge value={selected.audit.recommendedAction} />
                       </div>
                     </div>
                     <div>
-                      <div className="pf-label">Overbilling exposure</div>
+                      <div className="pf-label">
+                        {tr('Overbilling exposure')}
+                      </div>
                       <div className="pf-num mt-1.5 text-base font-semibold text-ink">
                         {formatCurrency(
                           selected.audit.preventedOverbillingCents,
@@ -1094,18 +1181,21 @@ export default function ThreeWayMatchAuditPage() {
                   {/* Audit Summary */}
                   <div
                     className="px-5 py-4"
-                    title={`Evaluated by ${selected.audit.aiSource || activeAiEngine}`}
+                    title={tr(
+                      'Evaluated by {0}',
+                      selected.audit.aiSource || activeAiEngine,
+                    )}
                   >
-                    <div className="pf-label">Audit summary</div>
+                    <div className="pf-label">{tr('Audit summary')}</div>
                     <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                      {selected.audit.aiSummary}
+                      {narrative?.aiSummary}
                     </p>
                     <details className="mt-3 border-t border-line-subtle pt-2.5">
                       <summary className="cursor-pointer text-xs font-medium text-ink hover:text-accent">
-                        Root-cause &amp; compliance breakdown
+                        {tr('Root-cause & compliance breakdown')}
                       </summary>
                       <pre className="mt-2 whitespace-pre-wrap font-sans text-xs leading-relaxed text-ink-secondary">
-                        {selected.audit.aiRootCause}
+                        {narrative?.aiRootCause}
                       </pre>
                     </details>
                   </div>
@@ -1114,20 +1204,21 @@ export default function ThreeWayMatchAuditPage() {
                   <div className="px-5 py-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="pf-label">
-                        Anomaly flags ({selected.audit.anomalies?.length ?? 0})
+                        {tr('Anomaly flags (')}
+                        {selected.audit.anomalies?.length ?? 0})
                       </span>
                       <span className="text-xs text-ink-tertiary">
                         {selected.vendor.bankAccountVerified === false
-                          ? 'Bank unverified'
-                          : 'Bank verified'}
+                          ? tr('Bank unverified')
+                          : tr('Bank verified')}
                       </span>
                     </div>
 
                     {!selected.audit.anomalies?.length ? (
                       <div className="mt-2.5 rounded-sm border border-success-border bg-success-soft p-3 text-xs text-success">
-                        Zero anomalies detected across quantity, unit price,
-                        tax, duplicate billing, split-PO, and vendor compliance
-                        rules.
+                        {tr(
+                          'Zero anomalies detected across quantity, unit price, tax, duplicate billing, split-PO, and vendor compliance rules.',
+                        )}
                       </div>
                     ) : (
                       <div className="mt-2.5 divide-y divide-line-subtle">
@@ -1141,14 +1232,14 @@ export default function ThreeWayMatchAuditPage() {
                                 <StatusBadge value={flag.severity} />
                               </div>
                               <div className="mt-1 text-sm font-semibold text-ink">
-                                {flag.title}
+                                {flagText(flag, lang).title}
                               </div>
                               <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-                                {flag.detail}
+                                {flagText(flag, lang).detail}
                               </p>
                               {flag.financialImpactCents > 0 ? (
                                 <div className="pf-num mt-1.5 text-xs font-semibold text-danger">
-                                  Disputed exposure:{' '}
+                                  {tr('Disputed exposure:')}{' '}
                                   {formatCurrency(flag.financialImpactCents)}
                                 </div>
                               ) : null}
@@ -1159,10 +1250,81 @@ export default function ThreeWayMatchAuditPage() {
                     )}
                   </div>
 
+                  {canDecide && (
+                    <dialog
+                      ref={confirmation}
+                      key={selected.invoiceId}
+                      className="pf-modal-panel pf-decision"
+                      aria-labelledby="decision-confirm-title"
+                    >
+                      <form method="dialog">
+                        <div className="pf-eyebrow">
+                          {tr('Finance approval')}
+                        </div>
+                        <h2
+                          id="decision-confirm-title"
+                          className="text-xl font-semibold tracking-tight"
+                        >
+                          {pendingDecision === 'APPROVE'
+                            ? tr('Approve for payment?')
+                            : pendingDecision === 'HOLD'
+                              ? tr('Hold this invoice?')
+                              : tr('Flag this invoice for dispute?')}
+                        </h2>
+                        <div className="my-5 rounded-lg bg-subtle p-4">
+                          <div className="text-sm text-ink-tertiary">
+                            {selected.invoiceNumber} ·{' '}
+                            {selected.vendor.displayName}
+                          </div>
+                          <div className="mt-1 text-2xl font-semibold tracking-tight">
+                            {formatCurrency(selected.totalCents)}
+                          </div>
+                          {selectedOverbill > 0 && (
+                            <div className="mt-2 text-sm text-danger">
+                              {tr('Estimated difference ·')}{' '}
+                              {formatCurrency(selectedOverbill)}
+                            </div>
+                          )}
+                        </div>
+                        <p className="text-sm text-ink-secondary">
+                          {pendingDecision === 'DISPUTE'
+                            ? tr(
+                                'A dispute note will be drafted for your review. ',
+                              )
+                            : ''}
+                          {tr('This decision will appear in the audit trail.')}
+                        </p>
+                        <div className="mt-6 flex flex-wrap justify-end gap-2">
+                          <button className="pf-btn">{tr('Cancel')}</button>
+                          <button
+                            type="button"
+                            className="pf-btn pf-btn-primary"
+                            disabled={executeDecision.isPending}
+                            onClick={() => {
+                              confirmation.current?.close();
+                              executeDecision.mutate({
+                                invoiceId: selected.invoiceId,
+                                action: pendingDecision,
+                                note: decisionNote,
+                              });
+                            }}
+                          >
+                            {pendingDecision === 'APPROVE'
+                              ? tr('Confirm approval')
+                              : pendingDecision === 'HOLD'
+                                ? tr('Confirm hold')
+                                : tr('Confirm dispute')}
+                          </button>
+                        </div>
+                      </form>
+                    </dialog>
+                  )}
                   {/* Finance Control Decisions */}
                   <div className="px-5 py-4 print:hidden">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="pf-label">Finance control decision</span>
+                      <span className="pf-label">
+                        {tr('Finance control decision')}
+                      </span>
                       {selected.audit.decisionAction ? (
                         <StatusBadge value={selected.audit.decisionAction} />
                       ) : null}
@@ -1171,12 +1333,18 @@ export default function ThreeWayMatchAuditPage() {
                     {canDecide ? (
                       <>
                         <label className="pf-field mt-2.5">
-                          <span className="sr-only">Audit decision note</span>
+                          <span className="sr-only">
+                            {tr('Audit decision note')}
+                          </span>
                           <textarea
                             className="pf-input min-h-[68px] resize-y text-sm"
                             value={decisionNote}
-                            onChange={(e) => setDecisionNote(e.target.value)}
-                            placeholder="Optional audit note or override justification…"
+                            onChange={(e) =>
+                              setNotes({ ...notes, [activeId]: e.target.value })
+                            }
+                            placeholder={tr(
+                              'Optional audit note or override justification…',
+                            )}
                           />
                         </label>
                         <div className="mt-2.5 grid grid-cols-2 gap-2">
@@ -1186,13 +1354,7 @@ export default function ThreeWayMatchAuditPage() {
                               executeDecision.isPending ||
                               selected.invoiceStatus === 'APPROVED'
                             }
-                            onClick={() =>
-                              executeDecision.mutate({
-                                invoiceId: selected.invoiceId,
-                                action: 'APPROVE',
-                                note: decisionNote,
-                              })
-                            }
+                            onClick={() => askDecision('APPROVE')}
                             className={`pf-btn w-full ${
                               selected.audit.recommendedAction === 'APPROVE'
                                 ? 'pf-btn-primary'
@@ -1200,7 +1362,7 @@ export default function ThreeWayMatchAuditPage() {
                             }`}
                           >
                             <CheckIcon size={14} />
-                            <span>Approve</span>
+                            <span>{tr('Approve')}</span>
                           </button>
 
                           <button
@@ -1209,17 +1371,11 @@ export default function ThreeWayMatchAuditPage() {
                               executeDecision.isPending ||
                               selected.invoiceStatus === 'APPROVED'
                             }
-                            onClick={() =>
-                              executeDecision.mutate({
-                                invoiceId: selected.invoiceId,
-                                action: 'HOLD',
-                                note: decisionNote,
-                              })
-                            }
+                            onClick={() => askDecision('HOLD')}
                             className="pf-btn w-full"
                           >
                             <ClockIcon size={14} />
-                            <span>Hold</span>
+                            <span>{tr('Hold')}</span>
                           </button>
                         </div>
 
@@ -1229,13 +1385,7 @@ export default function ThreeWayMatchAuditPage() {
                             executeDecision.isPending ||
                             selected.invoiceStatus === 'APPROVED'
                           }
-                          onClick={() =>
-                            executeDecision.mutate({
-                              invoiceId: selected.invoiceId,
-                              action: 'DISPUTE',
-                              note: decisionNote,
-                            })
-                          }
+                          onClick={() => askDecision('DISPUTE')}
                           className={`pf-btn mt-2 w-full ${
                             selected.audit.recommendedAction ===
                             'DISPUTE_VENDOR'
@@ -1244,17 +1394,22 @@ export default function ThreeWayMatchAuditPage() {
                           }`}
                         >
                           <AlertTriangleIcon size={14} />
-                          <span>Flag &amp; Generate Dispute Note</span>
+                          <span>{tr('Flag & Generate Dispute Note')}</span>
                         </button>
                       </>
                     ) : (
                       <div className="mt-2.5 rounded-sm border border-line bg-subtle p-3 text-xs text-ink-secondary">
-                        Viewing as{' '}
+                        {tr('Viewing as')}{' '}
                         <strong className="text-ink">
-                          {ROLE_LABELS[(user?.role as AppRole) ?? 'PROCUREMENT']}
+                          {tr(
+                            ROLE_LABELS[
+                              (user?.role as AppRole) ?? 'PROCUREMENT'
+                            ],
+                          )}
                         </strong>
-                        . Payment approval, hold, and formal dispute execution
-                        are restricted to Finance and Administrator roles.
+                        {tr(
+                          '. Payment approval, hold, and formal dispute execution are restricted to Finance and Administrator roles.',
+                        )}
                       </div>
                     )}
 
@@ -1262,33 +1417,35 @@ export default function ThreeWayMatchAuditPage() {
                     <div className="mt-3">
                       <button
                         type="button"
-                        onClick={() => setShowDisputeMemo((v) => !v)}
+                        onClick={() =>
+                          setMemoId(showDisputeMemo ? '' : activeId)
+                        }
                         className="pf-link text-xs"
                       >
                         {showDisputeMemo
-                          ? 'Hide draft vendor dispute memo'
-                          : 'Preview draft vendor dispute memo'}
+                          ? tr('Hide draft vendor dispute memo')
+                          : tr('Preview draft vendor dispute memo')}
                       </button>
 
                       {showDisputeMemo ? (
                         <div className="mt-2 border-t border-line-subtle pt-3">
                           <div className="flex items-center justify-between gap-2 pb-2">
                             <span className="pf-label">
-                              Draft vendor dispute notice
+                              {tr('Draft vendor dispute notice')}
                             </span>
                             <button
                               type="button"
                               onClick={() =>
-                                copyDisputeMemo(selected.audit.aiDisputeDraft)
+                                copyDisputeMemo(narrative?.aiDisputeDraft ?? '')
                               }
                               className="pf-btn pf-btn-sm"
                             >
                               <CopyIcon size={12} />
-                              <span>Copy</span>
+                              <span>{tr('Copy')}</span>
                             </button>
                           </div>
                           <pre className="pf-mono max-h-[240px] overflow-y-auto whitespace-pre-wrap rounded-sm border border-line bg-subtle p-3 text-xs leading-relaxed text-ink-secondary">
-                            {selected.audit.aiDisputeDraft}
+                            {narrative?.aiDisputeDraft ?? ''}
                           </pre>
                         </div>
                       ) : null}

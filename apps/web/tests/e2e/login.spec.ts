@@ -9,10 +9,14 @@ test('user can open login page and navigate to workspace creation without deskto
   ]) {
     await page.setViewportSize(viewport);
     await page.goto('/');
-    await expect(page.getByText('Open your workspace')).toBeVisible();
     await expect(
-      page.getByRole('button', { name: /try live demo \(one-click\)/i }),
+      page.getByRole('heading', { name: /Procurement in sync/ }),
     ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /explore demo/i }),
+    ).toBeVisible();
+    await page.getByRole('link', { name: 'Sign in' }).click();
+    await expect(page.getByText('Open your workspace')).toBeVisible();
     await expect(
       page.getByRole('button', { name: /^sign in$/i }),
     ).toBeVisible();
@@ -47,13 +51,12 @@ test('user can open login page and navigate to workspace creation without deskto
 
   // Confirm optional workspace slug toggle works and remains single-viewport on 1280x720
   await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole('link', { name: 'Sign in' }).click();
   const slugToggle = page.getByRole('button', {
     name: /workspace slug/i,
   });
   await slugToggle.click();
-  await expect(
-    page.getByLabel(/workspace slug \(optional\)/i),
-  ).toBeVisible();
+  await expect(page.getByLabel(/workspace slug \(optional\)/i)).toBeVisible();
   const expandedFit = await page.evaluate(() => ({
     scrollHeight: document.documentElement.scrollHeight,
     innerHeight: window.innerHeight,
@@ -65,9 +68,7 @@ test('user can open login page and navigate to workspace creation without deskto
   });
   await createLink.click();
   await expect(page).toHaveURL(/\/(register|setup)/);
-  await expect(
-    page.getByRole('button', { name: /create workspace/i }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
   await expect(page.getByRole('link', { name: /^sign in$/i })).toBeVisible();
 
   for (const viewport of [
@@ -91,8 +92,8 @@ test('user can open login page and navigate to workspace creation without deskto
     ).toBeLessThanOrEqual(fit.innerWidth);
   }
 
-  // Confirm /login redirects cleanly to the root sign-in view
+  // The dedicated login page is directly accessible.
   await page.goto('/login');
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByText('Open your workspace')).toBeVisible();
 });

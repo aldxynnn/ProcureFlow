@@ -2,76 +2,62 @@
 @tailwind components;
 @tailwind utilities;
 
-/* =========================================================
-   PROCUREFLOW — THEME TOKENS
-   ========================================================= */
-
 @layer base {
   :root {
     color-scheme: light dark;
-
-    /* Platinum Canvas & Clean Light Surfaces */
-    --bg-canvas: oklch(0.928 0.004 255);
-    --bg-surface: oklch(0.992 0.002 255);
-    --bg-sidebar: oklch(0.952 0.004 255);
-    --bg-subtle: oklch(0.955 0.004 255);
-    --bg-muted: oklch(0.892 0.006 255);
-
-    /* Signature Dual-Tone Instrumentation Surfaces */
-    --surface-graphite: oklch(0.515 0.008 255);
-    --surface-graphite-top: oklch(0.568 0.008 255);
-    --surface-graphite-bottom: oklch(0.455 0.008 255);
-    --surface-obsidian: oklch(0.205 0.007 255);
-    --surface-obsidian-elev: oklch(0.252 0.008 255);
-    --surface-obsidian-border: oklch(0.320 0.008 255);
-
-    --btn-dark: oklch(0.165 0.006 255);
-    --btn-dark-hover: oklch(0.245 0.008 255);
-    --btn-dark-fg: oklch(0.985 0.002 255);
-
-    --ink-primary: oklch(0.175 0.008 255);
-    --ink-secondary: oklch(0.395 0.010 255);
-    --ink-tertiary: oklch(0.495 0.010 255);
-    --ink-on-dark: oklch(0.968 0.004 255);
-    --ink-on-dark-muted: oklch(0.775 0.008 255);
-
-    --border-default: oklch(0.858 0.006 255);
-    --border-strong: oklch(0.765 0.009 255);
-    --border-subtle: oklch(0.902 0.005 255);
-
-    /* Crimson Coral Accent (Signature Quantix Signal) */
-    --accent: oklch(0.618 0.195 14);
-    --accent-hover: oklch(0.558 0.195 14);
-    --accent-deep: oklch(0.475 0.178 14);
-    --accent-soft: oklch(0.952 0.026 14);
-    --accent-border: oklch(0.845 0.075 14);
-    --on-accent: oklch(0.992 0.002 255);
-    --focus-ring: oklch(0.618 0.195 14);
-    --accent-ring: oklch(0.618 0.195 14 / 0.22);
-
-    /* Semantic Status */
-    --danger: oklch(0.555 0.195 16);
-    --danger-soft: oklch(0.958 0.024 16);
-    --danger-border: oklch(0.848 0.075 16);
-
-    --success: oklch(0.495 0.140 150);
-    --success-on-dark: oklch(0.775 0.165 148);
-    --success-soft: oklch(0.956 0.024 150);
-    --success-border: oklch(0.835 0.065 150);
-
-    --warning: oklch(0.575 0.150 70);
-    --warning-on-dark: oklch(0.825 0.145 78);
-    --warning-soft: oklch(0.962 0.030 78);
-    --warning-border: oklch(0.855 0.078 78);
-
-    --danger-on-dark: oklch(0.715 0.185 16);
-
-    --commit-bar: oklch(0.725 0.155 72);
-    --scrim: oklch(0.145 0.008 255 / 0.52);
-    --shimmer-a: oklch(0.885 0.005 255);
-    --shimmer-b: oklch(0.945 0.004 255);
-
-    /* Type Scale (all >= 12px) */
+    --font-sans: Inter, 'Helvetica Neue', 'Segoe UI', Arial, sans-serif;
+    --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+    --bg-canvas: light-dark(#fcfcfe, #101116);
+    --bg-surface: light-dark(#fff, #171920);
+    --bg-sidebar: light-dark(#f7f8fb, #12141b);
+    --bg-subtle: light-dark(#f6f7fa, #1e202a);
+    --bg-muted: light-dark(#e9ecf2, #2c303d);
+    --ink-primary: light-dark(#101117, #f7f8fc);
+    --ink-secondary: light-dark(#434958, #c8cdda);
+    --ink-tertiary: light-dark(#606879, #a2abbe);
+    --border-default: light-dark(#e2e5ed, #2e3340);
+    --border-subtle: light-dark(#edf0f5, #292d39);
+    --border-strong: light-dark(#c0c6d4, #4a5263);
+    --accent: light-dark(#234add, #98b4ff);
+    --accent-deep: light-dark(#163ac4, #b6caff);
+    --accent-hover: light-dark(#193ec7, #b7caff);
+    --accent-soft: light-dark(#edf2ff, #202d52);
+    --accent-border: light-dark(#cfdaff, #384f89);
+    --on-accent: light-dark(#fff, #0a1533);
+    --focus-ring: var(--accent);
+    --accent-ring: color-mix(in srgb, var(--accent) 14%, transparent);
+    --danger: light-dark(#ab3d23, #ffab92);
+    --danger-soft: light-dark(#fff3ef, #392524);
+    --danger-border: light-dark(#f3d5ca, #69433a);
+    --success: light-dark(#087352, #72d9b4);
+    --success-soft: light-dark(#eaf8f3, #16362e);
+    --success-border: light-dark(#c4ebde, #255444);
+    --warning: light-dark(#8c5408, #f2c67d);
+    --warning-soft: light-dark(#fdf6e8, #382d20);
+    --warning-border: light-dark(#f2dbb4, #634722);
+    --btn-dark: var(--ink-primary);
+    --btn-dark-hover: var(--accent);
+    --btn-dark-fg: var(--bg-surface);
+    --ink-on-dark: #f7f8fc;
+    --ink-on-dark-muted: #c8cdda;
+    --surface-obsidian: #171921;
+    --surface-obsidian-elev: #222636;
+    --surface-obsidian-border: #2e3340;
+    --success-on-dark: var(--success);
+    --warning-on-dark: var(--warning);
+    --danger-on-dark: var(--danger);
+    --commit-bar: light-dark(#d68c36, #efb86f);
+    --scrim: rgb(10 19 48 / 0.42);
+    --shimmer-a: var(--bg-muted);
+    --shimmer-b: var(--bg-subtle);
+    --shadow-card: 0 2px 5px #0f214506;
+    --shadow-overlay: 0 20px 62px #08173121, 0 3px 8px #102c5310;
+    --radius-sm: 7px;
+    --radius-md: 10px;
+    --radius-lg: 17px;
+    --radius-pill: 999px;
+    --nav-width: 230px;
+    --page-pad: clamp(20px, 3.3vw, 60px);
     --text-xs: 12px;
     --text-sm: 13px;
     --text-base: 14px;
@@ -79,161 +65,16 @@
     --text-lg: 20px;
     --text-xl: 28px;
     --text-2xl: 34px;
-
-    /* Shape Scale */
-    --radius-sm: 8px;
-    --radius-md: 14px;
-    --radius-lg: 22px;
-    --radius-pill: 9999px;
-
-    /* Elevation (floating cards & overlays) */
-    --shadow-card:
-      0 1px 2px oklch(0.14 0.008 255 / 0.06),
-      0 10px 26px oklch(0.14 0.008 255 / 0.10);
-    --shadow-overlay:
-      0 2px 6px oklch(0.14 0.008 255 / 0.10),
-      0 18px 40px oklch(0.14 0.008 255 / 0.18);
-
-    /* Motion */
     --dur-fast: 140ms;
     --dur-base: 200ms;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
-
-  /* Deep Obsidian Dark Mode — System Preference */
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) {
-      --bg-canvas: oklch(0.148 0.006 255);
-      --bg-surface: oklch(0.198 0.007 255);
-      --bg-sidebar: oklch(0.168 0.006 255);
-      --bg-subtle: oklch(0.236 0.008 255);
-      --bg-muted: oklch(0.278 0.009 255);
-
-      --surface-graphite: oklch(0.272 0.009 255);
-      --surface-graphite-top: oklch(0.308 0.010 255);
-      --surface-graphite-bottom: oklch(0.238 0.008 255);
-      --surface-obsidian: oklch(0.175 0.007 255);
-      --surface-obsidian-elev: oklch(0.228 0.008 255);
-      --surface-obsidian-border: oklch(0.305 0.009 255);
-
-      --btn-dark: oklch(0.952 0.004 255);
-      --btn-dark-hover: oklch(0.895 0.005 255);
-      --btn-dark-fg: oklch(0.160 0.007 255);
-
-      --ink-primary: oklch(0.958 0.004 255);
-      --ink-secondary: oklch(0.805 0.007 255);
-      --ink-tertiary: oklch(0.675 0.008 255);
-      --ink-on-dark: oklch(0.968 0.004 255);
-      --ink-on-dark-muted: oklch(0.745 0.008 255);
-
-      --border-default: oklch(0.295 0.009 255);
-      --border-strong: oklch(0.395 0.011 255);
-      --border-subtle: oklch(0.252 0.008 255);
-
-      --accent: oklch(0.655 0.190 14);
-      --accent-hover: oklch(0.705 0.185 14);
-      --accent-deep: oklch(0.785 0.155 14);
-      --accent-soft: oklch(0.265 0.052 14);
-      --accent-border: oklch(0.425 0.105 14);
-      --on-accent: oklch(0.992 0.002 255);
-      --focus-ring: oklch(0.695 0.185 14);
-      --accent-ring: oklch(0.655 0.190 14 / 0.28);
-
-      --danger: oklch(0.715 0.175 16);
-      --danger-soft: oklch(0.255 0.052 16);
-      --danger-border: oklch(0.415 0.095 16);
-
-      --success: oklch(0.745 0.145 150);
-      --success-soft: oklch(0.242 0.040 150);
-      --success-border: oklch(0.388 0.072 150);
-
-      --warning: oklch(0.790 0.140 78);
-      --warning-soft: oklch(0.262 0.045 78);
-      --warning-border: oklch(0.415 0.078 78);
-
-      --commit-bar: oklch(0.765 0.140 76);
-      --scrim: oklch(0.065 0.005 255 / 0.72);
-      --shimmer-a: oklch(0.230 0.008 255);
-      --shimmer-b: oklch(0.285 0.009 255);
-
-      --shadow-card:
-        0 2px 6px oklch(0.04 0.004 255 / 0.35),
-        0 14px 32px oklch(0.04 0.004 255 / 0.45);
-      --shadow-overlay:
-        0 4px 10px oklch(0.04 0.004 255 / 0.45),
-        0 20px 44px oklch(0.04 0.004 255 / 0.62);
-    }
-  }
-
-  /* Deep Obsidian Dark Mode — Explicit Toggle */
-  :root[data-theme='dark'] {
-    color-scheme: dark;
-
-    --bg-canvas: oklch(0.148 0.006 255);
-    --bg-surface: oklch(0.198 0.007 255);
-    --bg-sidebar: oklch(0.168 0.006 255);
-    --bg-subtle: oklch(0.236 0.008 255);
-    --bg-muted: oklch(0.278 0.009 255);
-
-    --surface-graphite: oklch(0.272 0.009 255);
-    --surface-graphite-top: oklch(0.308 0.010 255);
-    --surface-graphite-bottom: oklch(0.238 0.008 255);
-    --surface-obsidian: oklch(0.175 0.007 255);
-    --surface-obsidian-elev: oklch(0.228 0.008 255);
-    --surface-obsidian-border: oklch(0.305 0.009 255);
-
-    --btn-dark: oklch(0.952 0.004 255);
-    --btn-dark-hover: oklch(0.895 0.005 255);
-    --btn-dark-fg: oklch(0.160 0.007 255);
-
-    --ink-primary: oklch(0.958 0.004 255);
-    --ink-secondary: oklch(0.805 0.007 255);
-    --ink-tertiary: oklch(0.675 0.008 255);
-    --ink-on-dark: oklch(0.968 0.004 255);
-    --ink-on-dark-muted: oklch(0.745 0.008 255);
-
-    --border-default: oklch(0.295 0.009 255);
-    --border-strong: oklch(0.395 0.011 255);
-    --border-subtle: oklch(0.252 0.008 255);
-
-    --accent: oklch(0.655 0.190 14);
-    --accent-hover: oklch(0.705 0.185 14);
-    --accent-deep: oklch(0.785 0.155 14);
-    --accent-soft: oklch(0.265 0.052 14);
-    --accent-border: oklch(0.425 0.105 14);
-    --on-accent: oklch(0.992 0.002 255);
-    --focus-ring: oklch(0.695 0.185 14);
-    --accent-ring: oklch(0.655 0.190 14 / 0.28);
-
-    --danger: oklch(0.715 0.175 16);
-    --danger-soft: oklch(0.255 0.052 16);
-    --danger-border: oklch(0.415 0.095 16);
-
-    --success: oklch(0.745 0.145 150);
-    --success-soft: oklch(0.242 0.040 150);
-    --success-border: oklch(0.388 0.072 150);
-
-    --warning: oklch(0.790 0.140 78);
-    --warning-soft: oklch(0.262 0.045 78);
-    --warning-border: oklch(0.415 0.078 78);
-
-    --commit-bar: oklch(0.765 0.140 76);
-    --scrim: oklch(0.065 0.005 255 / 0.72);
-    --shimmer-a: oklch(0.230 0.008 255);
-    --shimmer-b: oklch(0.285 0.009 255);
-
-    --shadow-card:
-      0 2px 6px oklch(0.04 0.004 255 / 0.35),
-      0 14px 32px oklch(0.04 0.004 255 / 0.45);
-    --shadow-overlay:
-      0 4px 10px oklch(0.04 0.004 255 / 0.45),
-      0 20px 44px oklch(0.04 0.004 255 / 0.62);
-  }
-
   :root[data-theme='light'] {
     color-scheme: light;
   }
-
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
   * {
     box-sizing: border-box;
   }
@@ -245,7 +86,6 @@
 
   html {
     scroll-behavior: smooth;
-    scrollbar-gutter: stable;
   }
 
   body {
@@ -322,23 +162,18 @@
 
   .pf-mono {
     font-family:
-      var(--font-mono),
-      ui-monospace,
-      SFMono-Regular,
-      Menlo,
-      Monaco,
-      Consolas,
+      var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
       monospace;
     font-variant-numeric: tabular-nums;
   }
 
   .pf-eyebrow {
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--font-sans);
     font-size: var(--text-xs);
     font-weight: 500;
     color: var(--ink-tertiary);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    letter-spacing: 0;
+    text-transform: none;
     margin-bottom: 4px;
   }
 
@@ -348,15 +183,15 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: 16px;
-    padding-bottom: 18px;
+    padding-bottom: 0;
     margin-bottom: 22px;
   }
 
   .pf-page-title {
     margin: 0;
-    font-size: var(--text-xl);
-    font-weight: 400;
-    letter-spacing: -0.03em;
+    font-size: clamp(21px, 2vw, 28px);
+    font-weight: 590;
+    letter-spacing: -0.044em;
     line-height: 1.18;
     color: var(--ink-primary);
   }
@@ -390,11 +225,11 @@
   }
 
   .pf-label {
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--font-sans);
     font-size: var(--text-xs);
     font-weight: 500;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    letter-spacing: 0;
+    text-transform: none;
     color: var(--ink-tertiary);
   }
 
@@ -427,110 +262,6 @@
     background: var(--bg-subtle);
     border: 1px solid var(--border-default);
     border-radius: var(--radius-md);
-  }
-
-  /* Signature Smoked-Graphite Telemetry Card */
-  .pf-card-graphite {
-    position: relative;
-    background: linear-gradient(
-      155deg,
-      var(--surface-graphite-top) 0%,
-      var(--surface-graphite) 46%,
-      var(--surface-graphite-bottom) 100%
-    );
-    border: 1px solid oklch(1 0 0 / 0.18);
-    border-radius: var(--radius-lg);
-    color: var(--ink-on-dark);
-    box-shadow: var(--shadow-card);
-  }
-
-  /* Signature Deep Matte Obsidian Analytical Card */
-  .pf-card-obsidian {
-    position: relative;
-    background: var(--surface-obsidian);
-    border: 1px solid var(--surface-obsidian-border);
-    border-radius: var(--radius-lg);
-    color: var(--ink-on-dark);
-    box-shadow: var(--shadow-card);
-  }
-
-  /* Signature Bottom Accent CTA Strip (Matching Quantix Pro Strip) */
-  .pf-cta-obsidian {
-    position: relative;
-    overflow: hidden;
-    background:
-      radial-gradient(
-        120% 180% at 74% 35%,
-        oklch(0.585 0.205 14 / 0.62) 0%,
-        oklch(0.325 0.115 14 / 0.34) 44%,
-        transparent 74%
-      ),
-      var(--surface-obsidian);
-    border: 1px solid var(--surface-obsidian-border);
-    border-radius: var(--radius-lg);
-    color: var(--ink-on-dark);
-    box-shadow: var(--shadow-card);
-  }
-
-  /* Dark Segmented Pill Control inside Obsidian Cards */
-  .pf-dark-seg {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    border-radius: var(--radius-pill);
-    background: oklch(1 0 0 / 0.06);
-    border: 1px solid oklch(1 0 0 / 0.08);
-    padding: 3px;
-  }
-
-  .pf-dark-seg-btn {
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    padding: 4px 11px;
-    font-size: var(--text-xs);
-    font-weight: 500;
-    color: var(--ink-on-dark-muted);
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out);
-  }
-
-  .pf-dark-seg-btn.is-active {
-    background: oklch(1 0 0 / 0.14);
-    color: var(--ink-on-dark);
-    font-weight: 600;
-  }
-
-  /* Dark Analytical Table inside Obsidian Panels */
-  .pf-dark-table {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: left;
-  }
-
-  .pf-dark-table thead th {
-    padding: 8px 8px 10px;
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: var(--text-xs);
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ink-on-dark-muted);
-    border-bottom: 1px solid oklch(1 0 0 / 0.08);
-    white-space: nowrap;
-  }
-
-  .pf-dark-table tbody td {
-    padding: 11px 8px;
-    font-size: var(--text-sm);
-    color: var(--ink-on-dark);
-    border-bottom: 1px solid oklch(1 0 0 / 0.06);
-    vertical-align: middle;
-  }
-
-  .pf-dark-table tbody tr:last-child td {
-    border-bottom: 0;
   }
 
   /* Signature Cycle / Utilization Dot-Track Gauge */
@@ -569,82 +300,6 @@
     border: 2px solid var(--surface-obsidian);
   }
 
-  /* High-contrast telemetry chips on smoked-graphite surfaces (WCAG AA+) */
-  .pf-graphite-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    border-radius: var(--radius-pill);
-    padding: 2px 9px;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    line-height: 1.35;
-    white-space: nowrap;
-    background: oklch(0.145 0.006 255 / 0.78);
-    border: 1px solid oklch(1 0 0 / 0.14);
-    color: var(--ink-on-dark);
-  }
-
-  .pf-graphite-chip-danger {
-    background: oklch(0.145 0.006 255 / 0.86);
-    border-color: oklch(0.715 0.185 16 / 0.45);
-    color: oklch(0.845 0.145 16);
-  }
-
-  .pf-graphite-chip-warning {
-    background: oklch(0.145 0.006 255 / 0.86);
-    border-color: oklch(0.825 0.145 78 / 0.42);
-    color: oklch(0.885 0.135 80);
-  }
-
-  .pf-graphite-chip-success {
-    background: oklch(0.145 0.006 255 / 0.86);
-    border-color: oklch(0.775 0.165 148 / 0.42);
-    color: oklch(0.855 0.145 150);
-  }
-
-  /* Interactive Action Queue Row inside Smoked-Graphite Card */
-  .pf-action-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    border-radius: var(--radius-md);
-    border: 1px solid oklch(1 0 0 / 0.12);
-    background: oklch(0.165 0.006 255 / 0.28);
-    padding: 10px 13px;
-    color: var(--ink-on-dark);
-    text-decoration: none;
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out);
-  }
-
-  .pf-action-count {
-    display: inline-flex;
-    min-width: 28px;
-    height: 24px;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-pill);
-    padding: 0 9px;
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    background: oklch(1 0 0 / 0.14);
-    color: var(--ink-on-dark);
-  }
-
-  .pf-action-count-urgent {
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-
-  .pf-action-count-clear {
-    background: oklch(0.745 0.145 150 / 0.22);
-    color: var(--success-on-dark);
-  }
-
   .pf-modal-panel {
     background: var(--bg-surface);
     border: 1px solid var(--border-default);
@@ -666,7 +321,6 @@
     color: var(--danger);
   }
 
-  /* Metric Strip (Used across secondary pages — upgraded to Quantix obsidian-tinted rhythm) */
   .pf-metric-strip {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -737,17 +391,17 @@
   }
 
   .pf-metric-label {
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--font-sans);
     font-size: var(--text-xs);
     font-weight: 500;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: 0;
+    text-transform: none;
     color: var(--ink-tertiary);
   }
 
   .pf-metric-value {
     margin-top: 6px;
-    font-size: var(--text-xl);
+    font-size: clamp(21px, 2vw, 28px);
     font-weight: 500;
     letter-spacing: -0.03em;
     line-height: 1.15;
@@ -817,10 +471,11 @@
     border: 1px solid var(--border-default);
     background: var(--bg-surface);
     color: var(--ink-primary);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    line-height: 1;
-    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 560;
+    line-height: 1.25;
+    max-width: 100%;
+    text-align: center;
     text-decoration: none;
     transition:
       background-color var(--dur-fast) var(--ease-out),
@@ -832,12 +487,7 @@
     opacity: 0.52;
   }
 
-  .pf-btn-primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
-  }
-
+  .pf-btn-primary,
   .pf-btn-obsidian {
     background: var(--btn-dark);
     border-color: var(--btn-dark);
@@ -880,81 +530,6 @@
     color: var(--on-accent);
   }
 
-  .pf-circle-obsidian {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: var(--radius-pill);
-    border: 1px solid transparent;
-    background: var(--btn-dark);
-    color: var(--btn-dark-fg);
-    flex-shrink: 0;
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      transform var(--dur-fast) var(--ease-out);
-  }
-
-  .pf-circle-obsidian-sm {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    border-radius: var(--radius-pill);
-    border: 1px solid oklch(1 0 0 / 0.12);
-    background: oklch(0.145 0.006 255);
-    color: oklch(0.985 0.002 255);
-    flex-shrink: 0;
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out);
-  }
-
-  /* Dual-Icon Theme Capsule (Matching Reference Top-Right Pill) */
-  .pf-theme-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    height: 38px;
-    padding: 3px;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--border-default);
-    background: var(--bg-subtle);
-    color: var(--ink-tertiary);
-    transition: border-color var(--dur-fast) var(--ease-out);
-  }
-
-  .pf-theme-pill-compact {
-    height: 32px;
-    padding: 2px;
-  }
-
-  .pf-theme-pill-opt {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    border-radius: var(--radius-pill);
-    color: var(--ink-tertiary);
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out);
-  }
-
-  .pf-theme-pill-compact .pf-theme-pill-opt {
-    width: 26px;
-    height: 26px;
-  }
-
-  .pf-theme-pill-opt.is-active {
-    background: var(--bg-surface);
-    color: var(--ink-primary);
-    box-shadow: 0 1px 2px oklch(0.14 0.008 255 / 0.12);
-  }
-
   @media (max-width: 639px) {
     .pf-btn {
       min-height: 44px;
@@ -966,32 +541,7 @@
       width: 44px;
       height: 44px;
     }
-    .pf-theme-pill-compact {
-      height: 38px;
-      padding: 3px;
-    }
-    .pf-theme-pill-compact .pf-theme-pill-opt {
-      width: 30px;
-      height: 30px;
-    }
-    .pf-dark-seg-btn {
-      min-height: 38px;
-      padding: 6px 12px;
-    }
-    .pf-auth-role-chip {
-      min-height: 38px;
-      padding: 6px 12px;
-    }
-    .pf-demo-role-btn {
-      min-height: 38px;
-      padding: 6px 11px;
-    }
   }
-
-  /* =======================================================
-     FORM INPUTS & FIELDS
-     ======================================================= */
-
   .pf-field {
     display: flex;
     flex-direction: column;
@@ -1043,10 +593,10 @@
   }
 
   .pf-select-inline {
-    min-height: 38px;
+    min-height: 40px;
     max-width: 100%;
     border: 1px solid var(--border-default);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-md);
     background: var(--bg-surface);
     padding: 0 14px;
     font-size: var(--text-sm);
@@ -1078,11 +628,11 @@
     gap: 5px;
     border-radius: var(--radius-pill);
     border: 1px solid transparent;
-    padding: 3px 9px;
-    font-family: var(--font-mono), ui-monospace, monospace;
+    padding: 4px 9px;
+    font-family: var(--font-sans);
     font-size: var(--text-xs);
     font-weight: 500;
-    letter-spacing: 0.03em;
+    letter-spacing: 0;
     line-height: 1.3;
     white-space: nowrap;
   }
@@ -1147,19 +697,19 @@
     background: var(--bg-subtle);
     border-bottom: 1px solid var(--border-default);
     padding: 11px 16px;
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--font-sans);
     font-size: var(--text-xs);
     font-weight: 500;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: 0;
+    text-transform: none;
     color: var(--ink-tertiary);
     white-space: nowrap;
   }
 
   .pf-table tbody td {
     border-bottom: 1px solid var(--border-subtle);
-    padding: 12px 16px;
-    font-size: var(--text-sm);
+    padding: 16px 18px;
+    font-size: var(--text-base);
     color: var(--ink-secondary);
     vertical-align: middle;
   }
@@ -1301,7 +851,7 @@
     border: 1px solid var(--border-default);
     background: var(--bg-subtle);
     color: var(--ink-secondary);
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--font-sans);
     font-size: var(--text-xs);
     font-weight: 600;
     flex-shrink: 0;
@@ -1390,226 +940,44 @@
     min-width: 0;
   }
 
-  .pf-brand-wordmark {
-    font-size: var(--text-md);
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1.15;
+  .pf-brand-wordmark,
+  .pf-mobile-brand {
+    font-size: 21px;
+    font-weight: 650;
+    letter-spacing: -0.055em;
+    line-height: 1.12;
     color: var(--ink-primary);
   }
-
   .pf-brand-wordmark-sm {
-    font-size: var(--text-md);
+    font-size: 18px;
   }
-
   .pf-brand-wordmark.is-inverted {
-    color: var(--on-accent);
+    color: #fff;
   }
-
-  .pf-brand-procure {
-    font-weight: 700;
-    color: inherit;
-  }
-
-  .pf-brand-flow {
-    font-weight: 400;
-    color: var(--ink-secondary);
-  }
-
-  .pf-brand-wordmark.is-inverted .pf-brand-flow {
-    color: var(--on-accent);
-    opacity: 0.85;
-  }
-
   .pf-brand-tagline {
     margin-top: 2px;
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--font-sans);
     font-size: var(--text-xs);
     font-weight: 500;
-    letter-spacing: 0.03em;
+    letter-spacing: 0;
     color: var(--ink-tertiary);
   }
 
-  /* =======================================================
-     QUANTIX APP SHELL: TOP HORIZONTAL PILL NAV + LEFT CIRCULAR RAIL
-     ======================================================= */
-
-  .pf-app-shell {
-    min-height: 100dvh;
-    background: var(--bg-canvas);
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* Desktop Top Navigation Bar (Quantix Reference Layout — >= 1200px so all 10 Admin pills fit without clipping) */
-  .pf-top-shell-bar {
-    display: none;
-  }
-
-  @media (min-width: 1200px) {
-    .pf-top-shell-bar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      min-height: 66px;
-      padding: 10px 20px;
-      background: var(--bg-canvas);
-      border-bottom: 1px solid var(--border-subtle);
-    }
-  }
-
-  .pf-topnav-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    flex-shrink: 0;
-  }
-
-  .pf-topnav-links {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    min-width: 0;
-    flex: 1;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 2px 2px;
-  }
-
-  .pf-topnav-links::-webkit-scrollbar {
-    display: none;
-  }
-
-  .pf-topnav-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    border-radius: var(--radius-pill);
-    padding: 6px 8px;
-    font-size: var(--text-sm);
-    font-weight: 500;
-    color: var(--ink-secondary);
-    text-decoration: none;
-    white-space: nowrap;
-    flex-shrink: 0;
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out);
-  }
-
-  @media (min-width: 1380px) {
-    .pf-topnav-pill {
-      padding: 7px 12px;
-    }
-  }
-
-  .pf-topnav-pill.is-active {
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
-  }
-
-  .pf-topnav-utilities {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-  }
-
   .pf-avatar-trigger {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: var(--radius-pill);
-    border: 2px solid var(--bg-surface);
-    background: var(--surface-obsidian);
-    color: var(--ink-on-dark);
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    flex-shrink: 0;
-    transition:
-      border-color var(--dur-fast) var(--ease-out),
-      transform var(--dur-fast) var(--ease-out);
+    width: 37px;
+    height: 37px;
+    flex: none;
+    color: var(--accent-deep);
+    background: var(--accent-soft);
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 650;
+    border: 1px solid var(--accent-border);
   }
-
   .pf-avatar-trigger.is-open {
     border-color: var(--accent);
   }
 
-  /* Body Row: Detached Left Circular Utility Rail + Main Canvas */
-  .pf-shell-body {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-  }
-
-  .pf-left-rail {
-    display: none;
-  }
-
-  @media (min-width: 1200px) {
-    .pf-left-rail {
-      position: sticky;
-      top: 66px;
-      height: calc(100dvh - 66px);
-      width: 72px;
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 20px 0 24px;
-    }
-  }
-
-  .pf-rail-stack {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .pf-rail-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 42px;
-    height: 42px;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--border-default);
-    background: var(--bg-subtle);
-    color: var(--ink-secondary);
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out);
-  }
-
-  .pf-rail-btn.is-active {
-    background: var(--btn-dark);
-    border-color: var(--btn-dark);
-    color: var(--btn-dark-fg);
-  }
-
-  .pf-main {
-    min-height: calc(100dvh - 68px);
-    min-width: 0;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* Mobile Drawer (Preserved for < 1024px) */
   .pf-sidebar-overlay {
     position: fixed;
     inset: 0;
@@ -1629,56 +997,22 @@
     border-right: 1px solid var(--border-default);
     color: var(--ink-secondary);
     transform: translateX(-100%);
+    visibility: hidden;
     transition: transform var(--dur-base) var(--ease-out);
   }
 
   .pf-mobile-drawer.is-open {
     transform: translateX(0);
-  }
-
-  @media (min-width: 1200px) {
-    .pf-mobile-drawer {
-      display: none;
-    }
+    visibility: visible;
   }
 
   .pf-sidebar-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 15px 14px 10px;
+    padding: 17px 19px;
+    min-height: 70px;
   }
-
-  .pf-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    min-width: 0;
-  }
-
-  .pf-sidebar-brand-copy {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .pf-sidebar-brand-wordmark {
-    font-size: var(--text-md);
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1.15;
-    color: var(--ink-primary);
-  }
-
-  .pf-sidebar-brand-copy small {
-    margin-top: 2px;
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: var(--text-xs);
-    font-weight: 500;
-    color: var(--ink-tertiary);
-  }
-
   .pf-mobile-close {
     display: inline-flex;
     align-items: center;
@@ -1715,11 +1049,11 @@
   }
 
   .pf-workspace-label {
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--font-sans);
     font-size: var(--text-xs);
     font-weight: 500;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: 0;
+    text-transform: none;
     color: var(--ink-tertiary);
   }
 
@@ -1753,11 +1087,11 @@
 
   .pf-nav-caption {
     padding: 0 9px 5px;
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--font-sans);
     font-size: var(--text-xs);
     font-weight: 500;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    letter-spacing: 0;
+    text-transform: none;
     color: var(--ink-tertiary);
   }
 
@@ -1766,7 +1100,7 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-md);
     border: 1px solid transparent;
     padding: 9px 12px;
     font-size: var(--text-base);
@@ -1783,11 +1117,10 @@
   }
 
   .pf-nav-item.is-active {
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+    font-weight: 620;
   }
-
   .pf-nav-icon {
     display: inline-flex;
     align-items: center;
@@ -1797,7 +1130,7 @@
   }
 
   .pf-nav-item.is-active .pf-nav-icon {
-    color: var(--on-accent);
+    color: var(--accent);
   }
 
   .pf-nav-label {
@@ -1823,180 +1156,10 @@
     background: var(--surface-obsidian);
     border: 1px solid var(--surface-obsidian-border);
     color: var(--ink-on-dark);
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--font-sans);
     font-size: var(--text-xs);
     font-weight: 600;
     flex-shrink: 0;
-  }
-
-  /* =======================================================
-     MOBILE TOP BAR & SANDBOX DEMO BAR
-     ======================================================= */
-
-  .pf-mobile-topbar {
-    position: sticky;
-    top: 0;
-    z-index: 35;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    height: 60px;
-    padding: 0 12px;
-    background: var(--bg-canvas);
-    border-bottom: 1px solid var(--border-default);
-  }
-
-  .pf-mobile-topbar .pf-icon-btn {
-    width: 38px;
-    height: 38px;
-    flex-shrink: 0;
-  }
-
-  @media (min-width: 1200px) {
-    .pf-mobile-topbar {
-      display: none;
-    }
-  }
-
-  .pf-mobile-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    min-width: 0;
-    margin-right: auto;
-    text-decoration: none;
-    font-size: var(--text-base);
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    white-space: nowrap;
-  }
-
-  @media (min-width: 440px) {
-    .pf-mobile-topbar {
-      padding: 0 16px;
-    }
-    .pf-mobile-brand {
-      font-size: var(--text-md);
-      gap: 8px;
-    }
-  }
-
-  .pf-topbar-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-  }
-
-  .pf-demo-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 14px;
-    margin: 12px 16px 0;
-    border-radius: var(--radius-pill);
-    background: var(--bg-surface);
-    border: 1px solid var(--border-default);
-    padding: 6px 10px 6px 14px;
-    color: var(--ink-secondary);
-  }
-
-  @media (max-width: 1279px) {
-    .pf-demo-bar {
-      border-radius: var(--radius-md);
-      padding: 10px 12px;
-    }
-  }
-
-  @media (min-width: 1200px) {
-    .pf-demo-bar {
-      margin: 12px 26px 0 0;
-    }
-  }
-
-  .pf-demo-bar-left {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .pf-demo-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    border-radius: var(--radius-pill);
-    background: var(--accent-soft);
-    border: 1px solid var(--accent-border);
-    padding: 2px 9px;
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: var(--accent-deep);
-  }
-
-  .pf-demo-caption {
-    font-size: var(--text-xs);
-    color: var(--ink-tertiary);
-  }
-
-  .pf-demo-roles {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px;
-    border-radius: var(--radius-pill);
-    background: var(--bg-subtle);
-    border: 1px solid var(--border-subtle);
-    padding: 2px;
-  }
-
-  @media (max-width: 639px) {
-    .pf-demo-roles {
-      border-radius: var(--radius-md);
-      padding: 4px;
-      gap: 4px;
-      width: 100%;
-    }
-  }
-
-  .pf-demo-role-btn {
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    padding: 5px 11px;
-    font-size: var(--text-xs);
-    font-weight: 500;
-    color: var(--ink-secondary);
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out);
-  }
-
-  .pf-demo-role-btn.is-active {
-    background: var(--btn-dark);
-    color: var(--btn-dark-fg);
-    font-weight: 600;
-  }
-
-  .pf-demo-reset-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    min-height: 30px;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--border-default);
-    background: var(--bg-subtle);
-    padding: 4px 12px;
-    font-size: var(--text-xs);
-    font-weight: 500;
-    color: var(--ink-primary);
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out);
   }
 
   .pf-notif-badge {
@@ -2020,22 +1183,6 @@
     line-height: 1;
     pointer-events: none;
   }
-
-  .pf-content {
-    flex: 1;
-    width: 100%;
-    padding: 18px 16px 40px;
-  }
-
-  @media (min-width: 1200px) {
-    .pf-content {
-      padding: 18px 26px 44px 4px;
-    }
-  }
-
-  /* =======================================================
-     POPOVERS, NOTIFICATIONS & COMMAND PALETTE
-     ======================================================= */
 
   .pf-popover-anchor {
     position: relative;
@@ -2324,184 +1471,6 @@
     color: var(--ink-tertiary);
   }
 
-  /* =======================================================
-     AUTH & ONBOARDING SURFACES (QUANTIX PLATINUM & OBSIDIAN)
-     ======================================================= */
-
-  .pf-auth-backdrop {
-    min-height: 100dvh;
-    background-color: var(--bg-canvas);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-
-  .pf-auth-frame {
-    width: 100%;
-    max-width: 1120px;
-    margin-inline: auto;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    align-items: stretch;
-  }
-
-  @media (min-width: 1024px) {
-    .pf-auth-frame-login {
-      grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.96fr);
-      gap: 20px;
-    }
-    .pf-auth-frame-register {
-      grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.32fr);
-      gap: 20px;
-    }
-  }
-
-  .pf-auth-stage {
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 18px;
-    background: var(--surface-obsidian);
-    border: 1px solid var(--surface-obsidian-border);
-    border-radius: var(--radius-lg);
-    padding: 22px;
-    color: var(--ink-on-dark);
-    box-shadow: var(--shadow-card);
-  }
-
-  @media (min-width: 1024px) {
-    .pf-auth-stage {
-      padding: 26px 28px;
-      gap: 20px;
-    }
-  }
-
-  .pf-auth-stage-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: var(--text-xs);
-    font-weight: 500;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--ink-on-dark-muted);
-  }
-
-  .pf-auth-stage-headline {
-    margin: 0;
-    font-size: var(--text-lg);
-    font-weight: 400;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-    color: var(--ink-on-dark);
-  }
-
-  @media (min-width: 640px) {
-    .pf-auth-stage-headline {
-      font-size: var(--text-xl);
-    }
-  }
-
-  @media (min-width: 1360px) {
-    .pf-auth-stage-headline {
-      font-size: var(--text-2xl);
-    }
-  }
-
-  .pf-auth-specimen {
-    border-radius: var(--radius-md);
-    border: 1px solid oklch(1 0 0 / 0.10);
-    background: var(--surface-obsidian-elev);
-    padding: 14px 16px;
-  }
-
-  .pf-auth-specimen-graphite {
-    border-radius: var(--radius-md);
-    border: 1px solid oklch(1 0 0 / 0.16);
-    background: linear-gradient(
-      155deg,
-      var(--surface-graphite-top) 0%,
-      var(--surface-graphite) 48%,
-      var(--surface-graphite-bottom) 100%
-    );
-    padding: 14px 16px;
-  }
-
-  .pf-auth-spec-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-
-  @media (min-width: 640px) {
-    .pf-auth-spec-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  .pf-auth-spec-cell {
-    min-width: 0;
-    border-radius: var(--radius-sm);
-    border: 1px solid oklch(1 0 0 / 0.08);
-    background: oklch(0.145 0.006 255 / 0.45);
-    padding: 9px 10px;
-  }
-
-  .pf-auth-spec-cell.is-alert {
-    border-color: oklch(0.618 0.195 14 / 0.55);
-    background: oklch(0.618 0.195 14 / 0.14);
-  }
-
-  .pf-auth-role-chip {
-    border: 1px solid oklch(1 0 0 / 0.10);
-    border-radius: var(--radius-pill);
-    background: oklch(1 0 0 / 0.04);
-    padding: 5px 11px;
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: var(--text-xs);
-    font-weight: 500;
-    color: var(--ink-on-dark-muted);
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out);
-  }
-
-  .pf-auth-role-chip.is-active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
-  }
-
-  .pf-auth-card {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-lg);
-    padding: 20px;
-    box-shadow: var(--shadow-card);
-  }
-
-  @media (min-width: 640px) {
-    .pf-auth-card {
-      padding: 22px 26px;
-    }
-  }
-
-  .pf-auth-demo-well {
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-default);
-    background: var(--bg-subtle);
-    padding: 12px;
-  }
-
   .pf-input-wrap {
     position: relative;
     display: flex;
@@ -2540,11 +1509,11 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--font-sans);
     font-size: var(--text-xs);
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    letter-spacing: 0;
+    text-transform: none;
     color: var(--ink-tertiary);
   }
 
@@ -2555,48 +1524,8 @@
     background: var(--border-subtle);
   }
 
-  .pf-blueprint-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 8px 0;
-    border-bottom: 1px solid oklch(1 0 0 / 0.08);
-  }
-
-  .pf-blueprint-row:last-child {
-    border-bottom: 0;
-    padding-bottom: 0;
-  }
-
-  .pf-dark-divider-top {
-    border-top: 1px solid oklch(1 0 0 / 0.10);
-  }
-
-  .pf-dark-divider-bottom {
-    border-bottom: 1px solid oklch(1 0 0 / 0.10);
-  }
-
-  .pf-dark-code-pill {
-    display: inline-flex;
-    align-items: center;
-    border-radius: var(--radius-sm);
-    border: 1px solid oklch(1 0 0 / 0.16);
-    background: oklch(1 0 0 / 0.07);
-    padding: 2px 7px;
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--ink-on-dark);
-  }
-
   /* Pointer-device hover states only */
   @media (hover: hover) {
-    .pf-auth-role-chip:hover:not(.is-active) {
-      background: oklch(1 0 0 / 0.10);
-      border-color: oklch(1 0 0 / 0.22);
-      color: var(--ink-on-dark);
-    }
     .pf-input-toggle:hover {
       background: var(--bg-subtle);
       color: var(--ink-primary);
@@ -2610,6 +1539,7 @@
       border-color: var(--border-strong);
     }
     .pf-btn-primary:hover:not(:disabled) {
+      color: var(--on-accent);
       background: var(--accent-hover);
       border-color: var(--accent-hover);
     }
@@ -2626,29 +1556,6 @@
       border-color: var(--border-strong);
       color: var(--ink-primary);
     }
-    .pf-circle-obsidian:hover {
-      background: var(--btn-dark-hover);
-    }
-    .pf-circle-obsidian-sm:hover {
-      background: var(--accent);
-      border-color: var(--accent);
-    }
-    .pf-rail-btn:hover:not(.is-active) {
-      background: var(--bg-surface);
-      border-color: var(--border-strong);
-      color: var(--ink-primary);
-    }
-    .pf-topnav-pill:hover:not(.is-active) {
-      background: var(--bg-muted);
-      color: var(--ink-primary);
-    }
-    .pf-dark-seg-btn:hover:not(.is-active) {
-      color: var(--ink-on-dark);
-      background: oklch(1 0 0 / 0.08);
-    }
-    .pf-dark-table tbody tr:hover td {
-      background: oklch(1 0 0 / 0.035);
-    }
     .pf-table tbody tr:hover td {
       background: var(--bg-subtle);
     }
@@ -2658,18 +1565,6 @@
     .pf-nav-item:hover:not(.is-active) {
       background: var(--bg-subtle);
       color: var(--ink-primary);
-    }
-    .pf-action-row:hover {
-      background: oklch(0.165 0.006 255 / 0.46);
-      border-color: oklch(1 0 0 / 0.24);
-    }
-    .pf-demo-role-btn:hover:not(:disabled):not(.is-active) {
-      color: var(--ink-primary);
-      background: var(--bg-surface);
-    }
-    .pf-demo-reset-btn:hover:not(:disabled) {
-      background: var(--bg-surface);
-      border-color: var(--border-strong);
     }
     .pf-notif-item:hover {
       background: var(--bg-subtle);
@@ -2715,14 +1610,13 @@
 }
 
 @media print {
-  .pf-top-shell-bar,
-  .pf-left-rail,
-  .pf-mobile-topbar,
+  .pf-app-bar,
   .pf-mobile-drawer,
-  .pf-demo-bar {
+  .pf-wave-mini {
     display: none !important;
   }
-  .pf-content {
+  .pf-content,
+  .pf-app-shell {
     padding: 0 !important;
   }
 }

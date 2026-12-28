@@ -1,9 +1,11 @@
 'use client';
+import { useLanguage } from '../../../components/language';
 
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../../lib/api';
 import { formatDateTime } from '../../../lib/format';
+import { Ribbons } from '../../../components/ribbons';
 import { PageHeader } from '../../../components/page-header';
 import { Table, Th, Td } from '../../../components/table';
 import { EmptyNotice, ErrorNotice } from '../../../components/notice';
@@ -24,6 +26,7 @@ function formatAuditValue(value: unknown): string {
 }
 
 export default function AuditPage() {
+  const { tr, lang } = useLanguage();
   const [entityFilter, setEntityFilter] = useState('ALL');
   const [search, setSearch] = useState('');
 
@@ -47,13 +50,21 @@ export default function AuditPage() {
       if (entityFilter !== 'ALL' && a.entityType !== entityFilter) return false;
       if (!term) return true;
       return (
-        String(a.action ?? '').toLowerCase().includes(term) ||
-        String(a.entityType ?? '').toLowerCase().includes(term) ||
-        String(a.entityId ?? '').toLowerCase().includes(term) ||
-        String(a.actor?.name ?? 'system').toLowerCase().includes(term)
+        tr(String(a.action ?? ''))
+          .toLowerCase()
+          .includes(term) ||
+        tr(String(a.entityType ?? ''))
+          .toLowerCase()
+          .includes(term) ||
+        String(a.entityId ?? '')
+          .toLowerCase()
+          .includes(term) ||
+        String(a.actor?.name ?? 'system')
+          .toLowerCase()
+          .includes(term)
       );
     });
-  }, [rows, entityFilter, search]);
+  }, [rows, entityFilter, search, tr]);
 
   const distinctActors = useMemo(
     () =>
@@ -70,18 +81,18 @@ export default function AuditPage() {
       return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const header = [
-      'Timestamp',
-      'Actor',
-      'Role',
-      'Action',
-      'Entity Type',
-      'Entity ID',
-      'Previous',
-      'New',
+      tr('Timestamp'),
+      tr('Actor'),
+      tr('Role'),
+      tr('Action'),
+      tr('Entity Type'),
+      tr('Entity ID'),
+      tr('Previous'),
+      tr('New'),
     ];
     const lines = filtered.map((a: any) => [
       new Date(a.createdAt).toISOString(),
-      a.actor?.name ?? 'System',
+      a.actor?.name ?? tr('System'),
       a.actor?.role ?? 'SYSTEM',
       a.action,
       a.entityType,
@@ -108,9 +119,11 @@ export default function AuditPage() {
   return (
     <div className="min-w-0 max-w-[1400px]">
       <PageHeader
-        eyebrow="Governance · Ledger History"
-        title="Audit trail"
-        description="Chronological record of workspace changes, actor roles, and before/after values."
+        eyebrow={tr('Governance')}
+        title={tr('Audit trail')}
+        description={tr(
+          'See who changed each record and compare the before and after values.',
+        )}
         action={
           <button
             type="button"
@@ -119,30 +132,33 @@ export default function AuditPage() {
             onClick={exportCsv}
           >
             <DownloadIcon size={14} />
-            <span>Export CSV</span>
+            <span>{tr('Export CSV')}</span>
           </button>
         }
       />
 
       <section className="pf-metric-strip pf-metric-strip-3 mb-5">
         <div className="pf-metric-cell">
-          <div className="pf-metric-label">Events in view</div>
+          <Ribbons compact />
+          <div className="pf-metric-label">{tr('Events in view')}</div>
           <div className="pf-metric-value">{filtered.length}</div>
           <div className="pf-metric-note">
             {entityFilter === 'ALL' && !search
-              ? 'Total visible audit events'
-              : `Filtered of ${rows.length} total`}
+              ? tr('Total visible audit events')
+              : tr('Filtered of {0} total', rows.length)}
           </div>
         </div>
         <div className="pf-metric-cell">
-          <div className="pf-metric-label">Distinct actors</div>
+          <div className="pf-metric-label">{tr('Distinct actors')}</div>
           <div className="pf-metric-value">{distinctActors}</div>
-          <div className="pf-metric-note">Users &amp; automated controls</div>
+          <div className="pf-metric-note">
+            {tr('Users & automated controls')}
+          </div>
         </div>
         <div className="pf-metric-cell">
-          <div className="pf-metric-label">Resource types</div>
+          <div className="pf-metric-label">{tr('Resource types')}</div>
           <div className="pf-metric-value">{entityTypes.length}</div>
-          <div className="pf-metric-note">Audited domain entities</div>
+          <div className="pf-metric-note">{tr('Audited domain entities')}</div>
         </div>
       </section>
 
@@ -155,14 +171,14 @@ export default function AuditPage() {
           <div className="pf-skeleton h-10" />
         </div>
       ) : !rows.length ? (
-        <EmptyNotice>No audit events yet.</EmptyNotice>
+        <EmptyNotice>{tr('No audit events yet.')}</EmptyNotice>
       ) : (
         <section className="pf-panel min-w-0 overflow-hidden">
           <div className="flex flex-col gap-3 border-b border-line-subtle px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="pf-card-title">Event ledger</h2>
+              <h2 className="pf-card-title">{tr('Event ledger')}</h2>
               <p className="pf-card-subtitle">
-                Chronological stream, newest activity first.
+                {tr('Chronological stream, newest activity first.')}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -170,12 +186,15 @@ export default function AuditPage() {
                 className="pf-select-inline"
                 value={entityFilter}
                 onChange={(e) => setEntityFilter(e.target.value)}
-                aria-label="Filter audit events by entity type"
+                aria-label={tr('Filter audit events by entity type')}
               >
-                <option value="ALL">All entities ({rows.length})</option>
+                <option value="ALL">
+                  {tr('All entities (')}
+                  {rows.length})
+                </option>
                 {entityTypes.map((et) => (
                   <option key={et} value={et}>
-                    {et}
+                    {tr(String(et))}
                   </option>
                 ))}
               </select>
@@ -188,8 +207,8 @@ export default function AuditPage() {
                   className="pf-input pl-8 text-sm"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search action, actor, ID…"
-                  aria-label="Search audit events"
+                  placeholder={tr('Search action, actor, ID…')}
+                  aria-label={tr('Search audit events')}
                 />
               </label>
             </div>
@@ -198,19 +217,19 @@ export default function AuditPage() {
           {!filtered.length ? (
             <div className="p-5">
               <EmptyNotice>
-                No audit events match the current filter.
+                {tr('No audit events match the current filter.')}
               </EmptyNotice>
             </div>
           ) : (
-            <Table flat>
+            <Table flat className="pf-records pf-records-audit">
               <thead>
                 <tr>
-                  <Th>Timestamp</Th>
-                  <Th>Actor</Th>
-                  <Th>Action</Th>
-                  <Th>Resource</Th>
-                  <Th>Previous</Th>
-                  <Th>New</Th>
+                  <Th>{tr('Timestamp')}</Th>
+                  <Th>{tr('Actor')}</Th>
+                  <Th>{tr('Action')}</Th>
+                  <Th>{tr('Resource')}</Th>
+                  <Th>{tr('Previous')}</Th>
+                  <Th>{tr('New')}</Th>
                 </tr>
               </thead>
 
@@ -221,37 +240,45 @@ export default function AuditPage() {
 
                   return (
                     <tr key={a.id}>
-                      <Td className="pf-num align-top whitespace-nowrap text-xs text-ink-secondary">
-                        {formatDateTime(a.createdAt)}
+                      <Td
+                        label={tr('Time')}
+                        className="pf-num align-top whitespace-nowrap text-xs text-ink-secondary"
+                      >
+                        {formatDateTime(a.createdAt, lang)}
                       </Td>
 
-                      <Td className="align-top">
+                      <Td label={tr('Actor')} className="align-top">
                         <div className="max-w-[150px] break-words font-medium text-ink">
-                          {a.actor?.name ?? 'System'}
+                          {a.actor?.name ?? tr('System')}
                         </div>
                         {a.actor?.role ? (
                           <div className="pf-mono mt-0.5 text-xs text-ink-tertiary">
-                            {a.actor.role}
+                            {lang === 'id'
+                              ? tr(a.actor.role)
+                              : a.actor.role.charAt(0) +
+                                a.actor.role.slice(1).toLowerCase()}
                           </div>
                         ) : null}
                       </Td>
 
-                      <Td className="align-top">
-                        <span className="pf-mono inline-block max-w-[190px] break-words rounded-sm border border-line bg-subtle px-1.5 py-0.5 text-xs font-semibold text-ink">
-                          {a.action}
+                      <Td label={tr('Action')} className="align-top">
+                        <span className="inline-block max-w-[190px] break-words text-sm font-medium text-ink first-letter:uppercase">
+                          {lang === 'id'
+                            ? tr(a.action)
+                            : a.action.replaceAll('_', ' ').toLowerCase()}
                         </span>
                       </Td>
 
-                      <Td className="align-top">
+                      <Td label={tr('Resource')} className="align-top">
                         <div className="max-w-[160px] break-words font-medium text-ink">
-                          {a.entityType}
+                          {tr(a.entityType)}
                         </div>
                         <div className="pf-mono mt-0.5 max-w-[160px] truncate text-xs text-ink-tertiary">
                           {a.entityId}
                         </div>
                       </Td>
 
-                      <Td className="align-top">
+                      <Td label={tr('Previous')} className="align-top">
                         {a.oldValueJson ? (
                           <pre className="pf-mono m-0 max-h-[84px] max-w-[210px] overflow-auto whitespace-pre-wrap break-words rounded-sm border border-line-subtle bg-subtle p-1.5 text-xs leading-snug text-ink-tertiary">
                             {oldValue}
@@ -261,7 +288,7 @@ export default function AuditPage() {
                         )}
                       </Td>
 
-                      <Td className="align-top">
+                      <Td label={tr('New')} className="align-top">
                         {a.newValueJson ? (
                           <pre className="pf-mono m-0 max-h-[84px] max-w-[230px] overflow-auto whitespace-pre-wrap break-words rounded-sm border border-line bg-subtle p-1.5 text-xs leading-snug text-ink">
                             {newValue}

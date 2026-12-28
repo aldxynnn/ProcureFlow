@@ -1,9 +1,12 @@
 'use client';
+import { useLanguage } from '../../../components/language';
 
 import { FormEvent, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../lib/auth';
 import { api } from '../../../lib/api';
+import { SupplierName } from '../../../components/supplier-name';
+import { Ribbons } from '../../../components/ribbons';
 import { PageHeader } from '../../../components/page-header';
 import { StatusBadge } from '../../../components/badge';
 import { Table, Th, Td } from '../../../components/table';
@@ -16,6 +19,7 @@ import {
 } from '../../../components/icons';
 
 export default function VendorsPage() {
+  const { tr } = useLanguage();
   const { user } = useAuth();
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
@@ -67,12 +71,12 @@ export default function VendorsPage() {
   return (
     <div className="max-w-[1380px]">
       <PageHeader
-        eyebrow="Master data · Supplier Directory"
-        title="Vendors"
+        eyebrow={tr('Supplier directory')}
+        title={tr('Vendors')}
         description={
           canManage
-            ? 'Maintain supplier master records, NPWP tax IDs, and remittance verification status for sourcing and 3-way invoice matching.'
-            : 'Review supplier compliance, NPWP tax IDs, and remittance verification status.'
+            ? tr('Manage supplier profiles, tax IDs and bank details.')
+            : tr('Check supplier profiles, tax IDs and bank details.')
         }
         action={
           canManage ? (
@@ -83,7 +87,7 @@ export default function VendorsPage() {
               onClick={() => setShowForm((v) => !v)}
             >
               {showForm ? <XIcon size={14} /> : <PlusIcon size={14} />}
-              <span>{showForm ? 'Close form' : 'Add supplier'}</span>
+              <span>{showForm ? tr('Close form') : tr('Add supplier')}</span>
             </button>
           ) : null
         }
@@ -93,16 +97,17 @@ export default function VendorsPage() {
         <section className="pf-panel mb-5 p-5">
           <div className="flex items-start justify-between gap-3 border-b border-line-subtle pb-3.5">
             <div>
-              <h2 className="pf-card-title">Add supplier</h2>
+              <h2 className="pf-card-title">{tr('Add supplier')}</h2>
               <p className="pf-card-subtitle">
-                Create a supplier master record for RFQs, POs, and 3-way
-                matching.
+                {tr(
+                  'Create a supplier master record for RFQs, POs, and 3-way matching.',
+                )}
               </p>
             </div>
             <button
               type="button"
               className="pf-icon-btn"
-              aria-label="Close add supplier panel"
+              aria-label={tr('Close add supplier panel')}
               onClick={() => setShowForm(false)}
             >
               <XIcon size={15} />
@@ -118,7 +123,7 @@ export default function VendorsPage() {
           >
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
               <label className="pf-field">
-                <span>Legal name</span>
+                <span>{tr('Legal name')}</span>
                 <input
                   required
                   className="pf-input"
@@ -128,7 +133,7 @@ export default function VendorsPage() {
                 />
               </label>
               <label className="pf-field">
-                <span>Display name</span>
+                <span>{tr('Display name')}</span>
                 <input
                   className="pf-input"
                   placeholder="Karya Mandiri"
@@ -137,7 +142,7 @@ export default function VendorsPage() {
                 />
               </label>
               <label className="pf-field">
-                <span>Tax ID (NPWP)</span>
+                <span>{tr('Tax ID (NPWP)')}</span>
                 <input
                   className="pf-input pf-mono"
                   placeholder="01.234.567.8-012.000"
@@ -146,7 +151,7 @@ export default function VendorsPage() {
                 />
               </label>
               <label className="pf-field">
-                <span>Primary email</span>
+                <span>{tr('Primary email')}</span>
                 <input
                   className="pf-input"
                   type="email"
@@ -156,10 +161,10 @@ export default function VendorsPage() {
                 />
               </label>
               <label className="pf-field">
-                <span>Primary contact</span>
+                <span>{tr('Primary contact')}</span>
                 <input
                   className="pf-input"
-                  placeholder="Account representative"
+                  placeholder={tr('Account representative')}
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
                 />
@@ -172,7 +177,7 @@ export default function VendorsPage() {
               disabled={!legalName.trim() || m.isPending}
             >
               <BuildingIcon size={14} />
-              <span>{m.isPending ? 'Saving…' : 'Create vendor'}</span>
+              <span>{m.isPending ? tr('Saving…') : tr('Create vendor')}</span>
             </button>
           </form>
 
@@ -187,10 +192,11 @@ export default function VendorsPage() {
       {!canManage ? (
         <div className="pf-notice pf-notice-info mb-5">
           <div>
-            <strong>Read-only supplier directory</strong>
+            <strong>{tr('Read-only supplier directory')}</strong>
             <p>
-              Supplier creation and lifecycle governance belong to Procurement
-              and Administration.
+              {tr(
+                'Supplier creation and lifecycle governance belong to Procurement and Administration.',
+              )}
             </p>
           </div>
         </div>
@@ -198,17 +204,20 @@ export default function VendorsPage() {
 
       <section className="pf-metric-strip pf-metric-strip-3 mb-5">
         <div className="pf-metric-cell">
-          <div className="pf-metric-label">Total suppliers</div>
+          <Ribbons compact />
+          <div className="pf-metric-label">{tr('Total suppliers')}</div>
           <div className="pf-metric-value">{vendors.length}</div>
-          <div className="pf-metric-note">Active in this workspace</div>
+          <div className="pf-metric-note">{tr('Active in this workspace')}</div>
         </div>
         <div className="pf-metric-cell">
-          <div className="pf-metric-label">Compliance verified</div>
+          <div className="pf-metric-label">{tr('Compliance verified')}</div>
           <div className="pf-metric-value text-success">{verifiedCount}</div>
-          <div className="pf-metric-note">Tax ID &amp; remittance verified</div>
+          <div className="pf-metric-note">
+            {tr('Tax ID & remittance verified')}
+          </div>
         </div>
         <div className="pf-metric-cell">
-          <div className="pf-metric-label">Review needed</div>
+          <div className="pf-metric-label">{tr('Review needed')}</div>
           <div
             className={`pf-metric-value ${
               reviewCount > 0 ? 'text-warning' : ''
@@ -217,7 +226,7 @@ export default function VendorsPage() {
             {reviewCount}
           </div>
           <div className="pf-metric-note">
-            Missing Tax ID or unverified bank
+            {tr('Missing Tax ID or unverified bank')}
           </div>
         </div>
       </section>
@@ -225,9 +234,9 @@ export default function VendorsPage() {
       <section className="pf-panel overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-line-subtle px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="pf-card-title">Supplier directory</h2>
+            <h2 className="pf-card-title">{tr('Supplier directory')}</h2>
             <p className="pf-card-subtitle">
-              Search by vendor name, legal entity, or email.
+              {tr('Search by vendor name, legal entity, or email.')}
             </p>
           </div>
           <label className="relative w-full sm:w-[240px]">
@@ -237,10 +246,10 @@ export default function VendorsPage() {
             />
             <input
               className="pf-input pl-8 text-sm"
-              placeholder="Search vendors…"
+              placeholder={tr('Search vendors…')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              aria-label="Search vendors"
+              aria-label={tr('Search vendors')}
             />
           </label>
         </div>
@@ -256,33 +265,30 @@ export default function VendorsPage() {
           </div>
         ) : !vendors.length ? (
           <div className="p-5">
-            <EmptyNotice>No vendors match the current search.</EmptyNotice>
+            <EmptyNotice>
+              {tr('No vendors match the current search.')}
+            </EmptyNotice>
           </div>
         ) : (
-          <Table flat>
+          <Table flat className="pf-records pf-records-vendors">
             <thead>
               <tr>
-                <Th>Vendor</Th>
-                <Th>Tax ID &amp; Remittance</Th>
-                <Th>Contact</Th>
-                <Th>Phone</Th>
-                <Th>Status</Th>
+                <Th>{tr('Vendor')}</Th>
+                <Th>{tr('Tax ID & Remittance')}</Th>
+                <Th>{tr('Contact')}</Th>
+                <Th>{tr('Phone')}</Th>
+                <Th>{tr('Status')}</Th>
               </tr>
             </thead>
             <tbody>
               {vendors.map((v: any) => (
                 <tr key={v.id}>
-                  <Td>
-                    <div className="font-semibold text-ink">
-                      {v.displayName}
-                    </div>
-                    <div className="mt-0.5 text-xs text-ink-tertiary">
-                      {v.legalName}
-                    </div>
+                  <Td label={tr('Vendor')}>
+                    <SupplierName name={v.displayName} detail={v.legalName} />
                   </Td>
-                  <Td>
+                  <Td label={tr('Tax & bank')}>
                     <div className="pf-mono text-xs font-medium text-ink">
-                      {v.taxId ?? 'Missing Tax ID'}
+                      {v.taxId ?? tr('Missing Tax ID')}
                     </div>
                     <div
                       className={`mt-0.5 text-xs ${
@@ -294,13 +300,13 @@ export default function VendorsPage() {
                       {v.bankAccountMasked
                         ? `${v.bankAccountMasked} · ${
                             v.bankAccountVerified === false
-                              ? 'Unverified'
-                              : 'Verified'
+                              ? tr('Unverified')
+                              : tr('Verified')
                           }`
-                        : 'Standard AP account'}
+                        : tr('Standard AP account')}
                     </div>
                   </Td>
-                  <Td>
+                  <Td label={tr('Contact')}>
                     <div className="text-ink">{v.email ?? '—'}</div>
                     {v.contacts?.[0]?.name ? (
                       <div className="mt-0.5 text-xs text-ink-tertiary">
@@ -308,8 +314,10 @@ export default function VendorsPage() {
                       </div>
                     ) : null}
                   </Td>
-                  <Td className="pf-num whitespace-nowrap">{v.phone ?? '—'}</Td>
-                  <Td>
+                  <Td label={tr('Phone')} className="pf-num whitespace-nowrap">
+                    {v.phone ?? '—'}
+                  </Td>
+                  <Td label={tr('Status')}>
                     <StatusBadge
                       value={
                         !v.isActive

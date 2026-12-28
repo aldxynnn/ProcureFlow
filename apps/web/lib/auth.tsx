@@ -42,7 +42,9 @@ type AuthContextValue = {
   loading: boolean;
   sessionEpoch: number;
   login: (email: string, password: string, slug?: string) => Promise<void>;
-  registerWorkspace: (payload: RegisterWorkspacePayload) => Promise<RegisterWorkspaceResponse>;
+  registerWorkspace: (
+    payload: RegisterWorkspacePayload,
+  ) => Promise<RegisterWorkspaceResponse>;
   startDemo: (
     role?: string,
     onWakeup?: (info: DemoWakeupInfo) => void,
@@ -72,16 +74,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
     }
 
-    api
-      .refresh()
+    // Skip the first effect if React already cleaned it up before the refresh starts.
+    Promise.resolve()
+      .then(() => (active ? api.refresh() : null))
       .then((d) => {
-        if (!active) return;
+        if (!active || !d) return;
         tokenStore.set(d.accessToken);
         setUser(d.user);
         setSessionHint(true);
       })
       .catch(() => {
-        setSessionHint(false);
+        if (active) setSessionHint(false);
       })
       .finally(() => {
         if (active) setLoading(false);

@@ -1,14 +1,10 @@
 'use client';
+import { useLanguage } from './language';
 
 import { FormEvent, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { api, type AuditCopilotResponse } from '../lib/api';
-import {
-  CheckIcon,
-  CopyIcon,
-  MessageSquareIcon,
-  SendIcon,
-} from './icons';
+import { CheckIcon, CopyIcon, MessageSquareIcon, SendIcon } from './icons';
 import { ErrorNotice } from './notice';
 
 const STARTER_CHIPS = [
@@ -28,6 +24,7 @@ export function AuditCopilotPanel({
   defaultEngine: string;
   onCopied?: (msg: string) => void;
 }) {
+  const { tr, lang } = useLanguage();
   const [question, setQuestion] = useState('');
   const [lastQuestion, setLastQuestion] = useState('');
   const [response, setResponse] = useState<AuditCopilotResponse | null>(null);
@@ -44,7 +41,11 @@ export function AuditCopilotPanel({
             },
           ]
         : [];
-      return api.askAuditCopilot(invoiceId, { question: prompt, history });
+      return api.askAuditCopilot(
+        invoiceId,
+        { question: prompt, history },
+        lang,
+      );
     },
     onSuccess: (data, prompt) => {
       setLastQuestion(prompt);
@@ -70,10 +71,10 @@ export function AuditCopilotPanel({
     try {
       await navigator.clipboard.writeText(response.answer);
       setCopied(true);
-      onCopied?.('Copilot response copied to clipboard.');
+      onCopied?.(tr('Copilot response copied to clipboard.'));
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      onCopied?.('Select the response text below to copy.');
+      onCopied?.(tr('Select the response text below to copy.'));
     }
   }
 
@@ -83,24 +84,24 @@ export function AuditCopilotPanel({
   return (
     <section
       className="pf-panel overflow-hidden print:hidden"
-      aria-label="Ask Audit Copilot"
+      aria-label={tr('Ask Audit Copilot')}
     >
       <div className="flex items-start justify-between gap-2 border-b border-line-subtle bg-subtle px-4 py-3.5">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-base font-semibold text-ink">
             <MessageSquareIcon size={15} className="text-accent" />
-            <span>Ask Audit Copilot</span>
+            <span>{tr('Ask Audit Copilot')}</span>
           </div>
           <p className="mt-0.5 text-xs text-ink-tertiary">
-            Grounded strictly in {invoiceNumber}, linked PO/GRN, and vendor
-            history.
+            {tr('Grounded strictly in')} {invoiceNumber}
+            {tr(', linked PO/GRN, and vendor history.')}
           </p>
         </div>
         <span
           className="pf-mono shrink-0 rounded-sm border border-line bg-surface px-2 py-0.5 text-xs font-medium text-ink-secondary"
-          title={`Evaluation engine: ${activeEngine}`}
+          title={tr('Evaluation engine: {0}', activeEngine)}
         >
-          Grounded
+          {tr('Grounded')}
         </span>
       </div>
 
@@ -111,10 +112,10 @@ export function AuditCopilotPanel({
               key={chip}
               type="button"
               disabled={askMutation.isPending}
-              onClick={() => submitPrompt(chip)}
+              onClick={() => submitPrompt(tr(chip))}
               className="rounded-sm border border-line bg-subtle px-2.5 py-1.5 text-left text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink disabled:opacity-50"
             >
-              {chip}
+              {tr(chip)}
             </button>
           ))}
         </div>
@@ -126,18 +127,20 @@ export function AuditCopilotPanel({
             className="pf-input min-w-0 flex-1 text-sm"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask about variance, approval history, or vendor record…"
-            aria-label="Ask Audit Copilot question"
+            placeholder={tr(
+              'Ask about variance, approval history, or vendor record…',
+            )}
+            aria-label={tr('Ask Audit Copilot question')}
             disabled={askMutation.isPending}
           />
           <button
             type="submit"
             disabled={askMutation.isPending || question.trim().length < 2}
             className="pf-btn shrink-0"
-            aria-label="Send question to Audit Copilot"
+            aria-label={tr('Send question to Audit Copilot')}
           >
             <SendIcon size={14} />
-            <span>{askMutation.isPending ? 'Checking…' : 'Ask'}</span>
+            <span>{askMutation.isPending ? tr('Checking…') : tr('Ask')}</span>
           </button>
         </form>
 
@@ -159,7 +162,7 @@ export function AuditCopilotPanel({
           <div className="mt-3 border-t border-line-subtle pt-3">
             <div className="flex items-center justify-between gap-2 pb-2">
               <span className="truncate text-xs font-semibold text-ink">
-                {lastQuestion}
+                {tr(lastQuestion)}
               </span>
               <button
                 type="button"
@@ -169,12 +172,12 @@ export function AuditCopilotPanel({
                 {copied ? (
                   <>
                     <CheckIcon size={12} className="text-accent" />
-                    <span>Copied</span>
+                    <span>{tr('Copied')}</span>
                   </>
                 ) : (
                   <>
                     <CopyIcon size={12} />
-                    <span>Copy</span>
+                    <span>{tr('Copy')}</span>
                   </>
                 )}
               </button>

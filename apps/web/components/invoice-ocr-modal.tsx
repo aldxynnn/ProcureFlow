@@ -1,4 +1,6 @@
 'use client';
+import { flagText } from '../lib/audit-display';
+import { useLanguage } from './language';
 
 import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
@@ -30,6 +32,7 @@ function ConfidenceFlag({
   value: number;
   alwaysShow?: boolean;
 }) {
+  const { tr } = useLanguage();
   const pct = Math.round(Math.max(0, Math.min(1, Number(value || 0))) * 100);
   if (!alwaysShow && pct >= 90) return null;
 
@@ -43,7 +46,7 @@ function ConfidenceFlag({
   return (
     <span
       className={`pf-mono inline-flex items-center rounded-sm border px-1.5 py-0.5 text-xs font-medium ${tone}`}
-      title="Extraction confidence score"
+      title={tr('Extraction confidence score')}
     >
       {pct}%
     </span>
@@ -59,6 +62,7 @@ export function InvoiceOcrModal({
   onClose: () => void;
   onSaved: (invoiceId: string, invoiceNumber: string) => void;
 }) {
+  const { tr, lang } = useLanguage();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const [result, setResult] = useState<any | null>(null);
@@ -136,7 +140,9 @@ export function InvoiceOcrModal({
     mutationFn: async () => {
       const response = await fetch('/samples/sample-anomaly-invoice.pdf');
       if (!response.ok) {
-        throw new Error('Could not load bundled sample anomaly invoice PDF.');
+        throw new Error(
+          tr('Could not load bundled sample anomaly invoice PDF.'),
+        );
       }
       const blob = await response.blob();
       const sampleFile = new File([blob], 'sample-anomaly-invoice.pdf', {
@@ -151,8 +157,8 @@ export function InvoiceOcrModal({
   const saveAndAudit = useMutation({
     mutationFn: async () => {
       const cleanNo = invoiceNumber.trim();
-      if (!cleanNo) throw new Error('Invoice number is required.');
-      if (!selectedPoId) throw new Error('Select a target purchase order.');
+      if (!cleanNo) throw new Error(tr('Invoice number is required.'));
+      if (!selectedPoId) throw new Error(tr('Select a target purchase order.'));
       const mapped = lines
         .filter((l) => l.purchaseOrderItemId && Number(l.qty) > 0)
         .map((l) => ({
@@ -162,7 +168,7 @@ export function InvoiceOcrModal({
         }));
       if (!mapped.length) {
         throw new Error(
-          'At least one mapped PO line item with quantity > 0 is required.',
+          tr('At least one mapped PO line item with quantity > 0 is required.'),
         );
       }
       const created = await api.createInvoice({
@@ -192,18 +198,15 @@ export function InvoiceOcrModal({
   function handleFile(file: File | undefined) {
     if (!file) return;
     setLocalError(null);
-    const allowed = [
-      'application/pdf',
-      'image/png',
-      'image/jpeg',
-      'image/jpg',
-    ];
+    const allowed = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg'];
     if (!allowed.includes(file.type.toLowerCase())) {
-      setLocalError('Unsupported format. Upload a PDF, PNG, or JPG invoice.');
+      setLocalError(
+        tr('Unsupported format. Upload a PDF, PNG, or JPG invoice.'),
+      );
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setLocalError('File exceeds the 5 MB maximum upload limit.');
+      setLocalError(tr('File exceeds the 5 MB maximum upload limit.'));
       return;
     }
     extractMutation.mutate(file);
@@ -247,26 +250,27 @@ export function InvoiceOcrModal({
         if (e.target === e.currentTarget) resetAndClose();
       }}
     >
-      <div className="pf-modal-panel flex max-h-[90dvh] w-full max-w-[840px] flex-col overflow-hidden">
+      <div className="pf-modal-panel pf-ocr flex max-h-[90dvh] w-full max-w-[840px] flex-col overflow-hidden">
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-line-subtle px-5 py-4">
           <div className="min-w-0">
-            <div className="pf-eyebrow">Invoice Document Intake</div>
+            <div className="pf-eyebrow">{tr('Invoice Document Intake')}</div>
             <h2
               id="ocr-modal-title"
               className="text-lg font-semibold tracking-[-0.02em] text-ink"
             >
-              Upload Invoice (AI OCR)
+              {tr('Upload Invoice (AI OCR)')}
             </h2>
             <p className="mt-1 text-sm text-ink-secondary">
-              Extract supplier invoice lines from PDF, PNG, or JPG and verify
-              3-way variance before saving.
+              {tr(
+                'Extract supplier invoice lines from PDF, PNG, or JPG and verify 3-way variance before saving.',
+              )}
             </p>
           </div>
           <button
             type="button"
             onClick={resetAndClose}
-            aria-label="Close OCR upload modal"
+            aria-label={tr('Close OCR upload modal')}
             className="pf-icon-btn shrink-0"
           >
             <XIcon size={16} />
@@ -277,7 +281,7 @@ export function InvoiceOcrModal({
         <div className="flex-1 divide-y divide-line-subtle overflow-y-auto">
           {localError ? (
             <div className="px-5 py-4">
-              <ErrorNotice message={localError} />
+              <ErrorNotice message={tr(localError)} />
             </div>
           ) : null}
 
@@ -305,11 +309,11 @@ export function InvoiceOcrModal({
                 <div>
                   <div className="text-sm font-semibold text-ink">
                     {result?.fileMeta?.fileName
-                      ? `Loaded: ${result.fileMeta.fileName}`
-                      : 'Drop invoice PDF or image here'}
+                      ? tr('Loaded: {0}', result.fileMeta.fileName)
+                      : tr('Drop invoice PDF or image here')}
                   </div>
                   <div className="mt-0.5 text-xs text-ink-tertiary">
-                    Accepted formats: PDF, PNG, or JPG up to 5 MB
+                    {tr('Accepted formats: PDF, PNG, or JPG up to 5 MB')}
                   </div>
                 </div>
               </div>
@@ -333,7 +337,7 @@ export function InvoiceOcrModal({
                   className="pf-btn"
                 >
                   <FileTextIcon size={14} />
-                  <span>Choose file</span>
+                  <span>{tr('Choose file')}</span>
                 </button>
                 <button
                   type="button"
@@ -344,8 +348,8 @@ export function InvoiceOcrModal({
                   <UploadIcon size={14} />
                   <span>
                     {sampleMutation.isPending
-                      ? 'Extracting sample…'
-                      : 'Test with Sample Anomaly Invoice PDF'}
+                      ? tr('Extracting sample…')
+                      : tr('Test with Sample Anomaly Invoice PDF')}
                   </span>
                 </button>
               </div>
@@ -356,7 +360,9 @@ export function InvoiceOcrModal({
                 <div className="flex items-center gap-2 text-xs font-medium text-ink">
                   <span className="pf-spinner" />
                   <span>
-                    Extracting invoice lines and computing 3-way match preview…
+                    {tr(
+                      'Extracting invoice lines and computing 3-way match preview…',
+                    )}
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
@@ -377,7 +383,7 @@ export function InvoiceOcrModal({
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
                       <div>
                         <div className="pf-label">
-                          Instant 3-Way Match Risk Preview
+                          {tr('Instant 3-Way Match Risk Preview')}
                         </div>
                         <div className="pf-mono mt-1 text-sm font-semibold text-ink">
                           {result.matchedPurchaseOrder?.number} ↔{' '}
@@ -385,7 +391,7 @@ export function InvoiceOcrModal({
                             ? result.matchedPurchaseOrder.receiptNumbers.join(
                                 ', ',
                               )
-                            : 'No GRN'}{' '}
+                            : tr('No GRN')}{' '}
                           ↔ {invoiceNumber || result.extracted.invoiceNumber}
                         </div>
                       </div>
@@ -393,7 +399,7 @@ export function InvoiceOcrModal({
                         <StatusBadge value={previewEval.matchStatus} />
                         <StatusBadge value={previewEval.severity} />
                         <span className="pf-mono rounded-sm border border-line bg-subtle px-2 py-0.5 text-xs font-semibold text-ink">
-                          Risk {previewEval.riskScore}/100
+                          {tr('Risk')} {previewEval.riskScore}/100
                         </span>
                         <span className="inline-flex items-center gap-1 text-xs text-ink-tertiary">
                           <span>OCR</span>
@@ -407,23 +413,27 @@ export function InvoiceOcrModal({
 
                     <div className="grid border-y border-line sm:grid-cols-3">
                       <div className="border-b border-line-subtle bg-subtle px-3.5 py-2.5 sm:border-b-0 sm:border-r">
-                        <div className="pf-label">Extracted total</div>
+                        <div className="pf-label">{tr('Extracted total')}</div>
                         <div className="pf-num mt-1 text-md font-semibold text-ink">
                           {formatCurrencyWhole(computedTotal)}
                         </div>
                       </div>
                       <div className="border-b border-line-subtle bg-subtle px-3.5 py-2.5 sm:border-b-0 sm:border-r">
-                        <div className="pf-label">Fair payable basis</div>
+                        <div className="pf-label">
+                          {tr('Fair payable basis')}
+                        </div>
                         <div className="pf-num mt-1 text-md font-semibold text-ink">
                           {formatCurrency(previewEval.fairPayableTotalCents)}
                         </div>
                       </div>
                       <div className="bg-danger-soft px-3.5 py-2.5">
                         <div className="pf-label text-danger">
-                          Prevented overbilling
+                          {tr('Potential overbilling')}
                         </div>
                         <div className="pf-num mt-1 text-md font-semibold text-danger">
-                          {formatCurrency(previewEval.preventedOverbillingCents)}
+                          {formatCurrency(
+                            previewEval.preventedOverbillingCents,
+                          )}
                         </div>
                       </div>
                     </div>
@@ -445,7 +455,7 @@ export function InvoiceOcrModal({
                                   {flag.code}
                                 </span>{' '}
                                 <span className="text-ink-secondary">
-                                  — {flag.title}
+                                  — {flagText(flag, lang).title}
                                 </span>
                               </div>
                             </div>
@@ -461,16 +471,20 @@ export function InvoiceOcrModal({
                       <div className="mt-3 flex items-center gap-2 rounded-sm border border-success-border bg-success-soft px-3 py-2 text-sm font-medium text-success">
                         <CheckIcon size={14} />
                         <span>
-                          Zero variance detected against matched PO and GRN.
+                          {tr(
+                            'Zero variance detected against matched PO and GRN.',
+                          )}
                         </span>
                       </div>
                     )}
                   </>
                 ) : (
                   <div className="rounded-sm border border-warning-border bg-warning-soft px-3.5 py-2.5 text-sm text-warning">
-                    No exact PO match found for &ldquo;
-                    {result.extracted?.poNumber || 'blank'}&rdquo;. Select an
-                    open purchase order below before saving.
+                    {tr('No exact PO match found for &ldquo;')}
+                    {result.extracted?.poNumber || 'blank'}
+                    {tr(
+                      '&rdquo;. Select an open purchase order below before saving.',
+                    )}
                   </div>
                 )}
 
@@ -484,9 +498,11 @@ export function InvoiceOcrModal({
               {/* Editable Extracted Payload */}
               <div className="px-5 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="pf-card-title">Extracted invoice fields</div>
+                  <div className="pf-card-title">
+                    {tr('Extracted invoice fields')}
+                  </div>
                   <div className="flex items-center gap-1.5 text-sm text-ink-secondary">
-                    <span>Detected vendor:</span>
+                    <span>{tr('Detected vendor:')}</span>
                     <strong className="text-ink">
                       {result.extracted?.vendorName}
                     </strong>
@@ -499,7 +515,7 @@ export function InvoiceOcrModal({
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <label className="pf-field">
                     <span className="flex items-center justify-between gap-1">
-                      Invoice number
+                      {tr('Invoice number')}
                       <ConfidenceFlag
                         value={result.extracted?.confidence?.invoiceNumber ?? 0}
                       />
@@ -513,7 +529,7 @@ export function InvoiceOcrModal({
 
                   <label className="pf-field">
                     <span className="flex items-center justify-between gap-1">
-                      Issue date
+                      {tr('Issue date')}
                       <ConfidenceFlag
                         value={result.extracted?.confidence?.issueDate ?? 0}
                       />
@@ -528,7 +544,7 @@ export function InvoiceOcrModal({
 
                   <label className="pf-field">
                     <span className="flex items-center justify-between gap-1">
-                      Matched PO
+                      {tr('Matched PO')}
                       <ConfidenceFlag
                         value={result.extracted?.confidence?.poNumber ?? 0}
                       />
@@ -538,7 +554,7 @@ export function InvoiceOcrModal({
                       value={selectedPoId}
                       onChange={(e) => handlePoChange(e.target.value)}
                     >
-                      <option value="">Select PO…</option>
+                      <option value="">{tr('Select PO…')}</option>
                       {(result.candidatePurchaseOrders ?? []).map((po: any) => (
                         <option key={po.id} value={po.id}>
                           {po.number} · {po.vendorName}
@@ -549,7 +565,7 @@ export function InvoiceOcrModal({
 
                   <label className="pf-field">
                     <span className="flex items-center justify-between gap-1">
-                      Tax (IDR)
+                      {tr('Tax (IDR)')}
                       <ConfidenceFlag
                         value={result.extracted?.confidence?.taxAmount ?? 0}
                       />
@@ -566,20 +582,23 @@ export function InvoiceOcrModal({
                 </div>
 
                 {/* Line Items */}
-                <div className="mt-4 overflow-x-auto border-y border-line">
+                <div className="pf-records pf-records-lines pf-ocr-lines mt-4 overflow-x-auto border-y border-line">
                   <table className="pf-table">
                     <thead>
                       <tr>
-                        <th>Extracted line</th>
-                        <th>Mapped PO line</th>
-                        <th className="text-right">Qty</th>
-                        <th className="text-right">Unit price (IDR)</th>
+                        <th>{tr('Extracted line')}</th>
+                        <th>{tr('Mapped PO line')}</th>
+                        <th className="text-right">{tr('Qty')}</th>
+                        <th className="text-right">{tr('Unit price (IDR)')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {lines.map((line, idx) => (
                         <tr key={idx}>
-                          <td className="font-medium text-ink">
+                          <td
+                            data-label="Item"
+                            className="font-medium text-ink"
+                          >
                             <div className="flex items-center gap-1.5">
                               <span>{line.description}</span>
                               <ConfidenceFlag value={line.confidence} />
@@ -588,9 +607,12 @@ export function InvoiceOcrModal({
                               {line.unit}
                             </div>
                           </td>
-                          <td>
+                          <td data-label="Order line">
                             <select
-                              aria-label={`Mapped PO line for ${line.description}`}
+                              aria-label={tr(
+                                'Mapped PO line for {0}',
+                                line.description,
+                              )}
                               className="pf-select-inline w-full max-w-[200px]"
                               value={line.purchaseOrderItemId}
                               onChange={(e) =>
@@ -606,7 +628,7 @@ export function InvoiceOcrModal({
                                 )
                               }
                             >
-                              <option value="">Unmapped</option>
+                              <option value="">{tr('Unmapped')}</option>
                               {(activePo?.items ?? []).map((pi: any) => (
                                 <option key={pi.id} value={pi.id}>
                                   {pi.description}
@@ -614,9 +636,12 @@ export function InvoiceOcrModal({
                               ))}
                             </select>
                           </td>
-                          <td className="text-right">
+                          <td data-label="Quantity" className="text-right">
                             <input
-                              aria-label={`Quantity for ${line.description}`}
+                              aria-label={tr(
+                                'Quantity for {0}',
+                                line.description,
+                              )}
                               type="number"
                               min="0.0001"
                               step="1"
@@ -633,9 +658,15 @@ export function InvoiceOcrModal({
                               }
                             />
                           </td>
-                          <td className="text-right">
+                          <td
+                            data-label="Unit price (IDR)"
+                            className="text-right"
+                          >
                             <input
-                              aria-label={`Unit price for ${line.description}`}
+                              aria-label={tr(
+                                'Unit price for {0}',
+                                line.description,
+                              )}
                               type="number"
                               min="0"
                               step="1000"
@@ -667,15 +698,16 @@ export function InvoiceOcrModal({
           <span className="pf-num text-sm text-ink-secondary">
             {result ? (
               <>
-                Invoice total:{' '}
+                {tr('Invoice total:')}{' '}
                 <strong className="text-ink">
                   {formatCurrencyWhole(computedTotal)}
                 </strong>
               </>
             ) : (
               <span className="text-xs text-ink-tertiary">
-                Review extracted line items and 3-way variance before saving to
-                the ledger.
+                {tr(
+                  'Review extracted line items and 3-way variance before saving to the ledger.',
+                )}
               </span>
             )}
           </span>
@@ -686,7 +718,7 @@ export function InvoiceOcrModal({
               className="pf-btn"
               disabled={saveAndAudit.isPending}
             >
-              Cancel
+              {tr('Cancel')}
             </button>
             {result ? (
               <button
@@ -695,9 +727,7 @@ export function InvoiceOcrModal({
                   saveAndAudit.isPending ||
                   !invoiceNumber.trim() ||
                   !selectedPoId ||
-                  !lines.some(
-                    (l) => l.purchaseOrderItemId && Number(l.qty) > 0,
-                  )
+                  !lines.some((l) => l.purchaseOrderItemId && Number(l.qty) > 0)
                 }
                 onClick={() => saveAndAudit.mutate()}
                 className="pf-btn pf-btn-primary"
@@ -705,8 +735,8 @@ export function InvoiceOcrModal({
                 <CheckIcon size={14} />
                 <span>
                   {saveAndAudit.isPending
-                    ? 'Saving & running audit…'
-                    : 'Save & Run Audit'}
+                    ? tr('Saving & running audit…')
+                    : tr('Save & Run Audit')}
                 </span>
               </button>
             ) : null}
