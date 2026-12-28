@@ -7,7 +7,7 @@ Employees submit purchase requests that route to managers for approval, convert 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-procureflow--hq.vercel.app-0F172A?style=flat-square&logo=vercel&logoColor=white)](https://procureflow-hq.vercel.app)
 [![ProcureFlow CI](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/aldxynnn/ProcureFlow/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/badge/Release-v2.1.0-0F172A?style=flat-square)](https://github.com/aldxynnn/ProcureFlow/releases/tag/v2.1.0)
-[![Tests](https://img.shields.io/badge/Tests-66%20CI%20(63%20Unit%20%2B%203%20API%20E2E)-16A34A?style=flat-square)](.github/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/Tests-67%20CI%20(64%20Unit%20%2B%203%20API%20E2E)-16A34A?style=flat-square)](.github/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563EB?style=flat-square)](LICENSE)
 
 **Stack:** Next.js 16 (React 19, TypeScript, TanStack Query) · NestJS 11 (Prisma 6, PostgreSQL 16, Redis 7 + BullMQ) · Optional Gemini AI
@@ -18,29 +18,46 @@ Employees submit purchase requests that route to managers for approval, convert 
 
 | What | Link | Login |
 | :--- | :--- | :--- |
-| **Web app** | [procureflow-hq.vercel.app](https://procureflow-hq.vercel.app) | Click **Try Live Demo (One-Click)** (or register a workspace at `/register`) |
+| **Web app** | [procureflow-hq.vercel.app](https://procureflow-hq.vercel.app) | Open the demo or sign in at `/login`. Register a new workspace at `/register`. |
 | **API readiness** | [/health/ready](https://api-production-7bb3b.up.railway.app/health/ready) | — |
 
 > [!NOTE]
-> The backend and database run on a free tier. The first request after an idle period can take ~15–30 seconds while the server wakes up; **Try Live Demo** retries automatically while showing a waking-up status.
+> The backend and database run on a free tier. The first request after an idle period can take 15–30 seconds. The demo shows a status message and retries automatically.
 
-**Suggested walkthrough:** click **Try Live Demo (One-Click)** → inspect the spend & exception charts on **Overview** → open **3-Way Match Audit** to review overbilling flags, run **Upload Invoice (AI OCR)** with the bundled sample PDF, and ask **Audit Copilot** to draft a vendor dispute → switch roles (`Finance Approver`, `Procurement`, `Manager`, `Requester`) from the demo bar or click **Reset Demo Data**.
+### Explore this version
+
+1. Choose **How it works** at `/` to follow a purchase from order to delivery. **Review invoice** opens the corresponding Vanguard invoice in the demo. **Explore demo** takes you straight to the dashboard.
+2. Open a supplier under **Needs review**. Compare ordered, received and billed quantities, then expand **See calculation**. A confirmed hold updates the invoice and the audit trail.
+3. In **3-Way Match Audit**, run **Upload Invoice (AI OCR)** with the sample PDF. Try **Audit Copilot** to prepare a vendor dispute.
+4. Open **Demo** in the top bar to switch roles or reset the sample data.
 
 ---
 
 ## Screenshots
 
-| Spend Overview Dashboard | 3-Way Match & Anomaly Audit |
+![Procurement in sync](docs/screenshots/landing.png)
+
+| Procurement overview | 3-Way Match & Anomaly Audit |
 | :---: | :---: |
-| ![Spend Overview Dashboard](docs/screenshots/dashboard.png) | ![3-Way Match Audit Workspace](docs/screenshots/ai-three-way-match.png) |
+| ![Procurement overview](docs/screenshots/dashboard.png) | ![3-Way Match Audit Workspace](docs/screenshots/ai-three-way-match.png) |
+
+The demo invoice shows 20 units billed and 12 received. The review compares all three documents and shows the estimated difference before anyone places a hold.
+
+![Invoice review in dark mode](docs/screenshots/invoice-review.png)
 
 | Invoice OCR & Variance Preview | Purchase Orders & Goods Receipts |
 | :---: | :---: |
 | ![Invoice OCR Upload Modal](docs/screenshots/ai-ocr-copilot.png) | ![Purchase Orders Workbench](docs/screenshots/procurement-workflow.png) |
 
-| Sign-In & Role Scope Preview | Multi-Tenant Workspace Registration |
+| Sign-in | Three-step workspace registration |
 | :---: | :---: |
 | ![Sign-In View](docs/screenshots/demo-login.png) | ![Workspace Registration](docs/screenshots/workspace-register.png) |
+
+Choose **ID** for Bahasa Indonesia or **EN** for English. The browser remembers the language on this device. During [registration on mobile](docs/screenshots/pendaftaran-ponsel.png) and desktop, you can switch languages or go back a step using the form or your browser without losing your entries. Reloading or leaving the form clears the draft.
+
+| Pendaftaran ruang kerja | Ringkasan pengadaan |
+| :---: | :---: |
+| ![Siapkan akun admin](docs/screenshots/pendaftaran.png) | ![Ringkasan pengadaan](docs/screenshots/dasbor.png) |
 
 ---
 
@@ -75,7 +92,7 @@ Detailed module layout, architecture trade-offs, and environment variable refere
 
 ## Problems I ran into
 
-- **Cold starts and idle database drops.** On free-tier hosting, clicking *Try Live Demo* right after an idle period initially flashed a raw `503` error, and serverless PostgreSQL occasionally closed idle sockets (`P1017`) mid-batch. I added progressive wake-up retries with a clear status banner on the login screen and transient reconnect retries in `match-audit-db.helper.ts`.
+- **Cold starts and idle database drops.** On free-tier hosting, opening the demo right after an idle period initially flashed a raw `503` error, and serverless PostgreSQL occasionally closed idle sockets (`P1017`) mid-batch. I added progressive wake-up retries with a clear status banner on the landing page and transient reconnect retries in `match-audit-db.helper.ts`.
 - **Refresh token replay races and budget double-releases.** Non-atomic refresh token lookups allowed concurrent requests to reuse a token before revocation, and unlocked invoice approvals risked double-releasing `committedCents`. Moving rotation into a conditional `updateMany` inside `$transaction` with token-family revocation (`AUTH_REFRESH_REUSE_DETECTED`) and adding `SELECT ... FOR UPDATE` row locks on PO/Invoice/Budget fixed both.
 - **Silent analytics field mismatch and weekend demo drift.** Dashboard analytics initially read `inv.number` instead of `inv.invoiceNumber`, and resetting the demo on a Saturday caused baseline POs to trip `WEEKEND_RUSH_EXECUTION`. Fixing the field mapping, pinning demo dates to UTC business days (`businessDayAgo`), and adding unit tests locked the behavior down.
 
