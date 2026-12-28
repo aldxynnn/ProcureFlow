@@ -52,6 +52,7 @@ export class AuditCopilotService {
     idOrInvoiceId: string,
     rawQuestion: string,
     history: CopilotHistoryMessage[] = [],
+    locale: 'en' | 'id' = 'en',
   ): Promise<CopilotAnswer> {
     if (!COPILOT_ALLOWED_ROLES.includes(user.role)) {
       throw new ForbiddenException(
@@ -255,6 +256,7 @@ export class AuditCopilotService {
 
     const guarded = detectPromptInjection(question);
     const deterministic = buildDeterministicCopilotAnswer({
+      locale,
       question,
       inv,
       evaluation,
@@ -303,7 +305,7 @@ export class AuditCopilotService {
     });
 
     const result = await this.gemini.generateStructuredJson({
-      systemInstruction: buildCopilotSystemInstruction(),
+      systemInstruction: buildCopilotSystemInstruction(locale),
       parts: [
         {
           text: JSON.stringify({

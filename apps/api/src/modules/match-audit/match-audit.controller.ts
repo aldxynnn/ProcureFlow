@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   Param,
   Post,
   UploadedFile,
@@ -201,8 +202,10 @@ export class MatchAuditController {
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
     @Body() body: CopilotQuestionDto,
+    @Headers('accept-language') language?: string,
   ) {
-    return this.copilot.ask(user, id, body.question, body.history ?? []);
+    const locale = /^id(?:\b|-)/i.test(language?.trim() ?? '') ? 'id' : 'en';
+    return this.copilot.ask(user, id, body.question, body.history ?? [], locale);
   }
 
   @Get(':invoiceId')
